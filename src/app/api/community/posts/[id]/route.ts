@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { deletePost, getPost, updatePost, isKvConfigured } from '@/lib/community-server';
+import { isAdminEmail } from '@/lib/admin';
 
 export async function DELETE(
   req: NextRequest,
@@ -10,11 +11,12 @@ export async function DELETE(
   }
   try {
     const { id } = await params;
-    const body = await req.json().catch(() => ({} as { userSub?: string }));
+    const body = await req.json().catch(() => ({} as { userSub?: string; email?: string }));
     const existing = await getPost(id);
     if (!existing) return NextResponse.json({ error: 'NOT_FOUND' }, { status: 404 });
     // Trust-but-verify: client sends userSub; only author can delete.
-    if (body.userSub && body.userSub !== existing.authorSub) {
+    const isAuthor = !!body.userSub && body.userSub === existing.authorSub;
+    if (!isAuthor && !isAdminEmail(body.email)) {
       return NextResponse.json({ error: 'FORBIDDEN' }, { status: 403 });
     }
     await deletePost(id);

@@ -5,6 +5,7 @@ import { COUNTRIES } from '@/lib/travel-data';
 import type { RecommendedPlace } from '@/lib/recommended-places';
 import { useLang } from '@/context/LangContext';
 import { getCountryPhoto, fallbackGradient } from '@/lib/country-photos';
+import AICoursePlanner from '@/components/AICoursePlanner';
 
 export interface Activity {
   id: string;
@@ -652,6 +653,7 @@ export default function ItineraryManager({ userId, allRates, userDisplay }: { us
   const [showMap, setShowMap] = useState(false);
   const [mapDay, setMapDay] = useState(1);
   const [showExplorer, setShowExplorer] = useState(false);
+  const [showAI, setShowAI] = useState(false);
   const [showThemer, setShowThemer] = useState(false);
   const [publishing, setPublishing] = useState(false);
   const [publishedUrl, setPublishedUrl] = useState<string | null>(null);
@@ -815,13 +817,19 @@ export default function ItineraryManager({ userId, allRates, userDisplay }: { us
           <h3 className="text-sm font-semibold text-slate-300">{t.modeItinerary}</h3>
           <div className="flex items-center gap-1.5">
             <button
+              onClick={() => { setShowAI(v => !v); setShowExplorer(false); setShowMap(false); setShowActivityForm(false); }}
+              className={`text-xs px-2.5 py-1.5 rounded-lg border transition-colors flex items-center gap-1 ${showAI ? 'bg-fuchsia-700/40 border-fuchsia-500/70 text-fuchsia-200' : 'border-fuchsia-600/60 text-fuchsia-300 hover:text-fuchsia-100'}`}
+            >
+              ✨ AI 코스
+            </button>
+            <button
               onClick={() => { setShowMap(v => !v); setShowExplorer(false); if (!showMap) setMapDay(1); }}
               className={`text-xs px-2.5 py-1.5 rounded-lg border transition-colors flex items-center gap-1 ${showMap ? 'bg-emerald-700/40 border-emerald-600/60 text-emerald-300' : 'border-slate-600 text-slate-400 hover:text-slate-200'}`}
             >
               🗺️ 지도
             </button>
             <button
-              onClick={() => { setShowExplorer(v => !v); setShowMap(false); }}
+              onClick={() => { setShowExplorer(v => !v); setShowMap(false); setShowAI(false); }}
               className={`text-xs px-2.5 py-1.5 rounded-lg border transition-colors flex items-center gap-1 ${showExplorer ? 'bg-violet-700/40 border-violet-600/60 text-violet-300' : 'border-slate-600 text-slate-400 hover:text-slate-200'}`}
             >
               🛍️ 장소 탐색
@@ -834,6 +842,28 @@ export default function ItineraryManager({ userId, allRates, userDisplay }: { us
             </button>
           </div>
         </div>
+
+        {/* AI course planner */}
+        {showAI && (
+          <AICoursePlanner
+            countryCode={selectedTrip.countryCode}
+            tripName={selectedTrip.name}
+            startDate={selectedTrip.startDate}
+            totalDays={days}
+            existingTitles={selectedTrip.activities.map(a => a.title)}
+            onConfirm={(acts) => { addActivities(acts); setShowAI(false); }}
+            onClose={() => setShowAI(false)}
+          />
+        )}
+        {!showAI && selectedTrip.activities.length === 0 && (
+          <button
+            onClick={() => { setShowAI(true); setShowExplorer(false); setShowMap(false); setShowActivityForm(false); }}
+            className="w-full text-left rounded-2xl border border-dashed border-fuchsia-500/60 bg-fuchsia-950/20 hover:bg-fuchsia-950/40 p-4 transition-colors"
+          >
+            <p className="text-sm font-bold text-fuchsia-200">✨ 아직 일정이 비어 있어요. AI에게 코스를 추천받아 보세요</p>
+            <p className="text-xs text-slate-400 mt-1">"맛집 위주로, 저녁엔 야경" 처럼 말하면 코스 3개를 짜주고, 마음에 드는 곳만 골라 바로 담을 수 있어요.</p>
+          </button>
+        )}
 
         {/* Map View */}
         {showMap && (

@@ -54,7 +54,7 @@ export default function PrivacyPolicy() {
               본 계산기의 여행 경비 데이터는 다음을 기반으로 합니다:
             </p>
             <ul className="list-disc list-inside space-y-2 text-slate-300 ml-2">
-              <li>블로그 후기 및 여행자 리뷰 분석</li>
+              <li>항공권·숙소 공개 가격 조회(마이리얼트립) 및 환율 조회</li>
               <li>공개 가능한 환율 데이터</li>
               <li>각 국가의 계절별 항공료 변동 데이터</li>
               <li>국가별 주요 휴일 및 성수기 정보</li>

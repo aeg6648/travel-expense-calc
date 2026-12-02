@@ -1,11 +1,15 @@
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { COUNTRIES } from '@/lib/travel-data';
 import { getFlightMultiplier, getHolidayInfo } from '@/lib/holidays';
 import { formatKRWShort, STYLE_COLORS } from '@/lib/utils';
 import { TravelStyle } from '@/types/travel';
 import { useLang } from '@/context/LangContext';
+import LiveDeals from '@/components/LiveDeals';
+import { citiesOfCountry, getCity } from '@/lib/destinations';
+import { getMonthGuide } from '@/lib/season';
+import { simulatorHref } from '@/lib/plan';
 
 const ORIGIN_COUNTRIES = [
   { code: 'KR', flag: '🇰🇷' },
@@ -48,6 +52,8 @@ export default function BudgetFinder({ allRates, onSelectCountry, originCode, on
   });
   const [style, setStyle] = useState<TravelStyle>('standard');
   const [showBreakdown, setShowBreakdown] = useState<string | null>(null);
+  const [liveCity, setLiveCity] = useState<string | null>(null);
+  const guide = getMonthGuide();
 
   const holidayInfo = getHolidayInfo(departureDate);
 
@@ -84,6 +90,30 @@ export default function BudgetFinder({ allRates, onSelectCountry, originCode, on
   }, [budgetKRW, duration, departureDate, style, allRates, originMultiplier]);
 
   const withinBudget = results.filter(r => r.withinBudget);
+  // Default live target: the cheapest in-budget destination that is in season this month.
+  // Default live target: this month's curated pick that fits the budget, then
+  // any in-season destination, then simply the cheapest one.
+  const inBudgetCodes = new Set(withinBudget.map(r => r.country.code));
+  const seasonalPick = guide.picks.map(p => getCity(p.city)).find(c => c && inBudgetCodes.has(c.countryCode));
+  const fallbackCode = (withinBudget.find(r => guide.inSeason.includes(r.country.code)) ?? withinBudget[0])?.country.code;
+  const liveSlug = liveCity ?? seasonalPick?.slug ?? (fallbackCode ? citiesOfCountry(fallbackCode)[0]?.slug : undefined);
+  const liveCountry = liveSlug ? COUNTRIES.find(c => citiesOfCountry(c.code).some(x => x.slug === liveSlug)) : undefined;
+  const [liveBudget, setLiveBudget] = useState(budgetKRW);
+  useEffect(() => {
+    const id = setTimeout(() => setLiveBudget(budgetKRW), 800);
+    return () => clearTimeout(id);
+  }, [budgetKRW]);
+  const liveOptions = useMemo(() => {
+    const list = withinBudget.flatMap(r => citiesOfCountry(r.country.code));
+    if (liveSlug && !list.some(c => c.slug === liveSlug) && liveCountry) list.unshift(...citiesOfCountry(liveCountry.code).filter(c => c.slug === liveSlug));
+    return list;
+  }, [withinBudget, liveSlug, liveCountry]);
+  const openLive = (code: string) => {
+    const slug = citiesOfCountry(code)[0]?.slug;
+    if (!slug) return;
+    setLiveCity(slug);
+    setTimeout(() => document.getElementById('live-deals')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
+  };
   const over = results.filter(r => !r.withinBudget);
   const originInfo = ORIGIN_COUNTRIES.find(o => o.code === originCode);
   const originName = t.originCountryNames[originCode as keyof typeof t.originCountryNames] ?? originCode;
@@ -211,6 +241,26 @@ export default function BudgetFinder({ allRates, onSelectCountry, originCode, on
         )}
       </div>
 
+      {/* Live lowest prices for the budget */}
+      {liveSlug && liveCountry && liveBudget > 0 && (
+        <div id="live-deals" className="space-y-2 scroll-mt-20">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-sm font-semibold text-slate-100">💸 예산 {Number(budgetInput).toLocaleString()}만원으로 · 오늘 기준 실시간 최저가</span>
+            <select
+              value={liveSlug}
+              onChange={e => setLiveCity(e.target.value)}
+              className="bg-slate-800 border border-slate-600 rounded-lg px-2 py-1 text-xs text-slate-100"
+            >
+              {liveOptions.map(c => <option key={c.slug} value={c.slug}>{c.nameKR}</option>)}
+            </select>
+            {guide.inSeason.includes(liveCountry.code) && (
+              <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-900/40 text-emerald-300 border border-emerald-700/50">🗓️ {guide.label.split(' · ')[0]} 제철</span>
+            )}
+          </div>
+          <LiveDeals city={liveSlug} nights={duration} adults={1} budget={liveBudget} depart={departureDate} style={style} placement="budget-finder" />
+        </div>
+      )}
+
       {/* Results */}
       <div className="space-y-3">
         <div className="flex items-center justify-between">
@@ -250,7 +300,7 @@ export default function BudgetFinder({ allRates, onSelectCountry, originCode, on
                         className="w-8 h-5 object-cover rounded shadow-md flex-shrink-0"
                       />
                       <div>
-                        <p className="text-sm font-semibold text-slate-100 group-hover:text-emerald-300 transition-colors">{country.nameKR}</p>
+                        <p className="text-sm font-semibold text-slate-100 group-hover:text-emerald-300 transition-colors">{country.nameKR}{guide.inSeason.includes(country.code) && <span className="ml-1.5 text-[10px] font-medium text-emerald-300">🗓️ 지금 제철</span>}</p>
                         <p className="text-[11px] text-slate-400">{t.regionLabels[country.region as keyof typeof t.regionLabels] ?? country.region} · {duration}{t.nightUnit}</p>
                       </div>
                     </div>
@@ -273,6 +323,22 @@ export default function BudgetFinder({ allRates, onSelectCountry, originCode, on
 
                 {/* Budget breakdown toggle */}
                 <div className="px-4 pb-3">
+                  <div className="flex gap-2 mb-2">
+                    <button
+                      onClick={() => openLive(country.code)}
+                      className="text-[11px] px-2 py-1 rounded-lg bg-indigo-600/30 border border-indigo-500/50 text-indigo-200 hover:bg-indigo-600/50"
+                    >
+                      ⚡ 실시간 최저가
+                    </button>
+                    {citiesOfCountry(country.code)[0] && (
+                      <a
+                        href={simulatorHref(citiesOfCountry(country.code)[0].slug, duration, 1, budgetKRW, departureDate)}
+                        className="text-[11px] px-2 py-1 rounded-lg bg-slate-700/60 border border-slate-600 text-slate-200 hover:bg-slate-600"
+                      >
+                        🎚️ 예산 시뮬레이터
+                      </a>
+                    )}
+                  </div>
                   <button
                     onClick={() => setShowBreakdown(isOpen ? null : country.code)}
                     className="text-[10px] text-slate-500 hover:text-indigo-400 transition-colors flex items-center gap-1"

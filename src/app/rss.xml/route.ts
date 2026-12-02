@@ -3,7 +3,7 @@ import { GUIDES } from '@/lib/guides';
 
 const SITE_URL = 'https://www.tripbudget.my';
 const SITE_TITLE = 'TRIP-B · 여행 플래너';
-const SITE_DESC = '여행 일정·유명인 코스·커뮤니티·실시간 환율이 담긴 한국 여행자용 플래너';
+const SITE_DESC = '예산 기반 여행지 추천·실시간 최저가 항공권·숙소·예산 시뮬레이터를 담은 한국 여행자용 플래너';
 
 function escapeXml(s: string): string {
   return s

@@ -1,4 +1,4 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import Script from 'next/script';
 import { Analytics } from '@vercel/analytics/next';
 import { Playfair_Display, Inter } from 'next/font/google';
@@ -20,20 +20,25 @@ const inter = Inter({
   display: 'swap',
 });
 
+// The site is dark-only. Declaring it stops browsers from applying their own
+// forced dark transformation on top of our colours.
+export const viewport: Viewport = { colorScheme: 'dark' };
+
 export const metadata: Metadata = {
   title: 'TRIP-B · 당신의 플랜 B, 여행 플래너',
   description:
-    '여행 일정 · 유명인 코스 · 여행 커뮤니티 · 실시간 환율 · 실제 블로그 후기 — 계획이 틀어져도 재밌는 플랜 B를 만들어드려요.',
+    '예산만 넣으면 오늘 기준 실시간 최저가 항공권·숙소와 갈 수 있는 여행지를 찾아드려요. 예산 시뮬레이터, 카톡 공유, 도시별 여행 경비까지.',
   keywords: [
     'TRIP-B',
     '트립비',
     '여행 플래너',
     '여행 일정 관리',
     '여행 커뮤니티',
-    '유명인 여행지',
-    '연예인 해외 여행',
+    '해외여행 경비 계산기',
+    '항공권 최저가',
+    '여행 예산 시뮬레이터',
     '여행 코스 추천',
-    '인기 여행지 2026',
+    '이번 달 해외여행 추천',
     '유럽 여행 코스',
     '일본 여행 일정',
     '동남아 여행 추천',
@@ -42,7 +47,7 @@ export const metadata: Metadata = {
     '여행 팁',
     '해외여행 앱',
     '여행 가심비',
-    '여행 브이로그 장소',
+    '100만원 해외여행',
     '힙한 여행지',
     '감성 여행지',
   ],
@@ -129,7 +134,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               '@context': 'https://schema.org',
               '@type': 'WebApplication',
               name: 'TRIP-B · 여행 플래너',
-              description: '여행 일정 · 유명인 코스 · 커뮤니티 · 실시간 환율까지 담은 한국 여행자용 플래너',
+              description: '예산 기반 여행지 추천 · 실시간 최저가 항공권·숙소 · 예산 시뮬레이터 · 일정 관리까지 담은 한국 여행자용 플래너',
               url: 'https://www.tripbudget.my',
               inLanguage: 'ko-KR',
               applicationCategory: 'TravelApplication',
@@ -147,11 +152,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               },
               featureList: [
                 '드래그로 순서 바꾸는 여행 일정 관리',
-                '유명인·인플루언서가 다녀온 여행지 탐색',
+                '예산에 맞는 실시간 최저가 항공권·숙소 조회',
                 '다른 여행자와 일정 공유·대화 커뮤니티',
                 '무드(미식·예술·힐링·야경…)별 여행지 필터',
                 '실시간 환율 · 항공권 성수기 반영',
-                '블로그 후기 기반 지출 데이터',
+                '항공 등급·숙소·식비 슬라이더 예산 시뮬레이터',
               ],
             }),
           }}
@@ -168,42 +173,42 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               mainEntity: [
                 {
                   '@type': 'Question',
-                  name: '해외여행 경비는 어떻게 계산하나요?',
+                  name: "해외여행 경비는 어떻게 계산하나요?",
                   acceptedAnswer: {
                     '@type': 'Answer',
-                    text: 'TRIP-B는 여행 일정을 드래그로 짜고, 유명인·인플루언서가 실제로 다녀온 코스를 참고하고, 다른 여행자와 후기·팁을 주고받을 수 있는 한국 여행자용 플래너입니다. 보조 기능으로 실시간 환율과 블로그 후기 기반 지출 데이터, 항공권 성수기 가중치를 제공합니다.',
+                    text: "트립비는 예산·기간·출발일을 넣으면 마이리얼트립에서 오늘 기준 실시간 왕복 항공권과 숙소 최저가를 불러오고, 식비·교통·투어·쇼핑은 물가 기반 추정치로 더해 총경비를 계산합니다. 환율은 매시간 갱신됩니다.",
                   },
                 },
                 {
                   '@type': 'Question',
-                  name: '일본 4박 5일 여행 경비는 얼마인가요?',
+                  name: "오사카 4박 5일 여행 경비는 얼마인가요?",
                   acceptedAnswer: {
                     '@type': 'Answer',
-                    text: '일본 도쿄·오사카 4박 5일 기준 알뜰 여행은 약 80~110만원, 표준 여행은 약 130~180만원, 프리미엄은 200만원 이상입니다. 항공권·숙박·식비·교통비 모두 포함된 실제 블로그 후기 기반 금액입니다.',
+                    text: "1인 알뜰 여행 기준 약 90만원대부터입니다. 출발일에 따라 항공권이 가장 크게 달라지니 트립비 오사카 4박5일 페이지에서 오늘 기준 실시간 최저가를 확인하세요.",
                   },
                 },
                 {
                   '@type': 'Question',
-                  name: '태국 방콕 여행 경비는 얼마나 드나요?',
+                  name: "방콕 5박 6일 여행 경비는 얼마인가요?",
                   acceptedAnswer: {
                     '@type': 'Answer',
-                    text: '태국 방콕·푸껫 5박 6일 기준 알뜰 여행은 약 70~100만원, 표준 여행은 약 120~170만원 수준입니다. 항공권이 전체 경비의 약 40%를 차지합니다.',
+                    text: "1인 알뜰 여행 기준 약 90만원 안팎입니다. 11월~2월은 건기라 수요가 많아지니 항공권은 실시간 최저가로 먼저 확인하는 게 좋습니다.",
                   },
                 },
                 {
                   '@type': 'Question',
-                  name: '여행 성수기에는 경비가 얼마나 오르나요?',
+                  name: "연휴·성수기에는 경비가 얼마나 오르나요?",
                   acceptedAnswer: {
                     '@type': 'Answer',
-                    text: '설날·추석·여름휴가·연말 성수기에는 항공권 가격이 평소 대비 40~100% 상승합니다. 트립비는 출발일을 입력하면 해당 시기 성수기 가중치를 자동 반영해 경비를 계산합니다.',
+                    text: "설·추석·연말(12월 23일~1월 5일)·여름 성수기(7월 중순~8월 중순) 출발 항공권은 평소보다 크게 오릅니다. 트립비는 출발일을 넣으면 성수기 가중치와 실시간 가격을 함께 보여줍니다.",
                   },
                 },
                 {
                   '@type': 'Question',
-                  name: '환율 변동은 어떻게 반영되나요?',
+                  name: "일행과 예산을 같이 볼 수 있나요?",
                   acceptedAnswer: {
                     '@type': 'Answer',
-                    text: '트립비는 매일 실시간 환율 API를 연동해 JPY, THB, USD, EUR 등 주요 통화의 최신 환율을 반영합니다. 모든 경비는 원화(KRW) 기준으로 환산되어 표시됩니다.',
+                    text: "예산 시뮬레이터에서 조정한 내용을 링크 하나로 카카오톡에 공유할 수 있고, 구글 시트·노션·엑셀로 내보낼 수 있습니다. 받는 사람은 로그인 없이 볼 수 있습니다.",
                   },
                 },
               ],
@@ -211,7 +216,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           }}
           strategy="afterInteractive"
         />
-        <meta name="google-site-verification" content="your-verification-code" />
         <meta name="naver-site-verification" content="ab9c7b64d1277578ef377f6c41bcf88c94b0f479" />
         {/* Google Identity Services — preconnect + load with high priority so
             the login button is ready within the first paint. */}

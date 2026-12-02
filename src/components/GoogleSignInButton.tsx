@@ -8,6 +8,9 @@ interface Props {
   text?: 'signin_with' | 'continue_with';
   width?: number;
   shape?: 'rectangular' | 'pill';
+  // On narrow phones (<420px) render Google's square icon button so the
+  // header doesn't overflow horizontally (Google's text button is >=200px).
+  compactOnMobile?: boolean;
 }
 
 // Google Identity Services refuses to sign in inside these in-app webviews
@@ -58,8 +61,20 @@ export default function GoogleSignInButton({
   text = 'signin_with',
   width,
   shape: _shape = 'rectangular',
+  compactOnMobile = false,
 }: Props) {
   const [ua, setUa] = useState('');
+  const [narrow, setNarrow] = useState(false);
+
+  useEffect(() => {
+    if (!compactOnMobile || typeof window === 'undefined' || !window.matchMedia) return;
+    const mq = window.matchMedia('(max-width: 419px)');
+    const apply = () => setNarrow(mq.matches);
+    apply();
+    mq.addEventListener?.('change', apply);
+    return () => mq.removeEventListener?.('change', apply);
+  }, [compactOnMobile]);
+  const iconOnly = compactOnMobile && narrow;
   const [webview, setWebview] = useState(false);
   const googleBtnRef = useRef<HTMLDivElement>(null);
 
@@ -71,7 +86,7 @@ export default function GoogleSignInButton({
   }, []);
 
   // Google's renderButton clamps width to [200, 400].
-  const targetWidth = width ?? (size === 'large' ? 240 : 200);
+  const targetWidth = iconOnly ? 40 : (width ?? (size === 'large' ? 240 : 200));
 
   // Render Google's official sign-in button directly — no overlay. The
   // button's own iframe handles the click, which is the only reliable way
@@ -82,9 +97,15 @@ export default function GoogleSignInButton({
     const tryRender = () => {
       if (cancelled) return true;
       if (!googleBtnRef.current || !window.google?.accounts?.id) return false;
-      if (googleBtnRef.current.childElementCount > 0) return true;
+      if (!(window as unknown as { __tripbGisReady?: boolean }).__tripbGisReady) return false;
+      if (googleBtnRef.current.childElementCount > 0) googleBtnRef.current.innerHTML = '';
       try {
-        window.google.accounts.id.renderButton(googleBtnRef.current, {
+        window.google.accounts.id.renderButton(googleBtnRef.current, iconOnly ? {
+          type: 'icon',
+          theme,
+          size: 'large',
+          shape: 'square',
+        } : {
           type: 'standard',
           theme,
           size: size === 'small' ? 'medium' : size,
@@ -104,7 +125,7 @@ export default function GoogleSignInButton({
       cancelled = true;
       clearInterval(i);
     };
-  }, [webview, size, text, theme, targetWidth]);
+  }, [webview, size, text, theme, targetWidth, iconOnly]);
 
   if (webview) {
     const href = typeof window !== 'undefined' ? window.location.href : 'https://www.tripbudget.my';
@@ -151,7 +172,7 @@ export default function GoogleSignInButton({
   // renderButton-time leaves a perceptible blank window — keeping it
   // permanently behind the iframe means the placeholder is visible
   // until Google's button actually paints over it.
-  const skeletonHeight = size === 'large' ? 44 : 38;
+  const skeletonHeight = iconOnly ? 40 : size === 'large' ? 44 : 38;
   const skeletonClass =
     theme === 'outline'
       ? 'bg-white text-slate-700 border-slate-300'
@@ -169,7 +190,7 @@ export default function GoogleSignInButton({
         <span className="inline-flex w-4 h-4 rounded-full bg-white p-[2px] shrink-0">
           <GoogleG className="w-full h-full" />
         </span>
-        <span>Google 로그인</span>
+        {!iconOnly && <span>Google 로그인</span>}
       </div>
       <div
         ref={googleBtnRef}

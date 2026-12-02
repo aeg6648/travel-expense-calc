@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from 'react';
 import { Country } from '@/types/travel';
-import { formatKRWShort, classifyBlogData, ClassifiedBlogEntry } from '@/lib/utils';
 import { useLang } from '@/context/LangContext';
 
 interface BlogPost {
@@ -34,27 +33,11 @@ interface Props {
   selectedCity?: string | null;
 }
 
-type DerivedStyle = 'budget' | 'standard' | 'luxury';
-
-const STYLE_INFO: Record<DerivedStyle, { color: string; bg: string; border: string; val: string }> = {
-  budget:   { color: 'text-emerald-400', bg: 'bg-emerald-900/20', border: 'border-emerald-700/50', val: 'text-emerald-300' },
-  standard: { color: 'text-indigo-400',  bg: 'bg-indigo-900/20',  border: 'border-indigo-700/50',  val: 'text-indigo-300'  },
-  luxury:   { color: 'text-amber-400',   bg: 'bg-amber-900/20',   border: 'border-amber-700/50',   val: 'text-amber-300'   },
-};
-
-const STYLES: DerivedStyle[] = ['budget', 'standard', 'luxury'];
-
-function avg(entries: ClassifiedBlogEntry[]) {
-  if (!entries.length) return 0;
-  return Math.round(entries.reduce((s, e) => s + e.normalizedKRW, 0) / entries.length);
-}
-
 export default function BlogPanel({ country, duration, selectedCity }: Props) {
   const { t } = useLang();
   const [posts, setPosts] = useState<BlogPost[]>([]);
   const [loading, setLoading] = useState(false);
   const [noApi, setNoApi] = useState(false);
-  const [activeStyle, setActiveStyle] = useState<DerivedStyle>('standard');
   const [gPlaces, setGPlaces] = useState<GPlace[]>([]);
   const [gLoading, setGLoading] = useState(false);
   const [mentioned, setMentioned] = useState<MentionedPlace[]>([]);
@@ -97,92 +80,12 @@ export default function BlogPanel({ country, duration, selectedCity }: Props) {
       .finally(() => setMLoading(false));
   }, [country.nameKR, selectedCity]);
 
-  const filteredBlogData = selectedCity
-    ? country.blogData.filter(d => !d.city || d.city === selectedCity)
-    : country.blogData;
-  const classified = classifyBlogData(filteredBlogData, duration);
-  const grouped = STYLES.map(s => ({
-    style: s,
-    entries: classified.filter(e => e.derivedStyle === s),
-    avgKRW: avg(classified.filter(e => e.derivedStyle === s)),
-  })).filter(g => g.entries.length > 0);
-
-  const activeGroup = grouped.find(g => g.style === activeStyle) ?? grouped[0];
-
   return (
     <div className="bg-slate-800 rounded-2xl p-4 border border-slate-700/60 space-y-4">
       <div>
-        <div className="flex items-center justify-between mb-0.5">
-          <h3 className="text-sm font-semibold text-slate-100">{t.travelerReviews}</h3>
-          <span className="text-xs px-2 py-0.5 rounded-full bg-slate-700 text-slate-400">
-            {selectedCity ? `${selectedCity} · ` : ''}{duration}{t.nightUnit} {t.nightAdjusted}
-          </span>
-        </div>
-        <p className="text-[11px] text-slate-500">{t.styleClassHint}</p>
+        <h3 className="text-sm font-semibold text-slate-100">블로그·장소 (실시간 검색)</h3>
+        <p className="text-[11px] text-slate-500">네이버 블로그 검색과 지도 검색 결과를 그대로 보여줘요.</p>
       </div>
-
-      <div className="flex gap-1.5">
-        {grouped.map(({ style, avgKRW }) => {
-          const info = STYLE_INFO[style];
-          const isActive = activeStyle === style;
-          return (
-            <button
-              key={style}
-              onClick={() => setActiveStyle(style)}
-              className={`flex-1 py-2 rounded-lg text-center border transition-all ${
-                isActive ? `${info.bg} ${info.border}` : 'border-slate-700/40 hover:border-slate-600'
-              }`}
-            >
-              <p className={`text-[10px] font-semibold ${isActive ? info.color : 'text-slate-500'}`}>{t.styleLabels[style]}</p>
-              <p className={`text-xs font-bold mt-0.5 ${isActive ? info.val : 'text-slate-500'}`}>
-                {t.styleAvg} {formatKRWShort(avgKRW)}원
-              </p>
-            </button>
-          );
-        })}
-      </div>
-
-      {activeGroup && (
-        <div className="space-y-2.5">
-          {activeGroup.entries.map((d, i) => {
-            const info = STYLE_INFO[activeGroup.style];
-            return (
-              <div key={i} className={`p-3 rounded-xl border ${info.bg} ${info.border} space-y-1.5`}>
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-1.5 min-w-0">
-                    <span className="text-xs font-semibold text-slate-200 truncate">{d.source}</span>
-                    {d.city && (
-                      <span className="shrink-0 text-[9px] px-1.5 py-0.5 rounded-full bg-slate-700/60 text-slate-400">
-                        {d.city}
-                      </span>
-                    )}
-                  </div>
-                  <span className={`shrink-0 text-sm font-bold ml-2 ${info.val}`}>
-                    {formatKRWShort(d.normalizedKRW)}원
-                  </span>
-                </div>
-                <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-[11px] text-slate-400">
-                  <span>{t.originalEntry} {d.duration}{t.nightUnit} ({formatKRWShort(d.totalKRW)}원) {t.arrowTo} {duration}{t.nightUnit}</span>
-                  <span>{d.year}</span>
-                  <span className="text-slate-500">{t.perNightRate} {formatKRWShort(Math.round(d.perNight))}원</span>
-                </div>
-                <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-[10px] text-slate-500">
-                  {(() => {
-                    const bd = d.breakdown as Record<string, number>;
-                    return (
-                      <>
-                        <span>항공 {formatKRWShort(bd.flight ?? 0)}원</span>
-                        <span>숙박 {formatKRWShort(Math.round((bd.accommodation ?? 0) * duration / d.duration))}원</span>
-                        <span>식비 {formatKRWShort(Math.round((bd.food ?? 0) * duration / d.duration))}원</span>
-                      </>
-                    );
-                  })()}
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      )}
 
       {(mLoading || mentioned.length > 0) && (
         <div className="space-y-2 pt-2 border-t border-slate-700/50">

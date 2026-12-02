@@ -1,6 +1,27 @@
 import type { Metadata } from 'next';
 import { getCountryByCode } from '@/lib/travel-data';
 import ShareButton from '@/components/ShareButton';
+import LiveDeals from '@/components/LiveDeals';
+import { citiesOfCountry } from '@/lib/destinations';
+import { simulatorHref } from '@/lib/plan';
+import { manwon } from '@/lib/estimate';
+
+const MONTHS_KR = ['1월','2월','3월','4월','5월','6월','7월','8월','9월','10월','11월','12월'];
+
+// SEO 문구·FAQ는 모두 travel-data.ts 의 모델 값에서 계산한다(외부 수치 없음).
+function countrySummary(country: NonNullable<ReturnType<typeof getCountryByCode>>) {
+  const n = country.defaultDuration;
+  const label = `${n}박${n + 1}일`;
+  const b = country.costs.budget.avg;
+  const s = country.costs.standard.avg;
+  const l = country.costs.luxury.avg;
+  const rt = country.flight.basePriceKRW * 2;
+  const mm = country.flight.monthlyMultipliers ?? [];
+  let lo = 0, hi = 0;
+  mm.forEach((v, i) => { if (v < mm[lo]) lo = i; if (v > mm[hi]) hi = i; });
+  const flightShare = Math.round((country.costs.standard.breakdown.flight / s) * 100);
+  return { n, label, b, s, l, rt, cheapMonth: mm.length ? MONTHS_KR[lo] : null, peakMonth: mm.length ? MONTHS_KR[hi] : null, flightShare };
+}
 
 type PageProps = { params: Promise<{ code: string }> };
 
@@ -9,9 +30,10 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const country = getCountryByCode(rawCode?.toUpperCase() ?? '');
   if (!country) return { title: '국가를 찾을 수 없습니다 | 트립비' };
   const url = `https://www.tripbudget.my/country/${rawCode.toLowerCase()}`;
+  const sm = countrySummary(country);
   return {
-    title: `${country.nameKR} 여행 경비 완전 가이드 2026 | 트립비`,
-    description: `${country.nameKR} 여행 경비 총정리. 알뜰·일반·프리미엄 스타일별 실제 예산, 항공료 ₩${country.flight.basePriceKRW.toLocaleString()}~, 숙박·식비·교통비 상세 분석`,
+    title: `${country.nameKR} 여행 경비·비용 ${sm.label} 1인 ${manwon(sm.b)}~ (2026) | 트립비`,
+    description: `${country.nameKR} 여행 비용 얼마? ${sm.label} 1인 알뜰 ${manwon(sm.b)} · 표준 ${manwon(sm.s)} · 프리미엄 ${manwon(sm.l)}(왕복 항공 포함). 항공권 왕복 ${manwon(sm.rt)}~, 숙박·식비·교통비 항목별 표, 도시별 경비, 오늘 기준 실시간 최저가.`,
     keywords: [
       `${country.nameKR} 여행 경비`,
       `${country.nameKR} 여행 비용 2026`,
@@ -64,11 +86,23 @@ export default async function CountryPage({ params }: PageProps) {
   const bdk = bCosts.breakdown;
   const sdk = sCosts.breakdown;
   const cities = country.cities?.join(', ') || '';
+  const sm = countrySummary(country);
+  const faq = [
+    {
+      q: `${country.nameKR} 여행 경비는 얼마나 드나요?`,
+      a: `${sm.label} 1인 기준 알뜰 약 ${manwon(sm.b)}, 표준 약 ${manwon(sm.s)}, 프리미엄 약 ${manwon(sm.l)}입니다(왕복 항공권 포함, 트립비 추정치). 표준 기준 항공권이 전체의 약 ${sm.flightShare}%를 차지해요.`,
+    },
+    {
+      q: `${country.nameKR} 항공권 비용은 얼마인가요?`,
+      a: `한국 출발 왕복 최저 약 ${manwon(sm.rt)}부터입니다.${sm.cheapMonth ? ` 트립비 월별 운임 모델 기준으로 ${sm.cheapMonth}이 가장 싸고 ${sm.peakMonth}이 가장 비싸요.` : ''} 오늘 기준 실시간 최저가는 이 페이지의 실시간 최저가에서 확인할 수 있어요.`,
+    },
+    {
+      q: `${country.nameKR} 여행 비용, 기간을 늘리면 얼마나 더 드나요?`,
+      a: `표준 기준 3박 약 ${manwon(Math.round(sCosts.avg * 3 / nights))}, 5박 약 ${manwon(Math.round(sCosts.avg * 5 / nights))}, 7박 약 ${manwon(Math.round(sCosts.avg * 7 / nights))}입니다(1인, 항공 포함). 아래 기간별 예산 표에서 알뜰·프리미엄도 볼 수 있어요.`,
+    },
+  ];
 
-  const recentBlogData = country.blogData
-    .filter(b => b.year >= 2023)
-    .sort((a, b) => b.year - a.year)
-    .slice(0, 4);
+
 
   const countryUrl = `https://www.tripbudget.my/country/${code!.toLowerCase()}`;
 
@@ -91,8 +125,12 @@ export default async function CountryPage({ params }: PageProps) {
         url: countryUrl,
       },
       {
+        '@type': 'FAQPage',
+        mainEntity: faq.map(f => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
+      },
+      {
         '@type': 'Article',
-        headline: `${country.nameKR} 여행 경비 완전 가이드 2026`,
+        headline: `${country.nameKR} 여행 경비·비용 총정리 2026`,
         inLanguage: 'ko-KR',
         url: countryUrl,
         about: { '@type': 'Country', name: country.nameKR },
@@ -119,7 +157,8 @@ export default async function CountryPage({ params }: PageProps) {
           <div className="flex items-center gap-3 mb-3">
             <span className="text-5xl">{country.flag}</span>
             <div>
-              <h1 className="text-3xl sm:text-4xl font-bold">{country.nameKR} 여행 경비 완전 가이드</h1>
+              <h1 className="text-3xl sm:text-4xl font-bold">{country.nameKR} 여행 경비·비용 총정리</h1>
+              <p className="text-slate-200 mt-1 font-medium">{sm.label} 1인 알뜰 {manwon(sm.b)} · 표준 {manwon(sm.s)} · 프리미엄 {manwon(sm.l)} <span className="text-slate-500 text-sm">(왕복 항공 포함)</span></p>
               <p className="text-slate-400 mt-1">{country.description}</p>
             </div>
           </div>
@@ -246,32 +285,6 @@ export default async function CountryPage({ params }: PageProps) {
           <p className="text-xs text-slate-500 mt-2">* 항공료 포함 전체 경비 기준. 성수기·환율 변동에 따라 달라질 수 있음.</p>
         </section>
 
-        {/* 실제 블로그 후기 데이터 */}
-        {recentBlogData.length > 0 && (
-          <section>
-            <h2 className="text-xl font-bold mb-4">실제 여행자 경비 후기</h2>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              {recentBlogData.map((b, i) => (
-                <div key={i} className="bg-slate-800/50 rounded-xl p-4 border border-slate-700/60">
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="text-xs text-slate-500">{b.year}년 · {b.duration}박</span>
-                    <span className={`text-xs px-2 py-0.5 rounded-full ${
-                      b.style === 'budget' ? 'bg-emerald-900/40 text-emerald-300' :
-                      b.style === 'standard' ? 'bg-indigo-900/40 text-indigo-300' :
-                      'bg-amber-900/40 text-amber-300'
-                    }`}>
-                      {b.style === 'budget' ? '알뜰' : b.style === 'standard' ? '표준' : '프리미엄'}
-                    </span>
-                  </div>
-                  <p className="text-sm text-slate-300 mb-2">{b.source}</p>
-                  <p className="text-lg font-bold text-slate-100">₩{b.totalKRW.toLocaleString()}</p>
-                  {b.city && <p className="text-xs text-slate-500 mt-0.5">{b.city}</p>}
-                </div>
-              ))}
-            </div>
-          </section>
-        )}
-
         {/* 여행 정보 */}
         <section>
           <h2 className="text-xl font-bold mb-4">{country.nameKR} 기본 여행 정보</h2>
@@ -296,6 +309,7 @@ export default async function CountryPage({ params }: PageProps) {
               <div>
                 <p className="font-medium text-slate-300 mb-2">포함 비용</p>
                 <ul className="text-slate-400 space-y-1 list-disc list-inside">
+                  <li>왕복 국제 항공료</li>
                   <li>숙박료 (호텔, 게스트하우스, 에어비앤비)</li>
                   <li>식사비 (현지 음식점, 카페)</li>
                   <li>지역 교통비 (대중교통, 택시)</li>
@@ -305,12 +319,39 @@ export default async function CountryPage({ params }: PageProps) {
               <div>
                 <p className="font-medium text-slate-300 mb-2">미포함 비용</p>
                 <ul className="text-slate-400 space-y-1 list-disc list-inside">
-                  <li>국제 항공료 (별도 표기)</li>
                   <li>여행자 보험</li>
                   <li>비자 신청료</li>
                 </ul>
               </div>
             </div>
+          </div>
+        </section>
+
+        {/* 실시간 최저가 + 도시별 경비 */}
+        {citiesOfCountry(country.code).length > 0 && (
+          <section className="space-y-4">
+            <h2 className="text-xl font-bold">오늘 기준 {citiesOfCountry(country.code)[0].nameKR} 항공권·숙소 실시간 최저가</h2>
+            <LiveDeals city={citiesOfCountry(country.code)[0].slug} nights={Math.min(6, nights)} adults={1} budget={sCosts.avg} placement={`country-${code!.toLowerCase()}`} />
+            <div className="flex flex-wrap gap-2 text-sm">
+              {citiesOfCountry(country.code).map(c => (
+                <a key={c.slug} href={`/cost/${c.slug}-${Math.min(6, Math.max(2, nights - 1))}n${Math.min(6, Math.max(2, nights - 1)) + 1}d`} className="px-3 py-1.5 rounded-lg border border-slate-700 text-slate-300 hover:border-indigo-500">
+                  {c.nameKR} 여행 경비
+                </a>
+              ))}
+              <a href={simulatorHref(citiesOfCountry(country.code)[0].slug, nights, 1)} className="px-3 py-1.5 rounded-lg border border-indigo-600 text-indigo-200">🎚️ 예산 시뮬레이터</a>
+            </div>
+          </section>
+        )}
+        {/* FAQ */}
+        <section>
+          <h2 className="text-xl font-bold mb-4">{country.nameKR} 여행 경비 자주 묻는 질문</h2>
+          <div className="space-y-3">
+            {faq.map(f => (
+              <details key={f.q} className="bg-slate-800/50 rounded-xl p-4 border border-slate-700/60" open>
+                <summary className="font-semibold text-slate-200 cursor-pointer">{f.q}</summary>
+                <p className="text-sm text-slate-400 mt-2 leading-relaxed">{f.a}</p>
+              </details>
+            ))}
           </div>
         </section>
 

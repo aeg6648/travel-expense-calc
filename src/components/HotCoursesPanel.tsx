@@ -98,9 +98,11 @@ export default function HotCoursesPanel() {
       <div className="relative min-h-[200px] p-4" style={bg}>
         <div className="flex items-center justify-between mb-2">
           <span className="text-[10px] font-bold uppercase tracking-widest text-pink-300/90 flex items-center gap-1">
-            🔥 핫한 코스 {card.kind === 'community' && <span className="text-[9px] font-medium px-1 py-0 rounded bg-pink-500/30 text-pink-100">실사용자</span>}
+            {card.kind === 'community' ? '🔥 핫한 코스' : '🧭 추천 코스'} {card.kind === 'community' && <span className="text-[9px] font-medium px-1 py-0 rounded bg-pink-500/30 text-pink-100">실사용자</span>}
           </span>
-          <span className="text-[11px] text-white/90 font-semibold">♥ {hype}</span>
+          {card.kind === 'community'
+            ? <span className="text-[11px] text-white/90 font-semibold">♥ {hype}</span>
+            : <span className="text-[10px] text-white/80 font-semibold px-1.5 py-0.5 rounded bg-white/15">에디터 추천</span>}
         </div>
 
         <div className="flex items-center gap-2 mb-1">

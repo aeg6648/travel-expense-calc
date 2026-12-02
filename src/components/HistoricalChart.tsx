@@ -149,7 +149,7 @@ export default function HistoricalChart({ country, duration, currentKrwPerUsd, a
       <div className="flex items-start justify-between gap-2">
         <div>
           <h3 className="text-sm font-semibold text-slate-100">분기별 여행 경비 추이</h3>
-          <p className="text-xs text-slate-400">블로그 후기 기반 · {duration}박 · 계절 항공료 반영</p>
+          <p className="text-xs text-slate-400">환율·물가 반영 추정 · {duration}박 · 계절 항공료 반영</p>
         </div>
         {baselineLabel ? (
           <button

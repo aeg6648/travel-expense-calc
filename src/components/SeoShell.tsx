@@ -1,0 +1,62 @@
+import Link from 'next/link';
+import { BUDGET_AMOUNTS, MONTH_KR } from '@/lib/seo';
+import { CITIES } from '@/lib/destinations';
+import { koreaMonth } from '@/lib/season';
+
+export default function SeoShell({ children, crumbs }: { children: React.ReactNode; crumbs?: { href: string; label: string }[] }) {
+  const month = koreaMonth();
+  const popular = CITIES.filter(c => c.popular).slice(0, 16);
+  return (
+    <div className="min-h-screen bg-[#0f1117] text-slate-100">
+      <header className="sticky top-0 z-40 bg-[#0f1117]/95 backdrop-blur-md border-b border-slate-800">
+        <div className="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-4">
+          <Link href="/" className="text-sm font-black tracking-tight text-white">TRIP-B <span className="text-slate-500 font-medium">트립비</span></Link>
+          <nav className="flex gap-4 text-xs text-slate-400">
+            <Link href="/cost" className="hover:text-slate-200">도시별 경비</Link>
+            <Link href="/budget/100" className="hover:text-slate-200">예산별 추천</Link>
+            <Link href="/trending" className="hover:text-slate-200">연예인 여행지</Link>
+            <Link href={`/season/${month}`} className="hover:text-slate-200">{MONTH_KR[month - 1]} 추천</Link>
+            <Link href="/plan" className="hover:text-slate-200 text-indigo-300">시뮬레이터</Link>
+            <Link href="/mcp" className="hover:text-slate-200 hidden sm:inline">AI 연결(MCP)</Link>
+            <Link href="/en/korea" className="hover:text-slate-200 hidden sm:inline">Visit Korea</Link>
+          </nav>
+        </div>
+      </header>
+      {crumbs && crumbs.length > 0 && (
+        <nav aria-label="breadcrumb" className="max-w-5xl mx-auto px-4 pt-4 text-[11px] text-slate-500 flex flex-wrap gap-1">
+          <Link href="/" className="hover:text-slate-300">홈</Link>
+          {crumbs.map(c => (
+            <span key={c.href} className="flex gap-1"><span>›</span><Link href={c.href} className="hover:text-slate-300">{c.label}</Link></span>
+          ))}
+        </nav>
+      )}
+      <main className="max-w-5xl mx-auto px-4 py-6">{children}</main>
+      <footer className="border-t border-slate-800 mt-12">
+        <div className="max-w-5xl mx-auto px-4 py-8 grid grid-cols-1 md:grid-cols-3 gap-6 text-xs">
+          <div>
+            <p className="font-semibold text-slate-300 mb-2">인기 도시 여행 경비</p>
+            <div className="flex flex-wrap gap-x-3 gap-y-1.5">
+              {popular.map(c => <Link key={c.slug} href={`/cost/${c.slug}-3n4d`} className="text-slate-400 hover:text-indigo-300">{c.nameKR} 3박4일</Link>)}
+            </div>
+          </div>
+          <div>
+            <p className="font-semibold text-slate-300 mb-2">예산으로 찾기</p>
+            <div className="flex flex-wrap gap-x-3 gap-y-1.5">
+              {BUDGET_AMOUNTS.map(a => <Link key={a} href={`/budget/${a}`} className="text-slate-400 hover:text-indigo-300">{a}만원 해외여행</Link>)}
+            </div>
+          </div>
+          <div>
+            <p className="font-semibold text-slate-300 mb-2">월별 추천</p>
+            <div className="flex flex-wrap gap-x-3 gap-y-1.5">
+              {MONTH_KR.map((m, i) => <Link key={m} href={`/season/${i + 1}`} className="text-slate-400 hover:text-indigo-300">{m} 해외여행</Link>)}
+            </div>
+          </div>
+        </div>
+        <p className="max-w-5xl mx-auto px-4 pb-8 text-[10px] text-slate-600">
+          항공·숙소는 실시간 조회가, 현지비용은 물가 기반 추정치이며 실제와 다를 수 있어요. 일부 링크는 제휴 링크로 예약 시 트립비가 수수료를 받을 수 있어요.
+          · <Link href="/privacy" className="hover:text-slate-400">개인정보처리방침</Link>
+        </p>
+      </footer>
+    </div>
+  );
+}

@@ -108,6 +108,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         itp_support: true,
         use_fedcm_for_prompt: true,
       });
+      // Buttons must not render before initialize() (child effects run before
+      // this parent effect), so signal readiness explicitly.
+      (window as unknown as { __tripbGisReady?: boolean }).__tripbGisReady = true;
+      window.dispatchEvent(new Event('tripb-gis-ready'));
     };
 
     if (window.google?.accounts?.id) {

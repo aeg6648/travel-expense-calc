@@ -12,7 +12,8 @@ import { useAuth } from '@/context/AuthContext';
 import GoogleSignInButton from '@/components/GoogleSignInButton';
 import TripBLogo from '@/components/TripBLogo';
 import HeroBackground from '@/components/HeroBackground';
-import CelebrityPanel from '@/components/CelebrityPanel';
+import SeasonPanel from '@/components/SeasonPanel';
+import CelebTripsPanel from '@/components/CelebTripsPanel';
 import HotCoursesPanel from '@/components/HotCoursesPanel';
 import TravelTipsPanel from '@/components/TravelTipsPanel';
 import { VIBES, getVibe, type VibeId } from '@/lib/vibes';
@@ -27,8 +28,23 @@ import BudgetFinder from '@/components/BudgetFinder';
 import ItineraryManager from '@/components/ItineraryManager';
 import Community from '@/components/Community';
 import AdBanner from '@/components/AdBanner';
+import SeasonStrip from '@/components/SeasonStrip';
 
 type Mode = 'budget' | 'country' | 'itinerary' | 'community';
+
+// Hero title colours. Each character gets a solid light colour instead of a
+// background-clip gradient: forced dark mode on phones (Chrome/Samsung
+// "force dark") inverts light backgrounds, which turned the clipped gradient
+// text black.
+const HERO_TINT_STOPS = [[255, 255, 255], [199, 210, 254], [186, 230, 253]];
+function heroTint(progress: number): string {
+  const scaled = Math.min(Math.max(progress, 0), 1) * (HERO_TINT_STOPS.length - 1);
+  const i = Math.min(Math.floor(scaled), HERO_TINT_STOPS.length - 2);
+  const from = HERO_TINT_STOPS[i];
+  const to = HERO_TINT_STOPS[i + 1];
+  const mix = from.map((c, k) => Math.round(c + (to[k] - c) * (scaled - i)));
+  return `rgb(${mix.join(', ')})`;
+}
 
 export default function Home() {
   const { t } = useLang();
@@ -42,7 +58,7 @@ export default function Home() {
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
-    setAnnouncementsSeen(localStorage.getItem('tripb_announcements_seen_v1') === '1');
+    setAnnouncementsSeen(localStorage.getItem('tripb_announcements_seen_v2') === '1');
   }, []);
 
   const handleLogoClick = () => {
@@ -91,11 +107,11 @@ export default function Home() {
     d.setDate(d.getDate() + 30);
     return d.toISOString().split('T')[0];
   });
-  const [krwPerUsd, setKrwPerUsd] = useState(1450);
+  const [krwPerUsd, setKrwPerUsd] = useState(1334);
   const [allRates, setAllRates] = useState<Record<string, number>>({
-    KRW: 1450, JPY: 151, THB: 35, VND: 25400, TWD: 32,
-    SGD: 1.34, PHP: 58, IDR: 16000, HKD: 7.78, EUR: 0.91,
-    TRY: 37, AUD: 1.55, USD: 1, GBP: 0.79, CAD: 1.36, CNY: 7.24,
+    KRW: 1334, JPY: 159.5, THB: 33.9, VND: 25829, TWD: 32.96,
+    SGD: 1.291, PHP: 63.8, IDR: 18342, HKD: 7.83, EUR: 0.914,
+    TRY: 50.8, AUD: 1.505, USD: 1, GBP: 0.763, CAD: 1.425, CNY: 6.66,
   });
   const [rateLoading, setRateLoading] = useState(true);
   const [originCode, setOriginCode] = useState('KR');
@@ -162,7 +178,7 @@ export default function Home() {
                 onClick={() => {
                   setShowAnnouncements(v => !v);
                   if (!announcementsSeen) {
-                    localStorage.setItem('tripb_announcements_seen_v1', '1');
+                    localStorage.setItem('tripb_announcements_seen_v2', '1');
                     setAnnouncementsSeen(true);
                   }
                 }}
@@ -188,18 +204,17 @@ export default function Home() {
                       <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-gradient-to-r from-amber-500/30 to-pink-500/30 border border-amber-500/40 text-amber-200 font-bold">
                         NEW
                       </span>
-                      <span className="text-[10px] text-slate-500">2026-04-20</span>
+                      <span className="text-[10px] text-slate-500">2026-11-17</span>
                     </div>
                     <h3 className="text-sm font-bold text-slate-100 leading-snug">
-                      TRIP-B, 당신의 플랜 B가 되어드릴게요
+                      실시간 최저가 · 예산 시뮬레이터 · AI 연결(MCP)
                     </h3>
-                    <p className="text-xs text-slate-300 leading-relaxed">
-                      플랜 A를 대비해서 플랜 B를 세운다고 하죠!
-                      <br />계획이 틀어지고 환율이 변하더라도 언제든지 가장 재밌고 알차고
-                      가심비 넘치는 여행 계획을 같이 세워주는{' '}
-                      <span className="font-semibold text-indigo-300">TRIP-B</span>는
-                      언제나 여러분의 여행을 책임질 거예요. ✈️
-                    </p>
+                    <ul className="text-xs text-slate-300 leading-relaxed list-disc pl-4 space-y-1">
+                      <li>예산을 넣으면 오늘 기준 실시간 항공권·숙소 최저가가 바로 떠요.</li>
+                      <li><a href="/plan" className="text-indigo-300 underline">예산 시뮬레이터</a>로 항공 등급·식비·쇼핑을 조정하고 카톡으로 공유하세요.</li>
+                      <li>Claude·ChatGPT·Cursor에서 트립비를 쓸 수 있는 <a href="/mcp" className="text-indigo-300 underline">MCP 서버</a>를 공개했어요.</li>
+                      <li>For visitors: <a href="/en/korea" className="text-indigo-300 underline">Korea trip cost calculator</a> (EN/日本語/中文).</li>
+                    </ul>
                   </div>
                 </div>
               )}
@@ -209,7 +224,7 @@ export default function Home() {
               // Show the login button straight away; if we discover a stored
               // session within the same tick, it'll flip to the avatar. Keeps
               // the header from having a blank slot.
-              <GoogleSignInButton size="medium" text="signin_with" theme="filled_black" />
+              <GoogleSignInButton size="medium" text="signin_with" theme="filled_black" compactOnMobile />
             ) : user ? (
               <div className="relative" ref={menuRef}>
                 <button
@@ -286,7 +301,7 @@ export default function Home() {
                 )}
               </div>
             ) : (
-              <GoogleSignInButton size="medium" text="signin_with" theme="filled_black" />
+              <GoogleSignInButton size="medium" text="signin_with" theme="filled_black" compactOnMobile />
             )}
           </div>
         </div>
@@ -305,10 +320,12 @@ export default function Home() {
             <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 backdrop-blur-md border border-white/20 text-[11px] font-medium text-white/90 mb-4 uppercase tracking-[0.2em]">
               Plan B for your trip
             </div>
-            <h1 className="text-4xl sm:text-5xl md:text-6xl font-black tracking-tight leading-[1.05] mb-4 text-white">
-              <span className="bg-clip-text text-transparent bg-gradient-to-r from-white via-indigo-200 to-sky-200">
-                {t.heroTitle}
-              </span>
+            <h1 aria-label={t.heroTitle} className="text-4xl sm:text-5xl md:text-6xl font-black tracking-tight leading-[1.25] mb-3 text-white">
+              {Array.from(t.heroTitle).map((ch, i, chars) => (
+                <span key={i} aria-hidden style={{ color: heroTint(chars.length > 1 ? i / (chars.length - 1) : 0) }}>
+                  {ch}
+                </span>
+              ))}
             </h1>
             <p className="text-white/75 text-base sm:text-lg mb-8 max-w-xl mx-auto leading-relaxed">
               {t.heroSubtitle}
@@ -335,7 +352,7 @@ export default function Home() {
             {/* ── Secondary tabs ── */}
             <div className="flex gap-2 justify-center mb-0">
               {([
-                { id: 'country',   icon: '🗺️', label: t.modeCountry, hint: '가고 싶은 나라를 고르면 실제 블로그 지출·항공·숙박 경비를 보여줍니다.' },
+                { id: 'country',   icon: '🗺️', label: t.modeCountry, hint: '가고 싶은 나라를 고르면 항공·숙박·식비 예상 경비와 실시간 최저가를 보여줍니다.' },
                 { id: 'budget',    icon: '💰', label: t.modeBudget, hint: '예산을 입력하면 갈 수 있는 나라를 자동으로 찾아줍니다.' },
                 { id: 'community', icon: '💬', label: '커뮤니티', hint: '다른 여행자의 일정·후기를 보고 댓글로 이야기를 나눠보세요.' },
               ] as { id: Mode; icon: string; label: string; hint: string }[]).map(({ id, icon, label, hint }) => (
@@ -412,10 +429,13 @@ export default function Home() {
           </div>
         </div>
 
-        {/* ── Content (with celebrity sidebar on wide screens) ── */}
+        <SeasonStrip />
+
+        {/* ── Content (with seasonal sidebar on wide screens) ── */}
         <div className="max-w-7xl mx-auto px-4 py-6 grid grid-cols-1 xl:grid-cols-[300px_minmax(0,1fr)] gap-6">
           <aside className="hidden xl:block sticky top-24 self-start space-y-4">
-            <CelebrityPanel />
+            <CelebTripsPanel />
+            <SeasonPanel />
             <HotCoursesPanel />
             <TravelTipsPanel />
           </aside>
@@ -738,7 +758,7 @@ export default function Home() {
                         <span className="text-2xl">🗺️</span>
                         <h3 className="text-sm font-semibold text-slate-100 group-hover:text-emerald-300 transition-colors">{t.modeCountry}</h3>
                       </div>
-                      <p className="text-xs text-slate-400 leading-relaxed">가고 싶은 나라를 고르면 실제 블로그 지출 기반 경비 분석을 볼 수 있어요.</p>
+                      <p className="text-xs text-slate-400 leading-relaxed">가고 싶은 나라를 고르면 예상 경비와 오늘 기준 실시간 최저가를 볼 수 있어요.</p>
                     </button>
                   </div>
                 </div>
@@ -799,7 +819,7 @@ function SeoSection() {
         <h2 className="text-lg font-bold text-slate-100 mb-2">여행 경비 계산기</h2>
         <p className="text-slate-400 leading-relaxed">
           예산에 맞는 해외 여행지를 찾고, 항공권·숙박·식비 분배를 한눈에 확인하세요.
-          일본·태국·베트남·유럽 등 주요 여행지의 실제 경비를 블로그 후기 기반으로 계산합니다.
+          일본·태국·베트남·유럽 등 주요 여행지의 예상 경비와 오늘 기준 실시간 항공권·숙소 최저가를 함께 보여줍니다.
         </p>
       </div>
       <div>
@@ -820,6 +840,22 @@ function SeoSection() {
         </div>
       </div>
       <div>
+        <h3 className="text-xs font-semibold text-slate-300 uppercase tracking-wider mb-3">💸 도시별·예산별 경비</h3>
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-xs">
+          {[
+            { href: '/plan', label: '🎚️ 예산 시뮬레이터' },
+            { href: '/cost', label: '🏙️ 도시별 여행 경비' },
+            { href: '/cost/bangkok-3n4d', label: '방콕 3박4일 경비' },
+            { href: '/cost/osaka-3n4d', label: '오사카 3박4일 경비' },
+            { href: '/cost/tokyo-2people', label: '도쿄 2인 여행 예산' },
+            { href: '/cost/danang-4n5d', label: '다낭 4박5일 경비' },
+            { href: '/budget/100', label: '100만원 해외여행 추천' },
+            { href: '/budget/50', label: '50만원 해외여행 추천' },
+          ].map(({ href, label }) => (
+            <a key={href} href={href} className="text-indigo-400 hover:text-indigo-300 transition-colors">{label}</a>
+          ))}
+        </div>
+      </div>      <div>
         <h3 className="text-xs font-semibold text-slate-300 uppercase tracking-wider mb-3">📖 여행 예산 가이드</h3>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-xs">
           {[

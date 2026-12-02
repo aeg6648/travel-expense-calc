@@ -1,7 +1,7 @@
 'use client';
 
 import { Country, TravelStyle } from '@/types/travel';
-import { formatKRWShort, CATEGORY_COLORS, classifyBlogData } from '@/lib/utils';
+import { formatKRWShort, CATEGORY_COLORS } from '@/lib/utils';
 import { getFlightMultiplier } from '@/lib/holidays';
 import { useLang } from '@/context/LangContext';
 
@@ -35,20 +35,11 @@ export default function CostSummaryCard({ country, style, duration, departureDat
 
   const calcTotal = Object.values(breakdown).reduce((a, b) => a + b, 0);
 
-  const matchingBlogEntries = country.blogData.filter(d =>
-    d.style === style && (!selectedCity || !d.city || d.city === selectedCity)
-  );
-  const blogBasedTotal = matchingBlogEntries.length > 0
-    ? Math.round(
-        matchingBlogEntries.reduce((sum, d) => {
-          const flightAdj = (d.breakdown.flight ?? 0) * flightMulti;
-          const nonFlightAdj = (d.totalKRW - (d.breakdown.flight ?? 0)) * (duration / d.duration) * rateRatio;
-          return sum + flightAdj + nonFlightAdj;
-        }, 0) / matchingBlogEntries.length
-      )
-    : null;
-
-  const total = blogBasedTotal ?? calcTotal;
+  const total = calcTotal;
+  const styleTotal = (st: TravelStyle) => {
+    const c = country.costs[st].breakdown;
+    return Math.round(c.flight * flightMulti + (c.accommodation + c.food + c.localTransport + c.activities + c.shopping) * durationRatio * rateRatio);
+  };
   const baseTotal = costs.avg * durationRatio;
 
   return (
@@ -70,24 +61,14 @@ export default function CostSummaryCard({ country, style, duration, departureDat
           <p className="text-xs text-slate-400">{duration}{t.nightUnit} · {t.styleLabels[style]}{selectedCity ? ` · ${selectedCity}` : ''}</p>
           <p className="text-2xl font-bold text-slate-100 mt-0.5">{fmtKRW(total)}</p>
           <p className="text-[10px] text-slate-500 mt-0.5">
-            {blogBasedTotal ? t.blogReviewAvg(matchingBlogEntries.length) : t.estimated}
+            {t.estimated}
           </p>
         </div>
       </div>
 
       {/* 3-style comparison */}
       {(() => {
-        const filteredBlogData = selectedCity
-          ? country.blogData.filter(d => !d.city || d.city === selectedCity)
-          : country.blogData;
-        const classified = classifyBlogData(filteredBlogData, duration);
-        const styleGroups = (['budget', 'standard', 'luxury'] as TravelStyle[]).map(s => {
-          const entries = classified.filter(e => e.derivedStyle === s);
-          const avgKRW = entries.length
-            ? Math.round(entries.reduce((sum, e) => sum + e.normalizedKRW, 0) / entries.length)
-            : null;
-          return { s, avgKRW, count: entries.length };
-        });
+        const styleGroups = (['budget', 'standard', 'luxury'] as TravelStyle[]).map(st => ({ s: st, avgKRW: styleTotal(st) }));
         const C = {
           budget:   { ring: 'border-emerald-500/50', bg: 'bg-emerald-900/20', label: 'text-emerald-400', val: 'text-emerald-300' },
           standard: { ring: 'border-indigo-500/50',  bg: 'bg-indigo-900/20',  label: 'text-indigo-400',  val: 'text-indigo-300'  },
@@ -95,9 +76,9 @@ export default function CostSummaryCard({ country, style, duration, departureDat
         };
         return (
           <div className="bg-slate-700/30 rounded-xl p-3 space-y-2">
-            <p className="text-[11px] text-slate-400">{t.blogAvgLabel(matchingBlogEntries.length, duration)}</p>
+            <p className="text-[11px] text-slate-400">스타일별 예상 총경비 ({duration}박 · 출발일 항공 시세·현재 환율 반영) · 클릭해서 전환</p>
             <div className="flex gap-2">
-              {styleGroups.map(({ s, avgKRW, count }) => {
+              {styleGroups.map(({ s, avgKRW }) => {
                 const isActive = s === style;
                 const c = C[s];
                 return (
@@ -117,7 +98,7 @@ export default function CostSummaryCard({ country, style, duration, departureDat
                       {avgKRW ? fmtKRW(avgKRW) : t.noData}
                     </p>
                     <p className={`text-[9px] mt-0.5 ${isActive ? c.label : 'text-slate-500'}`}>
-                      {t.reviewCount(count)}{isActive ? ` · ${t.selected}` : ''}
+                      {isActive ? t.selected : '추정'}
                     </p>
                   </button>
                 );

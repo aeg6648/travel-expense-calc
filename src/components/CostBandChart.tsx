@@ -45,24 +45,15 @@ export default function CostBandChart({ country, style, duration, currentKrwPerU
 
   const maxTotal = Math.max(...barData.map(d => d.total));
 
-  const filteredBlogData = selectedCity
-    ? country.blogData.filter(d => !d.city || d.city === selectedCity)
-    : country.blogData;
-
-  const blogPoints = filteredBlogData.map(d => ({
-    style: d.style,
-    total: Math.round(d.totalKRW * (duration / d.duration)),
-  }));
-
   const bandData = styles.map(s => {
-    const points = blogPoints.filter(p => p.style === s).map(p => p.total);
-    if (!points.length) return null;
+    const k = country.costs[s as keyof typeof country.costs];
+    const ratio = duration / country.defaultDuration;
     return {
       style: s,
       name: STYLE_LABELS[s],
-      min: Math.min(...points),
-      avg: Math.round(points.reduce((a, b) => a + b, 0) / points.length),
-      max: Math.max(...points),
+      min: Math.round(k.min * ratio),
+      avg: Math.round(k.avg * ratio),
+      max: Math.round(k.max * ratio),
     };
   }).filter(Boolean) as { style: string; name: string; min: number; avg: number; max: number }[];
 
@@ -130,8 +121,8 @@ export default function CostBandChart({ country, style, duration, currentKrwPerU
 
       {bandData.length > 0 && (
         <div className="bg-slate-800 rounded-2xl p-4 border border-slate-700/60">
-          <h3 className="text-sm font-semibold text-slate-100 mb-1">블로그 실제 후기 경비 범위</h3>
-          <p className="text-xs text-slate-400 mb-4">네이버 블로그 후기 데이터 기반 (최소~최대)</p>
+          <h3 className="text-sm font-semibold text-slate-100 mb-1">스타일별 경비 범위 (추정)</h3>
+          <p className="text-xs text-slate-400 mb-4">기간 환산 최소~최대 추정치 · 실제 가격은 실시간 최저가에서 확인하세요</p>
           <div className="space-y-4">
             {bandData.map(d => {
               const minPct = (d.min / bandMax) * 100;

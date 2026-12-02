@@ -1,8 +1,33 @@
 User-agent: *
 Allow: /
-Allow: /privacy
-Allow: /country/
+Allow: /api/mcp
+Allow: /api/v1/
 Disallow: /api/
+Disallow: /go
+
+# AI assistants and AI search crawlers are welcome
+User-agent: GPTBot
+Allow: /
+Disallow: /go
+
+User-agent: ChatGPT-User
+Allow: /
+
+User-agent: OAI-SearchBot
+Allow: /
+
+User-agent: ClaudeBot
+Allow: /
+Disallow: /go
+
+User-agent: Claude-User
+Allow: /
+
+User-agent: PerplexityBot
+Allow: /
+
+User-agent: Google-Extended
+Allow: /
 
 User-agent: Yeti
 Allow: /

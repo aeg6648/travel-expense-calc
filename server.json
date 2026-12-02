@@ -1,0 +1,9 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-09-29/server.schema.json",
+  "name": "my.tripbudget/tripb",
+  "title": "TRIP-B 여행 경비",
+  "description": "Trip budgets for Korean travelers (where to go with X won, city cost breakdowns, live MyRealTrip flight/hotel prices, monthly picks) and Korea trip costs for foreign visitors.",
+  "version": "1.0.0",
+  "websiteUrl": "https://www.tripbudget.my/mcp",
+  "remotes": [{ "type": "streamable-http", "url": "https://www.tripbudget.my/api/mcp" }]
+}

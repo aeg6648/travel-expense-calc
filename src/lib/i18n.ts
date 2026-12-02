@@ -80,7 +80,7 @@ const translations = {
     },
 
     // BlogPanel
-    travelerReviews: '실제 여행자 지출 후기',
+    travelerReviews: '블로그·장소 (실시간 검색)',
     nightAdjusted: '박 환산 · 지출액 기준 분류',
     styleClassHint: '1박 지출 하위33% → 알뜰, 중간 → 일반, 상위33% → 프리미엄',
     styleAvg: '평균',
@@ -91,7 +91,7 @@ const translations = {
     originalEntry: '원본',
     arrowTo: '→',
     perNightRate: '1박',
-    blogReviewAvg: (n: number) => `실후기 ${n}건 평균 · 시즌·환율 보정`,
+    blogReviewAvg: (_n: number) => '추정치 · 시즌·환율 보정',
     estimated: '추정값',
     noData: '데이터 없음',
     selected: '선택됨',
@@ -103,10 +103,10 @@ const translations = {
     avgCostFrom: (v: string) => `평균 ${v}원~`,
 
     // CostSummaryCard
-    blogReviewBasis: '실후기 기반',
+    blogReviewBasis: '추정치',
     seasonRateAdj: '시즌·환율 보정',
     clickStyleChange: '클릭해서 스타일 전환',
-    blogAvgLabel: (n: number, d: number) => `실제 블로그 후기 지출 평균 (${d}박 환산) · 클릭해서 스타일 전환`,
+    blogAvgLabel: (_n: number, d: number) => `스타일별 예상 총경비 (${d}박) · 클릭해서 스타일 전환`,
 
     // FlightCard
     flightPriceTitle: '항공권 가격 예측',
