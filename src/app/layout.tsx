@@ -4,6 +4,7 @@ import { Analytics } from '@vercel/analytics/next';
 import { Playfair_Display, Inter } from 'next/font/google';
 import { LangProvider } from '@/context/LangContext';
 import { AuthProvider } from '@/context/AuthContext';
+import InstallApp from '@/components/InstallApp';
 import './globals.css';
 
 const playfair = Playfair_Display({
@@ -22,7 +23,7 @@ const inter = Inter({
 
 // The site is dark-only. Declaring it stops browsers from applying their own
 // forced dark transformation on top of our colours.
-export const viewport: Viewport = { colorScheme: 'dark' };
+export const viewport: Viewport = { colorScheme: 'dark', themeColor: '#0f1117' };
 
 export const metadata: Metadata = {
   title: 'TRIP-B · 당신의 플랜 B, 여행 플래너',
@@ -51,9 +52,20 @@ export const metadata: Metadata = {
     '힙한 여행지',
     '감성 여행지',
   ],
+  applicationName: 'TRIP-B',
+  // iOS "Add to Home Screen": open full screen with our name and icon.
+  appleWebApp: {
+    capable: true,
+    title: 'TRIP-B',
+    statusBarStyle: 'black',
+  },
   icons: {
-    icon: '/favicon.svg',
+    icon: [
+      { url: '/favicon.svg', type: 'image/svg+xml' },
+      { url: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' },
+    ],
     shortcut: '/favicon.svg',
+    apple: [{ url: '/icons/apple-touch-icon.png', sizes: '180x180', type: 'image/png' }],
   },
   other: {
     'format-detection': 'telephone=no',
@@ -230,6 +242,15 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           src="https://accounts.google.com/gsi/client"
           strategy="beforeInteractive"
         />
+        {/* The browser's "can install" event may fire before React hydrates.
+            Keep it so InstallApp can offer installation later. */}
+        <Script
+          id="pwa-install-capture"
+          strategy="beforeInteractive"
+          dangerouslySetInnerHTML={{
+            __html: `window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__tripbInstall=e;window.dispatchEvent(new Event('tripb-install-ready'));});`,
+          }}
+        />
       </head>
       <body className="min-h-full bg-[#0f1117] text-white antialiased">
         <AuthProvider>
@@ -237,6 +258,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             {children}
           </LangProvider>
         </AuthProvider>
+        <InstallApp />
         <Analytics />
       </body>
     </html>

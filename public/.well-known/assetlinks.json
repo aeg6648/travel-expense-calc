@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "my.tripbudget.app",
+      "sha256_cert_fingerprints": [
+        "07:33:B9:44:1E:BE:4E:C9:4D:77:E9:4A:AB:68:99:8F:14:B5:35:23:9B:27:9C:FD:BD:A3:FF:1D:B5:E3:A1:FA"
+      ]
+    }
+  }
+]

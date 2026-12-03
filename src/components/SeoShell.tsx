@@ -54,7 +54,8 @@ export default function SeoShell({ children, crumbs }: { children: React.ReactNo
         </div>
         <p className="max-w-5xl mx-auto px-4 pb-8 text-[10px] text-slate-600">
           항공·숙소는 실시간 조회가, 현지비용은 물가 기반 추정치이며 실제와 다를 수 있어요. 일부 링크는 제휴 링크로 예약 시 트립비가 수수료를 받을 수 있어요.
-          · <Link href="/privacy" className="hover:text-slate-400">개인정보처리방침</Link>
+          · <Link href="/app" className="hover:text-slate-400">앱 설치</Link>
+          {' '}· <Link href="/privacy" className="hover:text-slate-400">개인정보처리방침</Link>
         </p>
       </footer>
     </div>

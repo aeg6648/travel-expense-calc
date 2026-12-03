@@ -20,6 +20,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     u('/plan', 0.8),
     u('/mcp', 0.8, 'monthly'),
     u('/trending', 0.8, 'weekly'),
+    u('/app', 0.5, 'monthly'),
     u('/en/korea', 0.9, 'daily'),
     u('/ja/korea', 0.9, 'daily'),
     u('/zh/korea', 0.9, 'daily'),
