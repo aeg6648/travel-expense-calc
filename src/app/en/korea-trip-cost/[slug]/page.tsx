@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { OG_IMAGES } from '@/lib/og';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import KoreaShell from '@/components/KoreaShell';
@@ -37,10 +38,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const e = estimateKorea({ origin: p.origin, city: p.city, nights, travelers: 1, style: 'budget' });
   const s = estimateKorea({ origin: p.origin, city: p.city, nights, travelers: 1, style: 'standard' });
   const m = (k: number) => fmtMoney(k, p.origin.currency, rates.KRW ?? 1336, rates);
-  const title = `${p.city.name.en} ${p.days}-Day Trip Cost from ${p.origin.name.en} (2026): ${m(e.total)}–${m(s.total)} per person | TRIP-B`;
-  const description = `How much is a ${p.days}-day trip to ${p.city.name.en}, Korea from ${p.origin.name.en}? About ${m(e.total)} on a budget or ${m(s.total)} in comfort per person, including flights, hotel, food and transport. Live fares and 2026 Korean price data.`;
+  const title = `${p.city.name.en} ${p.days}-Day Trip Cost from ${p.origin.name.en} (2026): ${m(e.total)}–${m(s.total)}`;
+  const description = `A ${p.days}-day ${p.city.name.en} trip from ${p.origin.name.en} costs about ${m(e.total)} (budget) to ${m(s.total)} (comfort) per person with flights, hotel, food and transport. Live fares.`;
   const url = `${SITE}/en/korea-trip-cost/${slug}`;
-  return { title, description, alternates: { canonical: url }, openGraph: { title, description, url, type: 'article', siteName: 'TRIP-B', locale: 'en_US' } };
+  return { title, description, alternates: { canonical: url }, openGraph: { images: OG_IMAGES, title, description, url, type: 'article', siteName: 'TRIP-B', locale: 'en_US' } };
 }
 
 export default async function Page({ params }: Props) {

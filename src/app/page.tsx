@@ -30,6 +30,7 @@ import ItineraryManager from '@/components/ItineraryManager';
 import Community from '@/components/Community';
 import AdBanner from '@/components/AdBanner';
 import SeasonStrip from '@/components/SeasonStrip';
+import { HOME_FAQ } from '@/lib/home-faq';
 
 type Mode = 'budget' | 'country' | 'itinerary' | 'community';
 
@@ -728,7 +729,7 @@ export default function Home() {
                     📅
                   </div>
                   <div className="text-center">
-                    <h2 className="text-2xl font-bold text-slate-100 mb-2">{t.loginRequired}</h2>
+                    <p className="text-2xl font-bold text-slate-100 mb-2">{t.loginRequired}</p>
                     <p className="text-slate-400 text-sm max-w-sm">{t.loginDesc}</p>
                   </div>
                   <GoogleSignInButton size="large" text="signin_with" theme="outline" width={240} />
@@ -871,6 +872,35 @@ function SeoSection() {
             <a key={href} href={href} className="text-indigo-400 hover:text-indigo-300 transition-colors">{label}</a>
           ))}
         </div>
+      </div>
+      <div>
+        <h2 className="text-base font-bold text-slate-100 mb-3">자주 묻는 질문</h2>
+        <div className="space-y-2">
+          {HOME_FAQ.map(({ q, a }) => (
+            <details key={q} className="group rounded-xl border border-slate-700/50 bg-slate-900/40 px-4 py-3">
+              <summary className="cursor-pointer list-none text-slate-200 font-medium flex items-center justify-between gap-3 [&::-webkit-details-marker]:hidden">
+                <h3 className="text-sm font-medium">{q}</h3>
+                <span className="text-slate-500 transition-transform group-open:rotate-45" aria-hidden>+</span>
+              </summary>
+              <p className="mt-2 text-slate-400 leading-relaxed">{a}</p>
+            </details>
+          ))}
+        </div>
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify({
+              '@context': 'https://schema.org',
+              '@type': 'FAQPage',
+              inLanguage: 'ko-KR',
+              mainEntity: HOME_FAQ.map(({ q, a }) => ({
+                '@type': 'Question',
+                name: q,
+                acceptedAnswer: { '@type': 'Answer', text: a },
+              })),
+            }),
+          }}
+        />
       </div>
       <p className="text-xs text-slate-500 border-t border-slate-700/60 pt-4">
         항공·숙소는 실시간 조회가, 나머지 경비는 물가 기반 추정치라 실제와 다를 수 있어요. 참고용으로 사용하세요.

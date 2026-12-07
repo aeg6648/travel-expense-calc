@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { OG_IMAGES } from '@/lib/og';
 import Link from 'next/link';
 import SeoShell from '@/components/SeoShell';
 import LiveDeals from '@/components/LiveDeals';
@@ -38,7 +39,7 @@ export function cityOverviewMetadata(city: City): Metadata {
       `${city.nameKR} 여행 예산`, `${city.nameKR} 물가`, `${city.nameKR} 하루 경비`,
     ],
     alternates: { canonical: url },
-    openGraph: { title, description, url, type: 'article', locale: 'ko_KR', siteName: 'TRIP-B' },
+    openGraph: { images: OG_IMAGES, title, description, url, type: 'article', locale: 'ko_KR', siteName: 'TRIP-B' },
   };
 }
 

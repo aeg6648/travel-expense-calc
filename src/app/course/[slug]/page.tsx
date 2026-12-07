@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { OG_IMAGES } from '@/lib/og';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import SeoShell from '@/components/SeoShell';
@@ -63,7 +64,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       `${city.nameKR} 여행 코스`, `${city.nameKR} 자유여행 일정`, `${city.nameKR} 입장료`,
     ],
     alternates: { canonical: url },
-    openGraph: { title, description, url, type: 'article', locale: 'ko_KR', siteName: 'TRIP-B', modifiedTime: PLAN_CHECKED_AT },
+    openGraph: { images: OG_IMAGES, title, description, url, type: 'article', locale: 'ko_KR', siteName: 'TRIP-B', modifiedTime: PLAN_CHECKED_AT },
   };
 }
 

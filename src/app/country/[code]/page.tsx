@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { OG_IMAGES } from '@/lib/og';
 import { COUNTRIES, getCountryByCode } from '@/lib/travel-data';
 import SeoShell from '@/components/SeoShell';
 import ShareButton from '@/components/ShareButton';
@@ -61,6 +62,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       languages: { ko: url, 'x-default': url },
     },
     openGraph: {
+      images: OG_IMAGES,
       title: `${country.nameKR} 여행 경비 가이드 | 트립비`,
       description: `${country.nameKR} ${country.defaultDuration}박 기준 알뜰 ₩${country.costs.budget.avg.toLocaleString()} ~ 프리미엄 ₩${country.costs.luxury.avg.toLocaleString()}`,
       type: 'article',

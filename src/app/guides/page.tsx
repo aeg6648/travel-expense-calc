@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { OG_IMAGES } from '@/lib/og';
 import Link from 'next/link';
 import { GUIDES } from '@/lib/guides';
 
@@ -14,6 +15,7 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
+    images: OG_IMAGES,
     title: '여행 가이드 | 트립비',
     description: '첫 해외여행 예산부터 동남아 가성비 비교까지, 한국 여행자용 실전 가이드.',
     type: 'website',

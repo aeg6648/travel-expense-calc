@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { OG_IMAGES } from '@/lib/og';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import SeoShell from '@/components/SeoShell';
@@ -32,7 +33,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const description = `1인 ${b.amount}만원(항공 포함)으로 ${nightsLabel(nights)} 갈 수 있는 해외여행지 ${list.length}곳. ${top} 등 도시별 항공·숙소·식비 예상 경비와 이번 달 추천까지.`;
   // 4박5일 is the default view of the base page → canonicalise to it.
   const url = b.nights === 4 ? `${SITE}/budget/${b.amount}` : `${SITE}/budget/${slug}`;
-  return { title, description, alternates: { canonical: url }, openGraph: { title, description, url, type: 'article', locale: 'ko_KR', siteName: 'TRIP-B' } };
+  return { title, description, alternates: { canonical: url }, openGraph: { images: OG_IMAGES, title, description, url, type: 'article', locale: 'ko_KR', siteName: 'TRIP-B' } };
 }
 
 export default async function BudgetPage({ params }: Props) {

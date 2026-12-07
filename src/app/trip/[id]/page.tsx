@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { OG_IMAGES } from '@/lib/og';
 import Link from 'next/link';
 import { getPublicTrip } from '@/lib/public-trips';
 import { COUNTRIES } from '@/lib/travel-data';
@@ -43,7 +44,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       title,
       description,
       type: 'article',
-      images: photo ? [{ url: photo.url, width: 1200, height: 800 }] : undefined,
+      images: photo ? [{ url: photo.url, width: 1200, height: 800 }] : OG_IMAGES,
     },
   };
 }

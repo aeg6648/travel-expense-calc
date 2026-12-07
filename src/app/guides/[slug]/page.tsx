@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { OG_IMAGES } from '@/lib/og';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { GUIDES, getGuideBySlug, GuideSection } from '@/lib/guides';
@@ -21,6 +22,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       languages: { ko: url, 'x-default': url },
     },
     openGraph: {
+      images: OG_IMAGES,
       title: guide.title,
       description: guide.description,
       type: 'article',
