@@ -10,8 +10,8 @@ export const revalidate = 86400;
 const SITE = 'https://www.tripbudget.my';
 
 export const metadata: Metadata = {
-  title: '2026 연예인·예능 여행지 총정리 · 지구마불4·나혼산·텐트 밖은 유럽 촬영지 | 트립비',
-  description: '곽튜브 뉴질랜드, 원지 싱가포르 센토사, 빠니보틀 몰디브, 전현무 알마티·구라시키, 지코 대만, 텐트 밖은 유럽 남프랑스까지. 기사로 확인한 2026 연예인 여행지와 따라가는 경비.',
+  title: '2026 연예인·예능 여행지 총정리 · 지구마불4·현무로드·사랑의 불시착 촬영지 | 트립비',
+  description: '빠니보틀·이석훈 노르웨이, 곽튜브·박성웅 나미비아, 원지·최지수 빅토리아 폭포, 곽튜브 라다크, 전현무 구라시키, 지코 대만까지. 기사로 확인한 2026 연예인 여행지와 따라가는 경비.',
   alternates: { canonical: `${SITE}/trending` },
 };
 

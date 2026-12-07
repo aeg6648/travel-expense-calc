@@ -53,7 +53,7 @@ export const TOOLS: ToolDef[] = [
   {
     name: 'get_celebrity_trips',
     title: 'Celebrity / TV-show trips (2026)',
-    description: 'Overseas places Korean celebrities and travel shows visited in 2026 (지구마불4, 나 혼자 산다, 텐트 밖은 유럽 등), each with news sources and a link to the trip cost page.',
+    description: 'Overseas places Korean celebrities and travel shows visited in 2026 (지구마불4, 디스이즈 현무로드, 상남자의 여행법 등), each with news sources and a link to the trip cost page.',
     inputSchema: { type: 'object', properties: {} },
     annotations: { readOnlyHint: true },
     run: async () => ({

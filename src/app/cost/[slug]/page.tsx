@@ -12,6 +12,7 @@ import { monthRanking, manwon, won } from '@/lib/estimate';
 import { getMonthGuide, koreaMonth } from '@/lib/season';
 import { simulatorHref } from '@/lib/plan';
 import { goLink, klookSearchUrl, mrtStaySearchUrl, mrtTourSearchUrl } from '@/lib/affiliate';
+import { planForCity } from '@/lib/trip-plans';
 
 export const revalidate = 86400;
 export const dynamicParams = false;
@@ -41,15 +42,15 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const url = `${SITE}/cost/${slug}`;
   const title = parsed.kind === 'couple'
     ? `${city.nameKR} 2인 여행 예산 2026 · ${nightsLabel(nights)} 커플·친구 경비 총정리 | 트립비`
-    : `${city.nameKR} ${nightsLabel(nights)} 여행 경비 2026 · 항공·숙소·식비 총정리 | 트립비`;
+    : `${city.nameKR} 여행 경비·비용 ${nightsLabel(nights)} 1인 ${manwon(est.budget.total)}~ (2026) | 트립비`;
   const description = parsed.kind === 'couple'
     ? `${city.nameKR} ${nightsLabel(nights)} 2인 기준 알뜰 ${manwon(est.budget.total)} · 표준 ${manwon(est.standard.total)} · 프리미엄 ${manwon(est.luxury.total)}. 1인당 금액, 항목별 비용, 오늘 기준 실시간 항공권·숙소 최저가까지.`
-    : `${city.nameKR} ${nightsLabel(nights)} 1인 기준 알뜰 ${manwon(est.budget.total)}부터. 항공권·숙소·식비·교통·쇼핑 항목별 경비와 오늘 기준 실시간 최저가 항공권·숙소, 가장 싼 달까지 한 번에.`;
+    : `${city.nameKR} 여행 비용 얼마? ${nightsLabel(nights)} 1인 알뜰 ${manwon(est.budget.total)} · 표준 ${manwon(est.standard.total)} · 프리미엄 ${manwon(est.luxury.total)}(왕복 항공 포함). 항공권·숙소·식비·교통 항목별 경비와 오늘 기준 실시간 최저가, 가장 싼 달까지.`;
   return {
     title,
     description,
     keywords: [
-      `${city.nameKR} ${nightsLabel(nights)} 경비`, `${city.nameKR} 여행 경비`, `${city.nameKR} 여행 예산`,
+      `${city.nameKR} ${nightsLabel(nights)} 경비`, `${city.nameKR} 여행 경비`, `${city.nameKR} 여행 비용`, `${city.nameKR} 여행 예산`,
       `${city.nameKR} ${nights}박${nights + 1}일`, `${city.nameKR} 2인 경비`, `${city.nameKR} 항공권 최저가`, `${city.nameKR} 숙소 가격`,
     ],
     alternates: { canonical: url },
@@ -72,8 +73,9 @@ export default async function CostPage({ params }: Props) {
   const s = est.standard;
   const flightShare = Math.round((s.flight / s.total) * 100);
   const isCouple = parsed.kind === 'couple';
-  const h1 = isCouple ? `${city.nameKR} 2인 여행 예산 (${nightsLabel(nights)})` : `${city.nameKR} ${nightsLabel(nights)} 여행 경비`;
+  const h1 = isCouple ? `${city.nameKR} 2인 여행 예산 (${nightsLabel(nights)})` : `${city.nameKR} ${nightsLabel(nights)} 여행 경비·비용`;
   const fitBudget = BUDGET_AMOUNTS.find(a => a * 10000 >= est.budget.perPerson);
+  const readyPlan = planForCity(city.slug);
 
   const faq = [
     {
@@ -140,6 +142,13 @@ export default async function CostPage({ params }: Props) {
             <p className="text-sm text-slate-400">🗓️ {MONTH_KR[month - 1]} 추천 여행지는 <Link href={`/season/${month}`} className="text-indigo-300 underline">{MONTH_KR[month - 1]} 해외여행 추천</Link>에서 볼 수 있어요.</p>
           )}
         </header>
+
+        {readyPlan && (
+          <Link href={`/course/${readyPlan.slug}`} className="block rounded-2xl border border-indigo-700/50 bg-indigo-950/30 px-5 py-4 text-sm hover:border-indigo-500">
+            🗓️ <strong className="text-indigo-200">{city.nameKR} {nightsLabel(readyPlan.nights)} 완성 일정</strong>
+            <span className="text-slate-300"> · 시간표, 입장료, 교통비를 공식 요금으로 확인해 넣었어요 →</span>
+          </Link>
+        )}
 
         {/* Style cards */}
         <section className="grid grid-cols-1 sm:grid-cols-3 gap-3">

@@ -4,6 +4,7 @@ import { MONTH_GUIDES } from '@/lib/season';
 import { COUNTRIES } from '@/lib/travel-data';
 import { GUIDES } from '@/lib/guides';
 import { allKoreaSlugs } from '@/lib/korea';
+import { TRIP_PLANS } from '@/lib/trip-plans';
 
 export const revalidate = 86400;
 
@@ -21,6 +22,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
     u('/mcp', 0.8, 'monthly'),
     u('/trending', 0.8, 'weekly'),
     u('/app', 0.5, 'monthly'),
+    u('/course', 0.8),
+    ...TRIP_PLANS.map(p => u(`/course/${p.slug}`, 0.8)),
     u('/en/korea', 0.9, 'daily'),
     u('/ja/korea', 0.9, 'daily'),
     u('/zh/korea', 0.9, 'daily'),

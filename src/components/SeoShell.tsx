@@ -10,9 +10,11 @@ export default function SeoShell({ children, crumbs }: { children: React.ReactNo
     <div className="min-h-screen bg-[#0f1117] text-slate-100">
       <header className="sticky top-0 z-40 bg-[#0f1117]/95 backdrop-blur-md border-b border-slate-800">
         <div className="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-4">
-          <Link href="/" className="text-sm font-black tracking-tight text-white">TRIP-B <span className="text-slate-500 font-medium">트립비</span></Link>
-          <nav className="flex gap-4 text-xs text-slate-400">
+          <Link href="/" className="shrink-0 text-sm font-black tracking-tight text-white">TRIP-B <span className="text-slate-500 font-medium">트립비</span></Link>
+          {/* One line that scrolls sideways on narrow screens instead of wrapping. */}
+          <nav className="flex gap-4 text-xs text-slate-400 whitespace-nowrap overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             <Link href="/cost" className="hover:text-slate-200">도시별 경비</Link>
+            <Link href="/course" className="hover:text-slate-200">완성 일정</Link>
             <Link href="/budget/100" className="hover:text-slate-200">예산별 추천</Link>
             <Link href="/trending" className="hover:text-slate-200">연예인 여행지</Link>
             <Link href={`/season/${month}`} className="hover:text-slate-200">{MONTH_KR[month - 1]} 추천</Link>

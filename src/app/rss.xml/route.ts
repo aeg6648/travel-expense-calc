@@ -1,5 +1,7 @@
 import { COUNTRIES } from '@/lib/travel-data';
 import { GUIDES } from '@/lib/guides';
+import { TRIP_PLANS, PLAN_CHECKED_AT } from '@/lib/trip-plans';
+import { getCity } from '@/lib/destinations';
 
 const SITE_URL = 'https://www.tripbudget.my';
 const SITE_TITLE = 'TRIP-B · 여행 플래너';
@@ -44,7 +46,20 @@ export async function GET() {
     </item>`;
   }).join('\n');
 
-  const items = [guideItems, countryItems].filter(Boolean).join('\n');
+  const planItems = TRIP_PLANS.map((p) => {
+    const url = `${SITE_URL}/course/${p.slug}`;
+    const cityName = getCity(p.citySlug)?.nameKR ?? p.citySlug;
+    return `    <item>
+      <title>${escapeXml(`${cityName} ${p.nights}박 ${p.nights + 1}일 완성 일정`)}</title>
+      <link>${url}</link>
+      <guid isPermaLink="true">${url}</guid>
+      <description>${escapeXml(p.summary)}</description>
+      <category>완성 일정</category>
+      <pubDate>${new Date(PLAN_CHECKED_AT).toUTCString()}</pubDate>
+    </item>`;
+  }).join('\n');
+
+  const items = [planItems, guideItems, countryItems].filter(Boolean).join('\n');
 
   const rss = `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">

@@ -107,11 +107,11 @@ export default function Home() {
     d.setDate(d.getDate() + 30);
     return d.toISOString().split('T')[0];
   });
-  const [krwPerUsd, setKrwPerUsd] = useState(1334);
+  const [krwPerUsd, setKrwPerUsd] = useState(1318);
   const [allRates, setAllRates] = useState<Record<string, number>>({
-    KRW: 1334, JPY: 159.5, THB: 33.9, VND: 25829, TWD: 32.96,
-    SGD: 1.291, PHP: 63.8, IDR: 18342, HKD: 7.83, EUR: 0.914,
-    TRY: 50.8, AUD: 1.505, USD: 1, GBP: 0.763, CAD: 1.425, CNY: 6.66,
+    KRW: 1318, JPY: 160.7, THB: 34, VND: 26063, TWD: 33.03,
+    SGD: 1.296, PHP: 64.1, IDR: 18407, HKD: 7.83, EUR: 0.924,
+    TRY: 51, AUD: 1.519, USD: 1, GBP: 0.77, CAD: 1.423, CNY: 6.67,
   });
   const [rateLoading, setRateLoading] = useState(true);
   const [originCode, setOriginCode] = useState('KR');

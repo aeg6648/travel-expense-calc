@@ -129,6 +129,21 @@ export default function BudgetSimulator({ initial, live, autoLive = false }: { i
     <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_360px] gap-5">
       {/* Controls */}
       <div className="space-y-4">
+        {/* Mobile: total stays visible while adjusting (summary panel sits below all inputs on small screens) */}
+        <div className="lg:hidden sticky top-[45px] z-30 -mx-4 px-4 py-2 bg-slate-900/95 backdrop-blur-md border-b border-slate-700/50 flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-[10px] text-slate-400 truncate">{p.adults}명 총경비 · 1인 {man(t.perPerson)}</p>
+            <p className="text-lg font-black text-white tabular-nums leading-tight">
+              {won(t.total)}
+              {p.budget > 0 && (
+                <span className={`ml-2 text-[11px] font-semibold ${t.remaining >= 0 ? 'text-emerald-300' : 'text-rose-300'}`}>
+                  {t.remaining >= 0 ? `${man(t.remaining)} 남음` : `${man(-t.remaining)} 초과`}
+                </span>
+              )}
+            </p>
+          </div>
+          <a href="#plan-summary" className="shrink-0 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white">내역·공유</a>
+        </div>
         {liveNote && (
           <div className="rounded-xl border border-emerald-700/50 bg-emerald-900/20 px-4 py-2.5 text-xs text-emerald-200">⚡ {liveNote}</div>
         )}
@@ -250,7 +265,7 @@ export default function BudgetSimulator({ initial, live, autoLive = false }: { i
       </div>
 
       {/* Summary (sticky) */}
-      <aside className="lg:sticky lg:top-20 self-start space-y-4">
+      <aside id="plan-summary" className="lg:sticky lg:top-20 self-start space-y-4 scroll-mt-28">
         <div className="bg-slate-800 rounded-2xl p-5 border border-slate-700/60 space-y-4">
           <div>
             <p className="text-xs text-slate-400">{city?.nameKR} {p.nights}박 {p.nights + 1}일 · {p.adults}명 총경비</p>

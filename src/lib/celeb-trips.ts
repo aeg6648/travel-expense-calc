@@ -1,6 +1,6 @@
 // 연예인·예능이 다녀온 해외 여행지 (2026).
 // 규칙: 기사로 확인된 내용만 넣는다. 모든 항목에 기사 출처·날짜를 단다.
-// 마지막 확인: 2026-11-30.
+// 마지막 확인: 2026-12-07.
 
 export interface CelebTrip {
   id: string;
@@ -19,6 +19,54 @@ export interface CelebTrip {
 }
 
 export const CELEB_TRIPS: CelebTrip[] = [
+  {
+    id: 'panibottle-leeseokhoon-norway-2026',
+    who: '빠니보틀·이석훈',
+    show: '지구마불 세계여행4',
+    channel: 'ENA',
+    aired: '2026-12-05',
+    place: '핀세역, 노르웨이',
+    countryCode: 'NO',
+    spots: ['핀세역 (기차 정차 7분)'],
+    note: '정차 7분인 핀세역에서 커피 6잔을 주문했다가 출발 직전까지 한 잔도 안 나와 기차를 향해 전력 질주했다.',
+    searchKeyword: '노르웨이 기차',
+    sources: [
+      { label: '톱스타뉴스', url: 'https://www.topstarnews.net/news/articleView.html?idxno=16294206', date: '2026-12-05' },
+      { label: 'iMBC 연예', url: 'http://enews.imbc.com/News/RetrieveNewsInfo/527164', date: '2026-12-05' },
+    ],
+  },
+  {
+    id: 'kwaktube-parksungwoong-namibia-2026',
+    who: '곽튜브·박성웅',
+    show: '지구마불 세계여행4',
+    channel: 'ENA',
+    aired: '2026-12-05',
+    place: '월비스 베이·샌드위치 하버, 나미비아',
+    countryCode: 'NA',
+    spots: ['샌드위치 하버 사막 투어 (예약)', '월비스 베이'],
+    note: '전용 차량 두 대의 VVIP 사막 투어를 잡았지만, 가이드가 예약한 샌드위치 하버 대신 월비스 베이로 가며 추가금을 요구했다.',
+    searchKeyword: '나미비아',
+    sources: [
+      { label: '톱스타뉴스', url: 'https://www.topstarnews.net/news/articleView.html?idxno=16294206', date: '2026-12-05' },
+      { label: '스포츠동아', url: 'https://sports.donga.com/ent/article/all/20261205/135147578/1', date: '2026-12-05' },
+    ],
+  },
+  {
+    id: 'wonji-choijisu-botswana-2026',
+    who: '원지·최지수',
+    show: '지구마불 세계여행4',
+    channel: 'ENA',
+    aired: '2026-12-05',
+    place: '보츠와나·빅토리아 폭포',
+    countryCode: 'BW',
+    spots: ['빅토리아 폭포 (폭 약 1.7km, 낙차 108m)', '번지점프'],
+    note: '원지가 15년 전 처음 혼자 떠났던 보츠와나를 다시 찾은 여행. 빅토리아 폭포를 보고 최지수가 생애 첫 번지점프에 도전했다.',
+    searchKeyword: '빅토리아 폭포',
+    sources: [
+      { label: '톱스타뉴스', url: 'https://www.topstarnews.net/news/articleView.html?idxno=16292960', date: '2026-12-04' },
+      { label: 'iMBC 연예', url: 'http://enews.imbc.com/News/RetrieveNewsInfo/527162', date: '2026-12-05' },
+    ],
+  },
   {
     id: 'wonji-cheonwoohee-jiuzhaigou-2026',
     who: '원지·천우희',
@@ -140,22 +188,6 @@ export const CELEB_TRIPS: CelebTrip[] = [
     ],
   },
   {
-    id: 'jeonhyunmoo-almaty-2026',
-    who: '전현무',
-    show: '나 혼자 산다',
-    channel: 'MBC',
-    aired: '2026-08-14',
-    place: '알마티, 카자흐스탄',
-    countryCode: 'KZ',
-    spots: ['그린 바자르 (당근 김치)', '콜사이 호수'],
-    note: '이틀 휴가에 공항에서 즉석으로 행선지를 정해 7시간 비행, 29시간 동안 알마티를 돌았다.',
-    searchKeyword: '알마티',
-    sources: [
-      { label: '스타뉴스', url: 'https://www.starnewskorea.com/broadcast-show/2026/08/15/2026081501003042866', date: '2026-08-14' },
-      { label: '텐아시아', url: 'https://www.tenasia.co.kr/article/2026081427624', date: '2026-08-14' },
-    ],
-  },
-  {
     id: 'zico-taiwan-2026',
     who: '추성훈·김종국·지코',
     show: '상남자의 여행법 in 대만',
@@ -170,38 +202,6 @@ export const CELEB_TRIPS: CelebTrip[] = [
     searchKeyword: '대만',
     sources: [
       { label: '연합뉴스', url: 'https://www.yna.co.kr/view/AKR20260917045600005', date: '2026-09-17' },
-    ],
-  },
-  {
-    id: 'abc-tour-nhatrang-2026',
-    who: '유빈·정혁·장준',
-    show: '2026 ABC 투어 in 냐짱',
-    channel: 'SBS Plus 유튜브',
-    aired: '2026-08-05',
-    place: '나트랑(냐짱), 베트남',
-    countryCode: 'VN',
-    spots: ['액티비티·뷔페·콘텐츠 코스를 출연자가 직접 설계'],
-    note: '세 출연자가 A(액티비티)·B(뷔페)·C(콘텐츠)를 하나씩 맡아 나트랑 코스를 짰다.',
-    citySlug: 'nhatrang',
-    searchKeyword: '나트랑',
-    sources: [
-      { label: '뉴스핌', url: 'https://www.newspim.com/news/view/20260805000463', date: '2026-08-05' },
-    ],
-  },
-  {
-    id: 'tent-southfrance-2026',
-    who: '텐트 밖은 유럽 출연진',
-    show: '텐트 밖은 유럽 남프랑스 편',
-    channel: 'tvN',
-    aired: '2026-07-10',
-    place: '니스·프로방스, 프랑스',
-    countryCode: 'FR',
-    spots: ['니스 프롬나드 데 장글레 (파란 의자)', '쿠르 살레야 꽃시장', '무스티에 생트 마리', '베르동 협곡'],
-    note: '방송에 나온 남프랑스 코스. 니스에 숙소를 두고 무스티에 생트 마리·베르동 협곡은 당일 투어로 다녀오는 동선이 많다.',
-    citySlug: 'nice',
-    searchKeyword: '니스',
-    sources: [
-      { label: '에스콰이어 코리아', url: 'https://www.esquirekorea.co.kr/article/1905544', date: '2026-07-10' },
     ],
   },
   {
@@ -222,4 +222,4 @@ export const CELEB_TRIPS: CelebTrip[] = [
   },
 ];
 
-export const CELEB_CHECKED_AT = '2026-11-30';
+export const CELEB_CHECKED_AT = '2026-12-07';

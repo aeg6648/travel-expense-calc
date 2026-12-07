@@ -35,10 +35,10 @@ export const MONTH_GUIDES: MonthGuide[] = [
       { city: 'sydney', emoji: '☀️', reason: '남반구 한여름 해변 시즌' },
     ],
     avoid: [
-      { label: '설 연휴 전후', reason: '항공권이 평소보다 최대 2배까지 올라요' },
+      { label: '1월 1~5일 출발', reason: '연말연시 성수기 끝자락이라 항공권이 비싸요' },
       { label: '발리', reason: '우기(11~3월)라 스콜이 잦아요' },
     ],
-    alert: { emoji: '🧧', title: '설 연휴 항공권', body: '설 연휴 출발편은 6~8주 전에 이미 비싸져요. 연휴를 피해 하루만 당겨도 차이가 커요.' },
+    alert: { emoji: '🧧', title: '설 연휴 항공권', body: '2027년 설 연휴는 2월 6~9일이에요. 설 연휴 출발편은 6~8주 전부터 비싸져서 1월에는 이미 오른 경우가 많아요. 연휴를 피해 하루만 당겨도 차이가 커요.' },
     inSeason: ['PH', 'TH', 'VN', 'JP', 'TW', 'AU', 'NZ', 'SG', 'MY'],
   },
   {
