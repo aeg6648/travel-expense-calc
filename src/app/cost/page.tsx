@@ -23,14 +23,14 @@ export default function CostHub() {
       <div className="space-y-8">
         {byCountry.map(({ country, cities }) => (
           <section key={country.code}>
-            <h2 className="text-lg font-bold mb-3">{country.flag} {country.nameKR}</h2>
+            <h2 className="text-lg font-bold mb-3">{country.flag} <Link href={`/country/${country.code.toLowerCase()}`} className="hover:text-indigo-300">{country.nameKR} 여행 경비</Link></h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {cities.map(city => {
                 const est = estimatesFor(city, 3, 1);
                 return (
                   <div key={city.slug} className="rounded-xl border border-slate-800 bg-slate-800/40 p-4">
                     <div className="flex items-baseline justify-between">
-                      <Link href={`/cost/${costSlug(city.slug, 3)}`} className="font-semibold hover:text-indigo-300">{city.nameKR}</Link>
+                      <Link href={`/cost/${city.slug}`} className="font-semibold hover:text-indigo-300">{city.nameKR} 여행 경비</Link>
                       <span className="text-sm text-slate-300">{manwon(est.standard.total)}~</span>
                     </div>
                     <div className="flex flex-wrap gap-x-3 gap-y-1 mt-2 text-[11px]">

@@ -8,7 +8,7 @@ export const revalidate = 86400;
 
 export function GET() {
   const S = 'https://www.tripbudget.my';
-  const popular = CITIES.filter(c => c.popular).map(c => `- [${c.nameKR} (${c.nameEn}) 3박4일 경비](${S}/cost/${c.slug}-3n4d)`).join('\n');
+  const popular = CITIES.filter(c => c.popular).map(c => `- [${c.nameKR} (${c.nameEn}) 여행 경비](${S}/cost/${c.slug})`).join('\n');
   const body = `# TRIP-B (트립비) — 해외여행 경비 계산·실시간 최저가
 
 > 한국인 여행자를 위한 여행 예산 서비스. 예산으로 갈 수 있는 여행지 찾기, 도시별 경비(항공·숙소·식비·교통), 마이리얼트립 실시간 항공권·숙소 최저가, 예산 시뮬레이터, 월별 추천, 연예인·예능 여행지, 외국인용 한국 여행 경비 계산기를 제공합니다. 가격 단위는 원(KRW).

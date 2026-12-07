@@ -1,5 +1,6 @@
 // Programmatic SEO: slug grammar + page data for
-//   /cost/[slug]    — "{도시} {N}박 {N+1}일 여행 경비" and "{도시} 2인 여행 예산"
+//   /cost/[slug]    — "{도시} 여행 경비" (city overview), "{도시} {N}박 {N+1}일 여행 경비"
+//                     and "{도시} 2인 여행 예산"
 //   /budget/[slug]  — "{N}만원으로 갈 수 있는 해외여행" (+ 기간별)
 //   /season/[month] — "{M}월 해외여행 추천"
 
@@ -17,7 +18,11 @@ export const STYLE_KR: Record<TravelStyle, string> = { budget: '알뜰', standar
 
 // ── /cost ──
 
+// The bare city slug (/cost/osaka) is the overview page. It exists so that
+// searches without a trip length ("오사카 여행 경비") have one page to land on
+// instead of five near-identical length pages competing with each other.
 export type CostSlug =
+  | { kind: 'city'; city: City }
   | { kind: 'nights'; city: City; nights: number }
   | { kind: 'couple'; city: City };
 
@@ -27,6 +32,10 @@ export function costSlug(city: string, nights?: number, couple = false): string 
 }
 
 export function parseCostSlug(slug: string): CostSlug | null {
+  if (/^[a-z]+$/.test(slug)) {
+    const city = getCity(slug);
+    return city ? { kind: 'city', city } : null;
+  }
   const couple = slug.match(/^([a-z]+)-2people$/);
   if (couple) {
     const city = getCity(couple[1]);
@@ -43,6 +52,7 @@ export function parseCostSlug(slug: string): CostSlug | null {
 export function allCostSlugs(): string[] {
   const out: string[] = [];
   for (const c of CITIES) {
+    out.push(c.slug);
     for (const n of NIGHT_VARIANTS) out.push(costSlug(c.slug, n));
     out.push(costSlug(c.slug, undefined, true));
   }

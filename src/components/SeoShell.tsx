@@ -38,7 +38,7 @@ export default function SeoShell({ children, crumbs }: { children: React.ReactNo
           <div>
             <p className="font-semibold text-slate-300 mb-2">인기 도시 여행 경비</p>
             <div className="flex flex-wrap gap-x-3 gap-y-1.5">
-              {popular.map(c => <Link key={c.slug} href={`/cost/${c.slug}-3n4d`} className="text-slate-400 hover:text-indigo-300">{c.nameKR} 3박4일</Link>)}
+              {popular.map(c => <Link key={c.slug} href={`/cost/${c.slug}`} className="text-slate-400 hover:text-indigo-300">{c.nameKR} 여행 경비</Link>)}
             </div>
           </div>
           <div>

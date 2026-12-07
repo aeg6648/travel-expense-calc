@@ -1,5 +1,7 @@
 import type { Metadata } from 'next';
-import { getCountryByCode } from '@/lib/travel-data';
+import Link from 'next/link';
+import { COUNTRIES, getCountryByCode } from '@/lib/travel-data';
+import SeoShell from '@/components/SeoShell';
 import ShareButton from '@/components/ShareButton';
 import LiveDeals from '@/components/LiveDeals';
 import { citiesOfCountry } from '@/lib/destinations';
@@ -15,13 +17,24 @@ function countrySummary(country: NonNullable<ReturnType<typeof getCountryByCode>
   const b = country.costs.budget.avg;
   const s = country.costs.standard.avg;
   const l = country.costs.luxury.avg;
-  const rt = country.flight.basePriceKRW * 2;
+  // Round-trip flight in the model: the budget and standard breakdowns already
+  // hold a round trip. (This page used to double basePriceKRW, which is itself
+  // a round-trip figure, and so showed twice the fare.)
+  const rt = country.costs.budget.breakdown.flight;
+  const rtStd = country.costs.standard.breakdown.flight;
   const mm = country.flight.monthlyMultipliers ?? [];
   let lo = 0, hi = 0;
   mm.forEach((v, i) => { if (v < mm[lo]) lo = i; if (v > mm[hi]) hi = i; });
   const flightShare = Math.round((country.costs.standard.breakdown.flight / s) * 100);
-  return { n, label, b, s, l, rt, cheapMonth: mm.length ? MONTHS_KR[lo] : null, peakMonth: mm.length ? MONTHS_KR[hi] : null, flightShare };
+  return { n, label, b, s, l, rt, rtStd, cheapMonth: mm.length ? MONTHS_KR[lo] : null, peakMonth: mm.length ? MONTHS_KR[hi] : null, flightShare };
 }
+
+/** Total for `n` nights: the flight is paid once, everything else scales with the nights. */
+function totalForNights(costs: { avg: number; breakdown: { flight: number } }, n: number, baseNights: number): number {
+  return Math.round(costs.breakdown.flight + (costs.avg - costs.breakdown.flight) * (n / baseNights));
+}
+
+const PERIOD_NIGHTS = [2, 3, 4, 5, 6, 7, 10];
 
 type PageProps = { params: Promise<{ code: string }> };
 
@@ -33,7 +46,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const sm = countrySummary(country);
   return {
     title: `${country.nameKR} 여행 경비·비용 ${sm.label} 1인 ${manwon(sm.b)}~ (2026) | 트립비`,
-    description: `${country.nameKR} 여행 비용 얼마? ${sm.label} 1인 알뜰 ${manwon(sm.b)} · 표준 ${manwon(sm.s)} · 프리미엄 ${manwon(sm.l)}(왕복 항공 포함). 항공권 왕복 ${manwon(sm.rt)}~, 숙박·식비·교통비 항목별 표, 도시별 경비, 오늘 기준 실시간 최저가.`,
+    description: `${country.nameKR} 여행 비용 얼마? ${sm.label} 1인 알뜰 ${manwon(sm.b)} · 표준 ${manwon(sm.s)} · 프리미엄 ${manwon(sm.l)}(왕복 항공 포함). 왕복 항공권 ${manwon(sm.rt)}~, 2박3일~10박 기간별 표, 숙박·식비·교통비 항목별 표, 도시별 경비, 오늘 기준 실시간 최저가.`,
     keywords: [
       `${country.nameKR} 여행 경비`,
       `${country.nameKR} 여행 비용 2026`,
@@ -94,11 +107,11 @@ export default async function CountryPage({ params }: PageProps) {
     },
     {
       q: `${country.nameKR} 항공권 비용은 얼마인가요?`,
-      a: `한국 출발 왕복 최저 약 ${manwon(sm.rt)}부터입니다.${sm.cheapMonth ? ` 트립비 월별 운임 모델 기준으로 ${sm.cheapMonth}이 가장 싸고 ${sm.peakMonth}이 가장 비싸요.` : ''} 오늘 기준 실시간 최저가는 이 페이지의 실시간 최저가에서 확인할 수 있어요.`,
+      a: `한국 출발 왕복 기준으로 알뜰(저비용항공) 약 ${manwon(sm.rt)}, 표준(대형항공) 약 ${manwon(sm.rtStd)}으로 잡았습니다(트립비 추정치).${sm.cheapMonth ? ` 트립비 월별 운임 모델 기준으로 ${sm.cheapMonth}이 가장 싸고 ${sm.peakMonth}이 가장 비싸요.` : ''} 오늘 기준 실시간 최저가는 이 페이지의 실시간 최저가에서 확인할 수 있어요.`,
     },
     {
       q: `${country.nameKR} 여행 비용, 기간을 늘리면 얼마나 더 드나요?`,
-      a: `표준 기준 3박 약 ${manwon(Math.round(sCosts.avg * 3 / nights))}, 5박 약 ${manwon(Math.round(sCosts.avg * 5 / nights))}, 7박 약 ${manwon(Math.round(sCosts.avg * 7 / nights))}입니다(1인, 항공 포함). 아래 기간별 예산 표에서 알뜰·프리미엄도 볼 수 있어요.`,
+      a: `표준 기준 3박 약 ${manwon(totalForNights(sCosts, 3, nights))}, 5박 약 ${manwon(totalForNights(sCosts, 5, nights))}, 7박 약 ${manwon(totalForNights(sCosts, 7, nights))}입니다(1인, 항공 포함). 항공권은 한 번만 내고 숙박·식비만 늘어나서, 하루 더 머물 때마다 약 ${manwon(Math.round((sCosts.avg - sCosts.breakdown.flight) / nights))}씩 더 들어요.`,
     },
   ];
 
@@ -144,16 +157,13 @@ export default async function CountryPage({ params }: PageProps) {
   };
 
   return (
-    <div className="min-h-screen bg-[#0f1117] text-slate-100">
+    <SeoShell crumbs={[{ href: `/country/${code!.toLowerCase()}`, label: `${country.nameKR} 여행 경비` }]}>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
-      <div className="bg-gradient-to-b from-slate-800/60 to-[#0f1117] pt-10 pb-8 px-4">
+      <div className="rounded-2xl bg-gradient-to-b from-slate-800/60 to-transparent pt-6 pb-6 px-4">
         <div className="max-w-4xl mx-auto">
-          <a href="/" className="inline-flex items-center gap-1.5 text-xs text-slate-500 hover:text-indigo-400 transition-colors mb-6">
-            ← 트립비 홈으로
-          </a>
           <div className="flex items-center gap-3 mb-3">
             <span className="text-5xl">{country.flag}</span>
             <div>
@@ -170,7 +180,7 @@ export default async function CountryPage({ params }: PageProps) {
         </div>
       </div>
 
-      <div className="max-w-4xl mx-auto px-4 py-8 space-y-10">
+      <div className="max-w-4xl mx-auto py-8 space-y-10">
 
         {/* 스타일별 총 경비 */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -237,26 +247,29 @@ export default async function CountryPage({ params }: PageProps) {
         <section>
           <h2 className="text-xl font-bold mb-4">항공편 정보</h2>
           <div className="bg-slate-800/50 rounded-xl p-5 border border-slate-700/60 space-y-4">
-            <p className="text-slate-300 text-sm">
-              한국 → {country.nameKR} 편도 최저가 기준 <strong className="text-white">₩{country.flight.basePriceKRW.toLocaleString()}</strong>부터 시작 (왕복 ₩{(country.flight.basePriceKRW * 2).toLocaleString()} 내외)
-            </p>
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-              {country.flight.airlineOptions.map(a => (
-                <div key={a.name} className="bg-slate-700/50 rounded-lg p-3 text-center">
-                  <p className="text-sm font-medium text-slate-200">{a.name}</p>
-                  <p className="text-xs text-indigo-300 mt-1 font-semibold">
-                    ₩{Math.round(country.flight.basePriceKRW * a.priceMultiplier * 2).toLocaleString()}~
-                  </p>
-                  <p className="text-[10px] text-slate-500">왕복 기준</p>
-                </div>
-              ))}
+            <div className="grid grid-cols-2 gap-3">
+              <div className="bg-slate-700/50 rounded-lg p-3 text-center">
+                <p className="text-sm font-medium text-slate-200">알뜰 · 저비용항공</p>
+                <p className="text-base text-emerald-300 mt-1 font-semibold">₩{sm.rt.toLocaleString()}</p>
+                <p className="text-[10px] text-slate-500">1인 왕복 추정</p>
+              </div>
+              <div className="bg-slate-700/50 rounded-lg p-3 text-center">
+                <p className="text-sm font-medium text-slate-200">표준 · 대형항공</p>
+                <p className="text-base text-indigo-300 mt-1 font-semibold">₩{sm.rtStd.toLocaleString()}</p>
+                <p className="text-[10px] text-slate-500">1인 왕복 추정</p>
+              </div>
             </div>
+            <p className="text-slate-400 text-sm leading-relaxed">
+              한국 ↔ {country.nameKR} 왕복 항공권의 트립비 추정치예요.
+              {sm.cheapMonth && <> 월별 운임 모델로는 {sm.cheapMonth}이 가장 싸고 {sm.peakMonth}이 가장 비싸요.</>}
+              {' '}실제 가격은 출발일에 따라 크게 달라지니 아래 실시간 최저가에서 오늘 가격을 확인하세요.
+            </p>
           </div>
         </section>
 
         {/* 기간별 예산 */}
         <section>
-          <h2 className="text-xl font-bold mb-4">기간별 예산 가이드</h2>
+          <h2 className="text-xl font-bold mb-4">{country.nameKR} 기간별 여행 경비 (1인, 왕복 항공 포함)</h2>
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
@@ -268,21 +281,18 @@ export default async function CountryPage({ params }: PageProps) {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-800">
-                {[3, 5, 7, 10, 14].map(n => {
-                  const ratio = n / nights;
-                  return (
-                    <tr key={n} className="text-slate-300">
-                      <td className="py-2.5 pr-4 font-medium">{n}박 {n+1}일</td>
-                      <td className="py-2.5 pr-4 text-emerald-300">₩{Math.round(bCosts.avg * ratio).toLocaleString()}</td>
-                      <td className="py-2.5 pr-4 text-indigo-300">₩{Math.round(sCosts.avg * ratio).toLocaleString()}</td>
-                      <td className="py-2.5 text-amber-300">₩{Math.round(lCosts.avg * ratio).toLocaleString()}</td>
-                    </tr>
-                  );
-                })}
+                {PERIOD_NIGHTS.map(n => (
+                  <tr key={n} className="text-slate-300">
+                    <td className="py-2.5 pr-4 font-medium">{n}박 {n + 1}일</td>
+                    <td className="py-2.5 pr-4 text-emerald-300">₩{totalForNights(bCosts, n, nights).toLocaleString()}</td>
+                    <td className="py-2.5 pr-4 text-indigo-300">₩{totalForNights(sCosts, n, nights).toLocaleString()}</td>
+                    <td className="py-2.5 text-amber-300">₩{totalForNights(lCosts, n, nights).toLocaleString()}</td>
+                  </tr>
+                ))}
               </tbody>
             </table>
           </div>
-          <p className="text-xs text-slate-500 mt-2">* 항공료 포함 전체 경비 기준. 성수기·환율 변동에 따라 달라질 수 있음.</p>
+          <p className="text-xs text-slate-500 mt-2">* 트립비 추정치. 항공권은 기간과 상관없이 한 번, 숙박·식비·교통 등은 일수에 비례해 계산했어요. 성수기·환율에 따라 달라져요.</p>
         </section>
 
         {/* 여행 정보 */}
@@ -334,7 +344,7 @@ export default async function CountryPage({ params }: PageProps) {
             <LiveDeals city={citiesOfCountry(country.code)[0].slug} nights={Math.min(6, nights)} adults={1} budget={sCosts.avg} placement={`country-${code!.toLowerCase()}`} />
             <div className="flex flex-wrap gap-2 text-sm">
               {citiesOfCountry(country.code).map(c => (
-                <a key={c.slug} href={`/cost/${c.slug}-${Math.min(6, Math.max(2, nights - 1))}n${Math.min(6, Math.max(2, nights - 1)) + 1}d`} className="px-3 py-1.5 rounded-lg border border-slate-700 text-slate-300 hover:border-indigo-500">
+                <a key={c.slug} href={`/cost/${c.slug}`} className="px-3 py-1.5 rounded-lg border border-slate-700 text-slate-300 hover:border-indigo-500">
                   {c.nameKR} 여행 경비
                 </a>
               ))}
@@ -351,6 +361,18 @@ export default async function CountryPage({ params }: PageProps) {
                 <summary className="font-semibold text-slate-200 cursor-pointer">{f.q}</summary>
                 <p className="text-sm text-slate-400 mt-2 leading-relaxed">{f.a}</p>
               </details>
+            ))}
+          </div>
+        </section>
+
+        {/* 다른 나라 */}
+        <section>
+          <h2 className="text-xl font-bold mb-4">다른 나라 여행 경비</h2>
+          <div className="flex flex-wrap gap-2 text-sm">
+            {COUNTRIES.filter(c => c.code !== country.code).map(c => (
+              <Link key={c.code} href={`/country/${c.code.toLowerCase()}`} className="px-3 py-1.5 rounded-lg border border-slate-700 text-slate-300 hover:border-indigo-500">
+                {c.flag} {c.nameKR} 여행 경비
+              </Link>
             ))}
           </div>
         </section>
@@ -374,6 +396,6 @@ export default async function CountryPage({ params }: PageProps) {
           </div>
         </div>
       </div>
-    </div>
+    </SeoShell>
   );
 }

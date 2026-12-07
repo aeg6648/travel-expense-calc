@@ -4,7 +4,8 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { TravelStyle } from '@/types/travel';
-import { getCountryByCode } from '@/lib/travel-data';
+import { COUNTRIES, getCountryByCode } from '@/lib/travel-data';
+import { CITIES } from '@/lib/destinations';
 import { getHolidayInfo } from '@/lib/holidays';
 import { STYLE_LABELS } from '@/lib/utils';
 import { useLang } from '@/context/LangContext';
@@ -768,8 +769,10 @@ export default function Home() {
           </div>
         </div>
 
-        {/* SEO text - bottom */}
-        {mode === 'budget' && !selectedCode && (
+        {/* Site map links at the bottom. Rendered in every mode so they are in
+            the server HTML: the home page starts in itinerary mode, and search
+            engines only follow links they can see there. */}
+        {!selectedCode && (
           <div className="max-w-5xl mx-auto px-4 pb-12">
             <SeoSection />
           </div>
@@ -825,26 +828,27 @@ function SeoSection() {
       <div>
         <h3 className="text-xs font-semibold text-slate-300 uppercase tracking-wider mb-3">🗺️ 국가별 경비 가이드</h3>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-xs">
-          {[
-            { href: '/country/jp', label: '🇯🇵 일본 여행 경비' },
-            { href: '/country/th', label: '🇹🇭 태국 여행 비용' },
-            { href: '/country/vn', label: '🇻🇳 베트남 여행 비용' },
-            { href: '/country/sg', label: '🇸🇬 싱가포르 경비' },
-            { href: '/country/fr', label: '🇫🇷 프랑스 여행 경비' },
-            { href: '/country/us', label: '🇺🇸 미국 여행 비용' },
-            { href: '/country/au', label: '🇦🇺 호주 여행 경비' },
-            { href: '/country/it', label: '🇮🇹 이탈리아 경비' },
-          ].map(({ href, label }) => (
-            <a key={href} href={href} className="text-indigo-400 hover:text-indigo-300 transition-colors">{label}</a>
+          {COUNTRIES.map(c => (
+            <a key={c.code} href={`/country/${c.code.toLowerCase()}`} className="text-indigo-400 hover:text-indigo-300 transition-colors">{c.flag} {c.nameKR} 여행 경비</a>
           ))}
         </div>
       </div>
       <div>
-        <h3 className="text-xs font-semibold text-slate-300 uppercase tracking-wider mb-3">💸 도시별·예산별 경비</h3>
+        <h3 className="text-xs font-semibold text-slate-300 uppercase tracking-wider mb-3">🏙️ 도시별 여행 경비</h3>
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-xs">
+          {CITIES.filter(c => c.popular).map(c => (
+            <a key={c.slug} href={`/cost/${c.slug}`} className="text-indigo-400 hover:text-indigo-300 transition-colors">{c.nameKR} 여행 경비</a>
+          ))}
+        </div>
+      </div>
+      <div>
+        <h3 className="text-xs font-semibold text-slate-300 uppercase tracking-wider mb-3">💸 일정·예산별 경비</h3>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-xs">
           {[
             { href: '/plan', label: '🎚️ 예산 시뮬레이터' },
-            { href: '/cost', label: '🏙️ 도시별 여행 경비' },
+            { href: '/cost', label: '🏙️ 도시별 여행 경비 전체' },
+            { href: '/course', label: '🗓️ 3박 4일 완성 일정' },
+            { href: '/trending', label: '📺 연예인·예능 여행지' },
             { href: '/cost/bangkok-3n4d', label: '방콕 3박4일 경비' },
             { href: '/cost/osaka-3n4d', label: '오사카 3박4일 경비' },
             { href: '/cost/tokyo-2people', label: '도쿄 2인 여행 예산' },
@@ -869,7 +873,7 @@ function SeoSection() {
         </div>
       </div>
       <p className="text-xs text-slate-500 border-t border-slate-700/60 pt-4">
-        본 계산기의 데이터는 실제 여행 경험 기반이나 개인차·변동성이 있을 수 있습니다. 참고용으로만 사용하세요.
+        항공·숙소는 실시간 조회가, 나머지 경비는 물가 기반 추정치라 실제와 다를 수 있어요. 참고용으로 사용하세요.
         · <a href="/guides" className="text-indigo-400 hover:text-indigo-300">전체 가이드</a>
         · <a href="/privacy" className="text-indigo-400 hover:text-indigo-300">개인정보처리방침</a>
       </p>

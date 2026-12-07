@@ -13,6 +13,7 @@ import { getMonthGuide, koreaMonth } from '@/lib/season';
 import { simulatorHref } from '@/lib/plan';
 import { goLink, klookSearchUrl, mrtStaySearchUrl, mrtTourSearchUrl } from '@/lib/affiliate';
 import { planForCity } from '@/lib/trip-plans';
+import CityCostOverview, { cityOverviewMetadata } from '@/components/CityCostOverview';
 
 export const revalidate = 86400;
 export const dynamicParams = false;
@@ -38,6 +39,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const r = resolve(slug);
   if (!r) return {};
   const { city, nights, adults, parsed } = r;
+  if (parsed.kind === 'city') return cityOverviewMetadata(city);
   const est = estimatesFor(city, nights, adults);
   const url = `${SITE}/cost/${slug}`;
   const title = parsed.kind === 'couple'
@@ -63,6 +65,8 @@ export default async function CostPage({ params }: Props) {
   const r = resolve(slug);
   if (!r) notFound();
   const { parsed, city, country, nights, adults } = r;
+  // /cost/{city}: overview across trip lengths.
+  if (parsed.kind === 'city') return <CityCostOverview city={city} />;
   const est = estimatesFor(city, nights, adults);
   const days = nights + 1;
   const ranking = monthRanking(country);
@@ -104,7 +108,8 @@ export default async function CostPage({ params }: Props) {
         itemListElement: [
           { '@type': 'ListItem', position: 1, name: '트립비', item: SITE },
           { '@type': 'ListItem', position: 2, name: '도시별 여행 경비', item: `${SITE}/cost` },
-          { '@type': 'ListItem', position: 3, name: h1, item: `${SITE}/cost/${slug}` },
+          { '@type': 'ListItem', position: 3, name: `${city.nameKR} 여행 경비`, item: `${SITE}/cost/${city.slug}` },
+          { '@type': 'ListItem', position: 4, name: h1, item: `${SITE}/cost/${slug}` },
         ],
       },
       {
@@ -124,7 +129,7 @@ export default async function CostPage({ params }: Props) {
   ];
 
   return (
-    <SeoShell crumbs={[{ href: '/cost', label: '도시별 경비' }, { href: `/cost/${slug}`, label: h1 }]}>
+    <SeoShell crumbs={[{ href: '/cost', label: '도시별 경비' }, { href: `/cost/${city.slug}`, label: `${city.nameKR} 여행 경비` }, { href: `/cost/${slug}`, label: h1 }]}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
       <article className="space-y-8">
         <header className="space-y-3">
@@ -240,6 +245,7 @@ export default async function CostPage({ params }: Props) {
           <div>
             <h2 className="text-base font-bold mb-2">{city.nameKR} 기간별 경비</h2>
             <div className="flex flex-wrap gap-2">
+              <Link href={`/cost/${city.slug}`} className="px-3 py-1.5 rounded-lg border border-slate-700 text-slate-300 hover:border-slate-500">{city.nameKR} 여행 경비 총정리</Link>
               {NIGHT_VARIANTS.map(n => (
                 <Link key={n} href={`/cost/${costSlug(city.slug, n)}`} className={`px-3 py-1.5 rounded-lg border ${!isCouple && n === nights ? 'border-indigo-500 text-white' : 'border-slate-700 text-slate-300 hover:border-slate-500'}`}>{nightsLabel(n)}</Link>
               ))}
