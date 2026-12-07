@@ -521,7 +521,7 @@ export default function Home() {
                 </div>
               </div>
 
-              <CountryGrid selectedCode={selectedCode} onSelect={handleSelectCountry} style={style} vibeId={activeVibe} onClearVibe={() => setActiveVibe(null)} />
+              <CountryGrid selectedCode={selectedCode} onSelect={handleSelectCountry} style={style} duration={duration} departureDate={departureDate} krwPerUsd={krwPerUsd} vibeId={activeVibe} onClearVibe={() => setActiveVibe(null)} />
             </div>
           )}
 
@@ -663,7 +663,7 @@ export default function Home() {
                   )}
                 </div>
 
-                <CountryGrid selectedCode={selectedCode} onSelect={handleSelectCountry} style={style} vibeId={activeVibe} onClearVibe={() => setActiveVibe(null)} />
+                <CountryGrid selectedCode={selectedCode} onSelect={handleSelectCountry} style={style} duration={duration} departureDate={departureDate} krwPerUsd={krwPerUsd} vibeId={activeVibe} onClearVibe={() => setActiveVibe(null)} />
                 </div>
 
                 {/* Middle: detail — takes the remaining space */}
@@ -682,6 +682,7 @@ export default function Home() {
                       country={selectedCountry}
                       style={style}
                       duration={duration}
+                      departureDate={departureDate}
                       currentKrwPerUsd={krwPerUsd}
                       selectedCity={selectedCity}
                     />

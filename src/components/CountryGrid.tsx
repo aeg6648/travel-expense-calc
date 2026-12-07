@@ -3,6 +3,7 @@
 import { Country } from '@/types/travel';
 import { COUNTRIES, REGIONS } from '@/lib/travel-data';
 import { formatKRWShort } from '@/lib/utils';
+import { countryTripCost } from '@/lib/estimate';
 import { useState } from 'react';
 import { useLang } from '@/context/LangContext';
 import { getVibe, type VibeId } from '@/lib/vibes';
@@ -12,11 +13,15 @@ interface Props {
   selectedCode: string | null;
   onSelect: (code: string) => void;
   style: 'budget' | 'standard' | 'luxury';
+  /** Trip conditions chosen above the grid. The card prices follow them. */
+  duration: number;
+  departureDate: string;
+  krwPerUsd: number;
   vibeId?: VibeId | null;
   onClearVibe?: () => void;
 }
 
-export default function CountryGrid({ selectedCode, onSelect, style, vibeId, onClearVibe }: Props) {
+export default function CountryGrid({ selectedCode, onSelect, style, duration, departureDate, krwPerUsd, vibeId, onClearVibe }: Props) {
   const { t } = useLang();
   const [region, setRegion] = useState<string>('전체');
   const [search, setSearch] = useState('');
@@ -89,14 +94,17 @@ export default function CountryGrid({ selectedCode, onSelect, style, vibeId, onC
 
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
         {filtered.map(country => {
-          const cost = country.costs[style];
+          // Same calculation as the detail card (CostSummaryCard), so the
+          // price on the card is the price shown after clicking it.
+          const { total } = countryTripCost(country, style, duration, departureDate, krwPerUsd);
           const isSelected = selectedCode === country.code;
           return (
             <CountryCard
               key={country.code}
               country={country}
               isSelected={isSelected}
-              avgCost={cost.avg}
+              nights={duration}
+              total={total}
               onSelect={() => onSelect(country.code)}
             />
           );
@@ -115,17 +123,19 @@ export default function CountryGrid({ selectedCode, onSelect, style, vibeId, onC
 function CountryCard({
   country,
   isSelected,
-  avgCost,
+  nights,
+  total,
   onSelect,
 }: {
   country: Country;
   isSelected: boolean;
-  avgCost: number;
+  nights: number;
+  total: number;
   onSelect: () => void;
 }) {
   const { t } = useLang();
 
-  const costLabel = `평균 ${formatKRWShort(avgCost)}원~`;
+  const costLabel = `${nights}${t.nightUnit} 약 ${formatKRWShort(total)}원`;
   const photo = COUNTRY_PHOTOS[country.code];
   const fallbackStyle = photo
     ? { background: `linear-gradient(135deg, ${photo.fallbackFrom}, ${photo.fallbackTo})` }

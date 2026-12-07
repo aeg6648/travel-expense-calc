@@ -2,11 +2,13 @@
 
 import { Country, TravelStyle } from '@/types/travel';
 import { formatKRWShort, CATEGORY_COLORS, CATEGORY_LABELS, STYLE_LABELS, STYLE_COLORS } from '@/lib/utils';
+import { countryTripCost } from '@/lib/estimate';
 
 interface Props {
   country: Country;
   style: TravelStyle;
   duration: number;
+  departureDate: string;
   currentKrwPerUsd: number;
   selectedCity?: string | null;
 }
@@ -25,35 +27,33 @@ interface BarEntry {
 
 const CATEGORIES = ['flight', 'accommodation', 'food', 'localTransport', 'activities', 'shopping'] as const;
 
-export default function CostBandChart({ country, style, duration, currentKrwPerUsd, selectedCity }: Props) {
+export default function CostBandChart({ country, style, duration, departureDate, currentKrwPerUsd, selectedCity }: Props) {
   const styles: TravelStyle[] = ['budget', 'standard', 'luxury'];
-  const rateAdj = currentKrwPerUsd / 1380;
 
+  // Same numbers as the summary card above this chart.
   const barData: BarEntry[] = styles.map(s => {
-    const costs = country.costs[s];
-    const scale = duration / country.defaultDuration;
-    const flight = Math.round(costs.breakdown.flight);
-    const adj = (v: number) => Math.round(v * scale * rateAdj);
-    const accommodation = adj(costs.breakdown.accommodation);
-    const food = adj(costs.breakdown.food);
-    const localTransport = adj(costs.breakdown.localTransport);
-    const activities = adj(costs.breakdown.activities);
-    const shopping = adj(costs.breakdown.shopping);
-    const total = flight + accommodation + food + localTransport + activities + shopping;
-    return { name: STYLE_LABELS[s], style: s, flight, accommodation, food, localTransport, activities, shopping, total };
+    const { breakdown, total } = countryTripCost(country, s, duration, departureDate, currentKrwPerUsd);
+    return { name: STYLE_LABELS[s], style: s, ...breakdown, total };
   });
 
   const maxTotal = Math.max(...barData.map(d => d.total));
 
   const bandData = styles.map(s => {
     const k = country.costs[s as keyof typeof country.costs];
-    const ratio = duration / country.defaultDuration;
+    // The dataset's min/avg/max are totals for the default trip length. Convert
+    // them the way the summary does: the flight is paid once and follows the
+    // departure date, the rest scales with the nights and the exchange rate.
+    // (Scaling the whole amount tripled the flight at 14 nights.)
+    const model = countryTripCost(country, s, duration, departureDate, currentKrwPerUsd);
+    const flight = k.breakdown.flight;
+    const groundScale = k.avg > flight ? (model.total - model.breakdown.flight) / (k.avg - flight) : 0;
+    const forNights = (v: number) => Math.round(model.breakdown.flight + Math.max(0, v - flight) * groundScale);
     return {
       style: s,
       name: STYLE_LABELS[s],
-      min: Math.round(k.min * ratio),
-      avg: Math.round(k.avg * ratio),
-      max: Math.round(k.max * ratio),
+      min: forNights(k.min),
+      avg: forNights(k.avg),
+      max: forNights(k.max),
     };
   }).filter(Boolean) as { style: string; name: string; min: number; avg: number; max: number }[];
 

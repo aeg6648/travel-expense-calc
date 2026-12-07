@@ -67,6 +67,49 @@ export function estimateTrip({ country, city, nights, adults = 1, style, departD
   };
 }
 
+/** KRW per USD that the country cost dataset was priced at. */
+const DATASET_KRW_PER_USD = 1380;
+
+export interface CountryTripCost {
+  breakdown: {
+    flight: number;
+    accommodation: number;
+    food: number;
+    localTransport: number;
+    activities: number;
+    shopping: number;
+  };
+  total: number;
+}
+
+/**
+ * One traveller's cost for `nights` in a country, as shown in "국가로 찾기"
+ * (both the country cards and the detail view, so the two always agree).
+ * The flight is paid once and follows the departure date. Everything else
+ * scales with the number of nights and the current exchange rate.
+ */
+export function countryTripCost(
+  country: Country,
+  style: TravelStyle,
+  nights: number,
+  departureDate: string,
+  krwPerUsd: number,
+): CountryTripCost {
+  const b = country.costs[style].breakdown;
+  const onTheGround = (nights / country.defaultDuration) * (krwPerUsd / DATASET_KRW_PER_USD);
+  const flightMulti = getFlightMultiplier(departureDate, country.flight.monthlyMultipliers, country.flight.holidayMultiplier);
+  const breakdown = {
+    flight: Math.round(b.flight * flightMulti),
+    accommodation: Math.round(b.accommodation * onTheGround),
+    food: Math.round(b.food * onTheGround),
+    localTransport: Math.round(b.localTransport * onTheGround),
+    activities: Math.round(b.activities * onTheGround),
+    shopping: Math.round(b.shopping * onTheGround),
+  };
+  const total = Object.values(breakdown).reduce((sum, v) => sum + v, 0);
+  return { breakdown, total };
+}
+
 /** Cheapest / priciest months to fly based on the monthly multiplier table. */
 export function monthRanking(country: Country): { cheapest: number[]; priciest: number[] } {
   const idx = country.flight.monthlyMultipliers.map((m, i) => ({ m, i }));

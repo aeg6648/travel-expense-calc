@@ -2,7 +2,7 @@
 
 import { Country, TravelStyle } from '@/types/travel';
 import { formatKRWShort, CATEGORY_COLORS } from '@/lib/utils';
-import { getFlightMultiplier } from '@/lib/holidays';
+import { countryTripCost } from '@/lib/estimate';
 import { useLang } from '@/context/LangContext';
 
 interface Props {
@@ -19,28 +19,9 @@ export default function CostSummaryCard({ country, style, duration, departureDat
   const { t } = useLang();
   const displayName = country.nameKR;
   const fmtKRW = (krw: number) => `${formatKRWShort(krw)}원`;
-  const costs = country.costs[style];
-  const durationRatio = duration / country.defaultDuration;
-  const rateRatio = currentKrwPerUsd / 1380;
-  const flightMulti = getFlightMultiplier(departureDate, country.flight.monthlyMultipliers, country.flight.holidayMultiplier);
-
-  const breakdown = {
-    flight: Math.round(costs.breakdown.flight * flightMulti),
-    accommodation: Math.round(costs.breakdown.accommodation * durationRatio * rateRatio),
-    food: Math.round(costs.breakdown.food * durationRatio * rateRatio),
-    localTransport: Math.round(costs.breakdown.localTransport * durationRatio * rateRatio),
-    activities: Math.round(costs.breakdown.activities * durationRatio * rateRatio),
-    shopping: Math.round(costs.breakdown.shopping * durationRatio * rateRatio),
-  };
-
-  const calcTotal = Object.values(breakdown).reduce((a, b) => a + b, 0);
-
-  const total = calcTotal;
-  const styleTotal = (st: TravelStyle) => {
-    const c = country.costs[st].breakdown;
-    return Math.round(c.flight * flightMulti + (c.accommodation + c.food + c.localTransport + c.activities + c.shopping) * durationRatio * rateRatio);
-  };
-  const baseTotal = costs.avg * durationRatio;
+  // Same calculation as the country cards in CountryGrid.
+  const { breakdown, total } = countryTripCost(country, style, duration, departureDate, currentKrwPerUsd);
+  const styleTotal = (st: TravelStyle) => countryTripCost(country, st, duration, departureDate, currentKrwPerUsd).total;
 
   return (
     <div className="bg-slate-800 rounded-2xl p-5 border border-slate-700/60 space-y-4">
