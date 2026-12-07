@@ -487,15 +487,15 @@ export default function Home() {
                   <div>
                     <div className="flex justify-between items-center mb-2">
                       <label className="text-xs font-medium text-slate-300">{t.duration}</label>
-                      <span className="text-sm font-semibold text-slate-400">{t.nightsDay(duration)}</span>
+                      <span className="text-sm font-bold text-slate-100">{t.nightsDay(duration)}</span>
                     </div>
                     <input
                       type="range" min={2} max={14} value={duration}
                       onChange={e => setDuration(Number(e.target.value))}
                       className="w-full"
                     />
-                    <div className="flex justify-between text-[10px] text-slate-500 mt-0.5">
-                      <span>2{t.nightUnit}</span><span>7{t.nightUnit}</span><span>14{t.nightUnit}</span>
+                    <div className="flex justify-between text-[11px] text-slate-400 mt-1">
+                      <span>2{t.nightUnit}</span><span>8{t.nightUnit}</span><span>14{t.nightUnit}</span>
                     </div>
                   </div>
 
@@ -573,15 +573,15 @@ export default function Home() {
                   <div>
                     <div className="flex justify-between items-center mb-2">
                       <label className="text-xs font-medium text-slate-300">{t.duration}</label>
-                      <span className="text-sm font-semibold text-slate-400">{t.nightsDay(duration)}</span>
+                      <span className="text-sm font-bold text-slate-100">{t.nightsDay(duration)}</span>
                     </div>
                     <input
                       type="range" min={2} max={14} value={duration}
                       onChange={e => setDuration(Number(e.target.value))}
                       className="w-full"
                     />
-                    <div className="flex justify-between text-[10px] text-slate-500 mt-0.5">
-                      <span>2{t.nightUnit}</span><span>7{t.nightUnit}</span><span>14{t.nightUnit}</span>
+                    <div className="flex justify-between text-[11px] text-slate-400 mt-1">
+                      <span>2{t.nightUnit}</span><span>8{t.nightUnit}</span><span>14{t.nightUnit}</span>
                     </div>
                   </div>
 
