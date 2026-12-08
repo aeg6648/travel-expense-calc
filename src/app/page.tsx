@@ -320,7 +320,7 @@ export default function Home() {
             </button>
 
             {/* ── Secondary tabs ── */}
-            <div className="flex gap-2 justify-center mb-0">
+            <div className="flex gap-2 w-full max-w-xl mx-auto mb-0">
               {([
                 { id: 'country',   icon: '🗺️', label: t.modeCountry, hint: '가고 싶은 나라를 고르면 항공·숙박·식비 예상 경비와 실시간 최저가를 보여줍니다.' },
                 { id: 'budget',    icon: '💰', label: t.modeBudget, hint: '예산을 입력하면 갈 수 있는 나라를 자동으로 찾아줍니다.' },
@@ -328,7 +328,7 @@ export default function Home() {
                 <button
                   key={id}
                   onClick={() => handleTabClick(id)}
-                  className={`relative flex-1 max-w-[200px] flex flex-col sm:flex-row items-center justify-center gap-1.5 py-2.5 px-4 rounded-xl text-sm font-medium transition-all border ${
+                  className={`relative flex-1 min-w-0 flex flex-col sm:flex-row items-center justify-center gap-1.5 py-2.5 px-4 rounded-xl text-sm font-medium transition-all border ${
                     mode === id
                       ? 'bg-indigo-600 border-indigo-500 text-white shadow-md shadow-indigo-900/40'
                       : 'bg-slate-800/70 border-slate-700/60 text-slate-400 hover:text-slate-200 hover:border-slate-600 hover:bg-slate-700/60'
