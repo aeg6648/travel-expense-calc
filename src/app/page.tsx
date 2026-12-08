@@ -27,12 +27,11 @@ import FlightCard from '@/components/FlightCard';
 import BlogPanel from '@/components/BlogPanel';
 import BudgetFinder from '@/components/BudgetFinder';
 import ItineraryManager from '@/components/ItineraryManager';
-import Community from '@/components/Community';
 import AdBanner from '@/components/AdBanner';
 import SeasonStrip from '@/components/SeasonStrip';
 import { HOME_FAQ } from '@/lib/home-faq';
 
-type Mode = 'budget' | 'country' | 'itinerary' | 'community';
+type Mode = 'budget' | 'country' | 'itinerary';
 
 // Hero title colours. Each character gets a solid light colour instead of a
 // background-clip gradient: forced dark mode on phones (Chrome/Samsung
@@ -80,25 +79,10 @@ export default function Home() {
     return () => document.removeEventListener('mousedown', handler);
   }, []);
 
-  // Let other components request a jump to the itinerary tab (e.g. after
-  // importing a community trip into "내 여행 일정").
-  useEffect(() => {
-    const goto = () => {
-      setCommunityAuthorFilter(undefined);
-      setCommunityInitialKind(undefined);
-      setMode('itinerary');
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    };
-    window.addEventListener('tripb-goto-itinerary', goto);
-    return () => window.removeEventListener('tripb-goto-itinerary', goto);
-  }, []);
-
   // Reset profile image error state when user changes (re-login)
   useEffect(() => { setImgError(false); }, [user?.sub]);
   const datePickerRef = useRef<HTMLInputElement>(null);
   const [mode, setMode] = useState<Mode>('itinerary');
-  const [communityAuthorFilter, setCommunityAuthorFilter] = useState<string | undefined>(undefined);
-  const [communityInitialKind, setCommunityInitialKind] = useState<'post' | 'qna' | undefined>(undefined);
   const [activeVibe, setActiveVibe] = useState<VibeId | null>(null);
   const [selectedCode, setSelectedCode] = useState<string | null>(null);
   const [selectedCity, setSelectedCity] = useState<string | null>(null);
@@ -152,11 +136,7 @@ export default function Home() {
     if (m !== 'country') setSelectedCode(null);
   };
 
-  // Called from the visible tab buttons (not from profile shortcuts) — resets
-  // any author filter so the community tab always opens on the shared feed.
   const handleTabClick = (m: Mode) => {
-    setCommunityAuthorFilter(undefined);
-    setCommunityInitialKind(undefined);
     handleModeChange(m);
   };
 
@@ -262,33 +242,21 @@ export default function Home() {
                     </div>
                     {/* 내 여행 일정 */}
                     <button
-                      onClick={() => { setShowUserMenu(false); setCommunityAuthorFilter(undefined); handleModeChange('itinerary'); }}
+                      onClick={() => { setShowUserMenu(false); handleModeChange('itinerary'); }}
                       className="w-full flex items-center gap-2.5 px-3 py-2.5 text-sm text-slate-300 hover:bg-slate-700 hover:text-slate-100 transition-colors text-left"
                     >
                       <span className="text-base">📅</span>
                       <span>{t.modeItinerary}</span>
                     </button>
-                    {/* 내가 쓴 글 */}
-                    <button
-                      onClick={() => { setShowUserMenu(false); setCommunityAuthorFilter(user.sub); handleModeChange('community'); }}
-                      className="w-full flex items-center gap-2.5 px-3 py-2.5 text-sm text-slate-300 hover:bg-slate-700 hover:text-slate-100 transition-colors text-left"
-                    >
-                      <span className="text-base">📝</span>
-                      <span>내가 쓴 글</span>
-                    </button>
-                    {/* 문의 / Q&A 게시판 */}
-                    <button
-                      onClick={() => {
-                        setShowUserMenu(false);
-                        setCommunityAuthorFilter(undefined);
-                        setCommunityInitialKind('qna');
-                        handleModeChange('community');
-                      }}
+                    {/* 문의 */}
+                    <a
+                      href="mailto:snusmh@gmail.com?subject=%5BTRIP-B%5D%20%EB%AC%B8%EC%9D%98"
+                      onClick={() => setShowUserMenu(false)}
                       className="w-full flex items-center gap-2.5 px-3 py-2.5 text-sm text-slate-400 hover:bg-slate-700 hover:text-slate-100 transition-colors text-left border-t border-slate-700/60"
                     >
-                      <span className="text-base">❓</span>
-                      <span>문의 / Q&A 게시판</span>
-                    </button>
+                      <span className="text-base">✉️</span>
+                      <span>문의하기</span>
+                    </a>
                     {/* 로그아웃 */}
                     <button
                       onClick={() => { setShowUserMenu(false); signOut(); }}
@@ -356,7 +324,6 @@ export default function Home() {
               {([
                 { id: 'country',   icon: '🗺️', label: t.modeCountry, hint: '가고 싶은 나라를 고르면 항공·숙박·식비 예상 경비와 실시간 최저가를 보여줍니다.' },
                 { id: 'budget',    icon: '💰', label: t.modeBudget, hint: '예산을 입력하면 갈 수 있는 나라를 자동으로 찾아줍니다.' },
-                { id: 'community', icon: '💬', label: '커뮤니티', hint: '다른 여행자의 일정·후기를 보고 댓글로 이야기를 나눠보세요.' },
               ] as { id: Mode; icon: string; label: string; hint: string }[]).map(({ id, icon, label, hint }) => (
                 <button
                   key={id}
@@ -704,15 +671,6 @@ export default function Home() {
                 </div>
               </div>
             </CountryDetailModal>
-          )}
-
-          {/* Community mode */}
-          {mode === 'community' && (
-            <Community
-              key={`${communityAuthorFilter ?? 'all'}-${communityInitialKind ?? 'post'}`}
-              initialAuthorSub={communityAuthorFilter}
-              initialKind={communityInitialKind}
-            />
           )}
 
           {/* Itinerary mode */}
