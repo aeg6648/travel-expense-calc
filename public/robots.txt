@@ -5,29 +5,64 @@ Allow: /api/v1/
 Disallow: /api/
 Disallow: /go
 
-# AI assistants and AI search crawlers are welcome
+# AI assistants and AI search crawlers are welcome.
+# /api/mcp and /api/v1/ are the public AI endpoints; the rest of /api/ is
+# internal (live price lookups) and is not for crawling.
 User-agent: GPTBot
 Allow: /
+Allow: /api/mcp
+Allow: /api/v1/
+Disallow: /api/
 Disallow: /go
 
 User-agent: ChatGPT-User
 Allow: /
+Allow: /api/mcp
+Allow: /api/v1/
+Disallow: /api/
+Disallow: /go
 
 User-agent: OAI-SearchBot
 Allow: /
+Allow: /api/mcp
+Allow: /api/v1/
+Disallow: /api/
+Disallow: /go
 
 User-agent: ClaudeBot
 Allow: /
+Allow: /api/mcp
+Allow: /api/v1/
+Disallow: /api/
 Disallow: /go
 
 User-agent: Claude-User
 Allow: /
+Allow: /api/mcp
+Allow: /api/v1/
+Disallow: /api/
+Disallow: /go
 
 User-agent: PerplexityBot
 Allow: /
+Allow: /api/mcp
+Allow: /api/v1/
+Disallow: /api/
+Disallow: /go
 
 User-agent: Google-Extended
 Allow: /
+Allow: /api/mcp
+Allow: /api/v1/
+Disallow: /api/
+Disallow: /go
+
+# Meta's AI training crawler. It renders pages, which ran the analytics script
+# and made up over half of page views (2026-12). It sends no visitors back.
+# Link previews (facebookexternalhit) and Meta AI citations (meta-webindexer)
+# are separate crawlers and stay allowed.
+User-agent: meta-externalagent
+Disallow: /
 
 User-agent: Yeti
 Allow: /
