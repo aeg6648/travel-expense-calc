@@ -61,13 +61,13 @@ export default function FlightCard({ country, departureDate, style }: Props) {
             {formatKRWShort(adjustedPrice)}원
           </span>
           {multiplier !== 1.0 && (
-            <span className={`text-sm mb-1 ${isPeak ? 'text-red-400' : 'text-emerald-400'}`}>
-              ({isPeak ? '+' : ''}{Math.round((multiplier - 1) * 100)}%)
+            <span className={`text-sm mb-1 ${isPeak ? 'text-red-400' : multiplier > 1 ? 'text-amber-400' : 'text-emerald-400'}`}>
+              (비성수기 대비 {multiplier > 1 ? '+' : ''}{Math.round((multiplier - 1) * 100)}%)
             </span>
           )}
         </div>
         <p className="text-xs text-slate-500 mt-1">
-          {t.offSeasonBase(formatKRWShort(flightBase), multiplier.toFixed(2))}원
+          {t.offSeasonBase(formatKRWShort(flightBase), multiplier.toFixed(2))}
         </p>
       </div>
 
@@ -121,28 +121,9 @@ export default function FlightCard({ country, departureDate, style }: Props) {
         </div>
       </div>
 
-      <div>
-        <p className="text-xs text-slate-400 mb-2">{t.airlinePrices}</p>
-        <div className="space-y-2">
-          {flightData.airlineOptions.map(airline => {
-            const price = Math.round(adjustedPrice * airline.priceMultiplier);
-            return (
-              <div key={airline.name} className="flex items-center gap-3">
-                <span className="text-xs text-slate-300 w-28 flex-shrink-0">{airline.name}</span>
-                <div className="flex-1 bg-slate-700/50 rounded-full h-2 overflow-hidden">
-                  <div
-                    className="h-full rounded-full bg-indigo-500/70"
-                    style={{ width: `${(airline.priceMultiplier / 1.5) * 100}%` }}
-                  />
-                </div>
-                <span className="text-xs font-medium text-slate-200 w-20 text-right">
-                  {formatKRWShort(price)}원
-                </span>
-              </div>
-            );
-          })}
-        </div>
-      </div>
+      {/* Per-airline prices were removed (2026-12-09): they were this estimate
+          times a fixed factor per airline, with no source. The country pages
+          dropped the same table on 2026-12-08. Real fares are in 실시간 최저가. */}
     </div>
   );
 }

@@ -41,9 +41,10 @@ export default async function PlanPage({ searchParams }: Props) {
   return (
     <div className="min-h-screen bg-slate-900 text-slate-100">
       <header className="sticky top-0 z-40 bg-slate-900/95 backdrop-blur-md border-b border-slate-700/50">
-        <div className="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between">
-          <Link href="/" className="text-sm font-black tracking-tight text-white">TRIP-B</Link>
-          <nav className="flex gap-4 text-xs text-slate-400">
+        <div className="max-w-6xl mx-auto px-4 py-1.5 flex items-center justify-between">
+          <Link href="/" className="text-sm font-black tracking-tight text-white py-2">TRIP-B</Link>
+          {/* py-2 on the links: a 16px-tall link is too small to tap on a phone. */}
+          <nav className="flex gap-4 text-xs text-slate-400 whitespace-nowrap [&>a]:py-2">
             <Link href="/cost" className="hover:text-slate-200">도시별 경비</Link>
             <Link href={`/season/${new Date().getMonth() + 1}`} className="hover:text-slate-200">이번 달 추천</Link>
           </nav>

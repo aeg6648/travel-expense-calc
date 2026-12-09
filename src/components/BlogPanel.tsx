@@ -42,11 +42,14 @@ export default function BlogPanel({ country, duration, selectedCity }: Props) {
   const [gLoading, setGLoading] = useState(false);
   const [mentioned, setMentioned] = useState<MentionedPlace[]>([]);
   const [mLoading, setMLoading] = useState(false);
+  // The search returns up to 16 posts; five keep the panel short on a phone.
+  const [showAllPosts, setShowAllPosts] = useState(false);
 
   useEffect(() => {
     setLoading(true);
     setPosts([]);
     setNoApi(false);
+    setShowAllPosts(false);
     fetch(`/api/naver-blogs?country=${encodeURIComponent(country.nameKR)}`)
       .then(r => r.json())
       .then(data => {
@@ -174,7 +177,7 @@ export default function BlogPanel({ country, duration, selectedCity }: Props) {
       {!loading && posts.length > 0 && (
         <div className="space-y-2 pt-2 border-t border-slate-700/50">
           <p className="text-[11px] text-slate-400 font-medium">{t.naverBlogsHeader}</p>
-          {posts.map((post, i) => (
+          {(showAllPosts ? posts : posts.slice(0, 5)).map((post, i) => (
             <a
               key={i}
               href={post.link}
@@ -195,6 +198,15 @@ export default function BlogPanel({ country, duration, selectedCity }: Props) {
               </div>
             </a>
           ))}
+          {posts.length > 5 && (
+            <button
+              type="button"
+              onClick={() => setShowAllPosts(v => !v)}
+              className="w-full py-2.5 rounded-xl border border-slate-700/60 text-xs text-slate-300 hover:text-white hover:border-slate-500 transition-colors"
+            >
+              {showAllPosts ? '접기' : `블로그 글 ${posts.length - 5}개 더 보기`}
+            </button>
+          )}
         </div>
       )}
 

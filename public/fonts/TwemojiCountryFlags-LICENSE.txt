@@ -1,0 +1,7 @@
+TwemojiCountryFlags.woff2
+Subset of "Twemoji Mozilla" containing only country flag glyphs, from
+https://github.com/talkjs/country-flag-emoji-polyfill (MIT License).
+Twemoji graphics: Copyright Twitter, Inc and other contributors, licensed under CC-BY 4.0
+(https://creativecommons.org/licenses/by/4.0/). Twemoji Mozilla font build: Mozilla, Apache License 2.0
+(https://github.com/mozilla/twemoji-colr).
+Used on TRIP-B only on Windows, where the system emoji font has no flag glyphs.

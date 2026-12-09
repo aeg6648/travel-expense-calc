@@ -119,7 +119,7 @@ const translations = {
     selectedMonth: '선택한 달',
     peakSeason: '성수기',
     normalSeason: '일반',
-    offSeasonBase: (v: string, m: string) => `비성수기 기준 ${v}원 · 현재 계수 ${m}x`,
+    offSeasonBase: (v: string, m: string) => `비성수기 기준 ${v}원 · 출발일은 그 ${m}배`,
     priceRiseUpTo: (name: string, x: number, pct: number) => `${name} (${x}x 가격 상승)`,
     holidayNote: (pct: number) => `연휴 전후 항공권은 평소보다 최대 ${pct}% 비쌉니다.`,
     monthLabels: ['1월','2월','3월','4월','5월','6월','7월','8월','9월','10월','11월','12월'],

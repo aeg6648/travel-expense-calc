@@ -74,6 +74,9 @@ export default function Home() {
       if (announceRef.current && !announceRef.current.contains(e.target as Node)) {
         setShowAnnouncements(false);
       }
+      if (hintRowRef.current && !hintRowRef.current.contains(e.target as Node)) {
+        setHintFor(null);
+      }
     };
     document.addEventListener('mousedown', handler);
     return () => document.removeEventListener('mousedown', handler);
@@ -83,6 +86,11 @@ export default function Home() {
   useEffect(() => { setImgError(false); }, [user?.sub]);
   const datePickerRef = useRef<HTMLInputElement>(null);
   const [mode, setMode] = useState<Mode>('itinerary');
+  // Which secondary tab's "i" explanation is open. Opened by hover on
+  // devices with a mouse and by tap on touch screens.
+  const [hintFor, setHintFor] = useState<Mode | null>(null);
+  const hintRowRef = useRef<HTMLDivElement>(null);
+  const canHover = () => typeof window !== 'undefined' && window.matchMedia('(hover: hover)').matches;
   const [activeVibe, setActiveVibe] = useState<VibeId | null>(null);
   const [selectedCode, setSelectedCode] = useState<string | null>(null);
   const [selectedCity, setSelectedCity] = useState<string | null>(null);
@@ -120,15 +128,13 @@ export default function Home() {
     setSelectedCode(code);
     setSelectedCity(null);
     setMode('country');
+    // The result opens in a full-screen layer with its own scrolling, so the
+    // page behind stays where it was (closing returns to the same spot in the
+    // list) and only that layer goes back to its top when another country is
+    // picked from inside it.
     setTimeout(() => {
-      const el = document.getElementById('cost-detail');
-      if (el) {
-        const top = el.getBoundingClientRect().top + window.scrollY - 72;
-        window.scrollTo({ top, behavior: 'smooth' });
-      } else {
-        document.getElementById('country-detail')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }
-    }, 200);
+      document.getElementById('country-modal-scroll')?.scrollTo({ top: 0 });
+    }, 50);
   }, []);
 
   const handleModeChange = (m: Mode) => {
@@ -139,6 +145,11 @@ export default function Home() {
   const handleTabClick = (m: Mode) => {
     handleModeChange(m);
   };
+
+  const SECONDARY_TABS: { id: Mode; icon: string; label: string; hint: string }[] = [
+    { id: 'country', icon: '🗺️', label: t.modeCountry, hint: '가고 싶은 나라를 고르면 항공·숙박·식비 예상 경비와 실시간 최저가를 보여줍니다.' },
+    { id: 'budget', icon: '💰', label: t.modeBudget, hint: '예산을 입력하면 갈 수 있는 나라를 자동으로 찾아줍니다.' },
+  ];
 
   return (
     <div className="min-h-screen bg-slate-900">
@@ -279,7 +290,10 @@ export default function Home() {
 
       <main>
         {/* ── Hero ── */}
-        <div className="relative bg-slate-900 pt-10 pb-8 px-4 overflow-hidden">
+        {/* No overflow-hidden here: the tab explanation opens below the tabs and
+            must be able to extend past the hero. HeroBackground and the glow clip
+            themselves. z-20 keeps that explanation above the rails that follow. */}
+        <div className="relative z-20 bg-slate-900 pt-10 pb-8 px-4">
           <HeroBackground />
           {/* Soft glow over the background for extra depth */}
           <div className="absolute inset-0 overflow-hidden pointer-events-none">
@@ -320,42 +334,68 @@ export default function Home() {
             </button>
 
             {/* ── Secondary tabs ── */}
-            <div className="flex gap-2 w-full max-w-xl mx-auto mb-0">
-              {([
-                { id: 'country',   icon: '🗺️', label: t.modeCountry, hint: '가고 싶은 나라를 고르면 항공·숙박·식비 예상 경비와 실시간 최저가를 보여줍니다.' },
-                { id: 'budget',    icon: '💰', label: t.modeBudget, hint: '예산을 입력하면 갈 수 있는 나라를 자동으로 찾아줍니다.' },
-              ] as { id: Mode; icon: string; label: string; hint: string }[]).map(({ id, icon, label, hint }) => (
+            <div ref={hintRowRef} className="relative flex gap-2 w-full max-w-xl mx-auto mb-0">
+              {SECONDARY_TABS.map(({ id, icon, label }) => (
                 <button
                   key={id}
-                  onClick={() => handleTabClick(id)}
+                  onClick={() => { setHintFor(null); handleTabClick(id); }}
                   className={`relative flex-1 min-w-0 flex flex-col sm:flex-row items-center justify-center gap-1.5 py-2.5 px-4 rounded-xl text-sm font-medium transition-all border ${
                     mode === id
                       ? 'bg-indigo-600 border-indigo-500 text-white shadow-md shadow-indigo-900/40'
                       : 'bg-slate-800/70 border-slate-700/60 text-slate-400 hover:text-slate-200 hover:border-slate-600 hover:bg-slate-700/60'
                   }`}
                 >
+                  {/* "i": a 32px touch area around the 16px mark. A span, not a
+                      button, because it sits inside the tab button. */}
                   <span
-                    className="group absolute top-1 right-1 z-30"
-                    onClick={(e) => e.stopPropagation()}
+                    role="button"
+                    tabIndex={0}
+                    aria-label={`${label} 설명`}
+                    aria-expanded={hintFor === id}
+                    className="absolute top-0 right-0 z-30 w-8 h-8 flex items-center justify-center cursor-help group/info"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      // With a mouse the hover already opened it; a tap toggles.
+                      setHintFor(h => (canHover() ? id : h === id ? null : id));
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        setHintFor(h => (h === id ? null : id));
+                      }
+                    }}
+                    onMouseEnter={() => { if (canHover()) setHintFor(id); }}
+                    onMouseLeave={() => { if (canHover()) setHintFor(h => (h === id ? null : h)); }}
                   >
                     <span
-                      role="img"
-                      aria-label="정보"
-                      className="block w-4 h-4 rounded-full bg-slate-600/40 text-slate-300/70 text-[9px] font-bold flex items-center justify-center hover:bg-slate-500/70 hover:text-slate-100 transition-colors cursor-help"
+                      aria-hidden
+                      className={`w-4 h-4 rounded-full text-[9px] font-bold flex items-center justify-center transition-colors ${
+                        hintFor === id ? 'bg-slate-200 text-slate-900' : 'bg-slate-600/50 text-slate-200/80 group-hover/info:bg-slate-500/80 group-hover/info:text-slate-100'
+                      }`}
                     >
                       i
-                    </span>
-                    <span
-                      className="pointer-events-none absolute bottom-full right-0 mb-2 w-60 px-3 py-2 rounded-xl bg-white/10 backdrop-blur-xl border border-white/20 shadow-xl shadow-black/40 text-[11px] leading-relaxed text-slate-100 text-left opacity-0 translate-y-1 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-150"
-                    >
-                      <span className="block font-semibold text-indigo-200 mb-0.5">{label}</span>
-                      {hint}
-                      <span className="absolute top-full right-3 -mt-[1px] block w-0 h-0 border-l-[6px] border-r-[6px] border-t-[6px] border-l-transparent border-r-transparent border-t-white/20" />
                     </span>
                   </span>
                   <span className="text-base sm:text-sm">{icon}</span>
                   <span className="text-[11px] sm:text-sm">{label}</span>
                 </button>
+              ))}
+              {/* Explanation: below the tabs and exactly as wide as the row, so it
+                  stays on screen on phones and never covers the main button. */}
+              {SECONDARY_TABS.filter(tab => tab.id === hintFor).map(tab => (
+                <div
+                  key={tab.id}
+                  role="tooltip"
+                  className="absolute top-full left-0 right-0 mt-2 z-30 px-3.5 py-2.5 rounded-xl bg-slate-800 border border-slate-600 shadow-xl shadow-black/50 text-xs leading-relaxed text-slate-100 text-left pointer-events-none"
+                >
+                  <span
+                    aria-hidden
+                    className={`absolute bottom-full ${tab.id === 'country' ? 'left-1/4' : 'left-3/4'} -translate-x-1/2 block w-0 h-0 border-l-[6px] border-r-[6px] border-b-[6px] border-l-transparent border-r-transparent border-b-slate-600`}
+                  />
+                  <span className="block font-semibold text-indigo-200 mb-0.5">{tab.label}</span>
+                  {tab.hint}
+                </div>
               ))}
             </div>
           </div>
@@ -501,7 +541,7 @@ export default function Home() {
                 <div className="lg:w-[320px] shrink-0 space-y-4 w-full">
                 <button
                   onClick={() => setSelectedCode(null)}
-                  className="flex items-center gap-1.5 text-xs text-slate-400 hover:text-slate-200 transition-colors"
+                  className="flex items-center gap-1.5 text-sm lg:text-xs py-2 lg:py-0 text-slate-300 lg:text-slate-400 hover:text-slate-100 transition-colors"
                 >
                   {t.backToList}
                 </button>
@@ -630,7 +670,13 @@ export default function Home() {
                   )}
                 </div>
 
-                <CountryGrid selectedCode={selectedCode} onSelect={handleSelectCountry} style={style} duration={duration} departureDate={departureDate} krwPerUsd={krwPerUsd} vibeId={activeVibe} onClearVibe={() => setActiveVibe(null)} />
+                {/* Wide screens keep the country list beside the result. On a phone
+                    the same list would sit above the result (about 3,700px of
+                    scrolling before the cost appears), so it is left out there:
+                    "국가 목록으로" goes back to it. */}
+                <div className="hidden lg:block">
+                  <CountryGrid compact selectedCode={selectedCode} onSelect={handleSelectCountry} style={style} duration={duration} departureDate={departureDate} krwPerUsd={krwPerUsd} vibeId={activeVibe} onClearVibe={() => setActiveVibe(null)} />
+                </div>
                 </div>
 
                 {/* Middle: detail — takes the remaining space */}
@@ -756,6 +802,7 @@ function CountryDetailModal({ children, onClose }: { children: React.ReactNode; 
   if (!mounted || typeof document === 'undefined') return null;
   return createPortal(
     <div
+      id="country-modal-scroll"
       className="fixed inset-0 z-[9998] bg-slate-950/85 backdrop-blur-sm overflow-y-auto"
       onClick={onClose}
     >
@@ -768,7 +815,9 @@ function CountryDetailModal({ children, onClose }: { children: React.ReactNode; 
           className="sticky top-4 ml-auto w-10 h-10 rounded-full bg-slate-800/90 hover:bg-slate-700 backdrop-blur border border-slate-700 text-slate-200 flex items-center justify-center shadow-lg z-10 block"
           aria-label="닫기"
         >✕</button>
-        <div className="-mt-10">{children}</div>
+        {/* Phones: "국가 목록으로" shares the close button's row. Wide screens:
+            the close button gets its own row so it does not cover the summary. */}
+        <div className="-mt-10 lg:mt-2">{children}</div>
       </div>
     </div>,
     document.body,

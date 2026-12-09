@@ -5,6 +5,7 @@ import { Playfair_Display, Inter } from 'next/font/google';
 import { LangProvider } from '@/context/LangContext';
 import { AuthProvider } from '@/context/AuthContext';
 import InstallApp from '@/components/InstallApp';
+import WinFlags from '@/components/WinFlags';
 import { OG_IMAGES } from '@/lib/og';
 import './globals.css';
 
@@ -98,7 +99,9 @@ const ADSENSE_CLIENT = 'ca-pub-8900217994673939';
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="ko" className={`h-full ${playfair.variable} ${inter.variable}`}>
+    // suppressHydrationWarning: the "win-flags" script below adds a class to
+    // <html> before React hydrates (same pattern as theme switchers).
+    <html lang="ko" className={`h-full ${playfair.variable} ${inter.variable}`} suppressHydrationWarning>
       <head>
         <link
           rel="alternate"
@@ -145,6 +148,16 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <Script
           src="https://accounts.google.com/gsi/client"
           strategy="beforeInteractive"
+        />
+        {/* Windows has no flag emoji ("🇯🇵" renders as "JP"). Mark Windows so
+            globals.css can put the flag-only web font first. Other systems
+            keep their own flags and never download the font. */}
+        <Script
+          id="win-flags"
+          strategy="beforeInteractive"
+          dangerouslySetInnerHTML={{
+            __html: `if(/Windows/.test(navigator.userAgent))document.documentElement.classList.add('win-flags');`,
+          }}
         />
         {/* The browser's "can install" event may fire before React hydrates.
             Keep it so InstallApp can offer installation later. */}
@@ -203,6 +216,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           </LangProvider>
         </AuthProvider>
         <InstallApp />
+        <WinFlags />
         <Analytics />
       </body>
     </html>

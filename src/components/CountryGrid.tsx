@@ -19,9 +19,11 @@ interface Props {
   krwPerUsd: number;
   vibeId?: VibeId | null;
   onClearVibe?: () => void;
+  /** Narrow side column (beside an open result): two cards per row instead of three. */
+  compact?: boolean;
 }
 
-export default function CountryGrid({ selectedCode, onSelect, style, duration, departureDate, krwPerUsd, vibeId, onClearVibe }: Props) {
+export default function CountryGrid({ selectedCode, onSelect, style, duration, departureDate, krwPerUsd, vibeId, onClearVibe, compact }: Props) {
   const { t } = useLang();
   const [region, setRegion] = useState<string>('전체');
   const [search, setSearch] = useState('');
@@ -92,7 +94,7 @@ export default function CountryGrid({ selectedCode, onSelect, style, duration, d
         ))}
       </div>
 
-      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+      <div className={`grid grid-cols-2 gap-3 ${compact ? '' : 'sm:grid-cols-3'}`}>
         {filtered.map(country => {
           // Same calculation as the detail card (CostSummaryCard), so the
           // price on the card is the price shown after clicking it.

@@ -133,7 +133,7 @@ type ChipSet = { amounts: number[]; label: (n: number) => string };
 
 const ACTIVITY_CHIPS: Record<string, ChipSet> = {
   KRW: { amounts: [1, 3, 5, 10, 20, 50, 100],        label: n => `${n}만` },
-  JPY: { amounts: [500, 1000, 3000, 5000, 10000, 30000], label: n => n >= 10000 ? `${n/10000}万` : `${n}` },
+  JPY: { amounts: [500, 1000, 3000, 5000, 10000, 30000], label: n => n >= 10000 ? `${n/10000}만엔` : `${n}엔` },
   USD: { amounts: [5, 10, 20, 50, 100, 200],           label: n => `$${n}` },
   EUR: { amounts: [5, 10, 20, 50, 100, 200],           label: n => `€${n}` },
   GBP: { amounts: [5, 10, 20, 50, 100, 200],           label: n => `£${n}` },
@@ -147,7 +147,7 @@ const getActivityChips = (cur: string): ChipSet =>
 
 const BUDGET_CHIPS: Record<string, ChipSet> = {
   KRW: { amounts: [50, 100, 150, 200, 300, 500],           label: n => `${n}만원` },
-  JPY: { amounts: [30000, 50000, 100000, 200000, 300000, 500000], label: n => `${n/10000}万` },
+  JPY: { amounts: [30000, 50000, 100000, 200000, 300000, 500000], label: n => `${n/10000}만엔` },
   USD: { amounts: [300, 500, 1000, 1500, 2000, 3000],      label: n => `$${n}` },
   EUR: { amounts: [300, 500, 1000, 1500, 2000, 3000],      label: n => `€${n}` },
   GBP: { amounts: [200, 400, 800, 1200, 2000, 3000],       label: n => `£${n}` },
@@ -230,6 +230,14 @@ export const TRIP_COLOR_PRESETS: { label: string; from: string; to: string }[] =
 function tripDays(trip: Trip): number {
   if (!trip.startDate || !trip.endDate) return 1;
   return Math.max(1, Math.ceil((new Date(trip.endDate).getTime() - new Date(trip.startDate).getTime()) / 86400000));
+}
+
+// Calendar days to plan. tripDays() above is the number of nights, so a
+// "3박 4일" trip (1/10~1/13) has four days: Day 1 to Day 4.
+function tripDayCount(trip: Trip): number {
+  if (!trip.startDate || !trip.endDate) return 1;
+  const nights = Math.round((new Date(trip.endDate).getTime() - new Date(trip.startDate).getTime()) / 86400000);
+  return Math.max(1, nights + 1);
 }
 
 // Countdown state for the trip detail header.
@@ -578,6 +586,8 @@ export default function ItineraryManager({ userId, allRates, userDisplay }: { us
 
   const deleteActivity = (actId: string) => {
     if (!selectedTrip) return;
+    const target = selectedTrip.activities.find(a => a.id === actId);
+    if (!confirm(`"${target?.title ?? '이 활동'}"을(를) 일정에서 삭제할까요?`)) return;
     updateTrip({ ...selectedTrip, activities: selectedTrip.activities.filter(a => a.id !== actId) });
   };
 
@@ -662,7 +672,9 @@ export default function ItineraryManager({ userId, allRates, userDisplay }: { us
 
   // ── DETAIL VIEW ──────────────────────────────────────────────────
   if (view === 'detail' && selectedTrip) {
-    const days = tripDays(selectedTrip);
+    const nights = tripDays(selectedTrip);
+    // Day tabs, the day pickers and the AI planner all work in calendar days.
+    const days = tripDayCount(selectedTrip);
     const country = COUNTRIES.find(c => c.code === selectedTrip.countryCode);
     const totalCost = sumInCurrency(selectedTrip.activities, selectedTrip.currency, allRates);
     const countdown = tripCountdown(selectedTrip);
@@ -683,7 +695,9 @@ export default function ItineraryManager({ userId, allRates, userDisplay }: { us
           className="relative overflow-hidden rounded-2xl p-5 border border-slate-700/60 shadow-xl shadow-black/30"
           style={tripCardBackgroundStyle(selectedTrip)}
         >
-          <div className="absolute top-3 right-3 flex items-center gap-2">
+          {/* z-10: the title row below is positioned too and would otherwise sit
+              on top of these buttons and swallow their clicks. */}
+          <div className="absolute top-3 right-3 z-10 flex items-center gap-2">
             <button
               onClick={async () => {
                 if (publishing) return;
@@ -726,13 +740,14 @@ export default function ItineraryManager({ userId, allRates, userDisplay }: { us
               {countdown.label}
             </span>
           )}
-          <div className="relative flex items-center gap-3 mb-3">
-            <span className="text-3xl drop-shadow-md">{country?.flag ?? '🌍'}</span>
-            <div>
-              <h2 className="text-xl font-bold text-white" style={{ textShadow: '0 1px 4px rgba(0,0,0,0.7)' }}>{selectedTrip.name}</h2>
+          {/* mt-8 leaves the top row to the D-day badge and the share/background buttons. */}
+          <div className="relative flex items-center gap-3 mt-8 mb-3">
+            <span className="text-3xl drop-shadow-md shrink-0">{country?.flag ?? '🌍'}</span>
+            <div className="min-w-0">
+              <h2 className="text-xl font-bold text-white break-words" style={{ textShadow: '0 1px 4px rgba(0,0,0,0.7)' }}>{selectedTrip.name}</h2>
               <p className="text-sm text-white/85">
                 {selectedTrip.startDate && selectedTrip.endDate
-                  ? `${selectedTrip.startDate} ~ ${selectedTrip.endDate} · ${t.nightsDay(days)}`
+                  ? `${selectedTrip.startDate} ~ ${selectedTrip.endDate} · ${t.nightsDay(nights)}`
                   : `${country?.nameKR ?? selectedTrip.countryCode}`}
               </p>
             </div>
@@ -943,7 +958,7 @@ export default function ItineraryManager({ userId, allRates, userDisplay }: { us
                 </span>
               </div>
 
-              {dayActs.length === 0 && <p className="text-xs text-slate-600 pl-3">{t.noTripsHint}</p>}
+              {dayActs.length === 0 && <p className="text-xs text-slate-500 pl-3">아직 넣은 활동이 없어요. 위의 "AI 코스"나 "+ 활동 추가"로 채워 보세요.</p>}
 
               {dayActs.map((act, idx) => {
                 const actColor = TYPE_COLORS[act.type];
@@ -1007,11 +1022,11 @@ export default function ItineraryManager({ userId, allRates, userDisplay }: { us
                     <div className="flex gap-1.5 shrink-0">
                       <button
                         onClick={() => { setEditingActivity(act); setShowActivityForm(true); }}
-                        className="text-[10px] text-slate-500 hover:text-slate-300 px-1.5 py-0.5 rounded border border-slate-700 hover:border-slate-500 transition-all"
+                        className="text-[11px] text-slate-400 hover:text-slate-200 px-2 py-1 rounded-md border border-slate-700 hover:border-slate-500 transition-all"
                       >{t.editTrip}</button>
                       <button
                         onClick={() => deleteActivity(act.id)}
-                        className="text-[10px] text-red-500 hover:text-red-400 px-1.5 py-0.5 rounded border border-red-900/50 hover:border-red-700 transition-all"
+                        className="text-[11px] text-red-400 hover:text-red-300 px-2 py-1 rounded-md border border-red-900/50 hover:border-red-700 transition-all"
                       >{t.deleteTrip}</button>
                     </div>
                   </div>
@@ -1041,7 +1056,7 @@ export default function ItineraryManager({ userId, allRates, userDisplay }: { us
       <div className="flex items-center justify-between">
         <div>
           <h2 className="text-base font-semibold text-slate-100">{t.itineraryTitle}</h2>
-          <p className="text-xs text-slate-500 mt-0.5">{trips.length} {t.totalActivities}</p>
+          <p className="text-xs text-slate-500 mt-0.5">여행 {trips.length}개</p>
         </div>
         <button
           onClick={() => setView('create')}
@@ -1412,8 +1427,21 @@ function fmtAmount(amount: number, currency: string): string {
     }
     return `${man.toFixed(1)}만원`;
   }
-  const flag = CURRENCY_FLAG[currency] ?? '💱';
-  return `${flag} ${Math.round(Number(amount)).toLocaleString()}`;
+  return fmtForeign(amount, currency);
+}
+
+// Amount in a foreign currency with its sign ("¥100,000"). A flag used to stand
+// in for the sign, which read as "JP 100,000" on Windows (no flag emoji there)
+// and was not obviously money anywhere else.
+const CURRENCY_SIGN: Record<string, string> = {
+  JPY: '¥', USD: '$', EUR: '€', GBP: '£', CNY: 'CN¥', HKD: 'HK$', TWD: 'NT$',
+  SGD: 'S$', THB: '฿', VND: '₫', PHP: '₱', IDR: 'Rp ', MYR: 'RM ', INR: '₹',
+  AUD: 'A$', NZD: 'NZ$', CAD: 'C$', TRY: '₺', KRW: '₩',
+};
+function fmtForeign(amount: number, currency: string): string {
+  const n = Math.round(Number(amount)).toLocaleString();
+  const sign = CURRENCY_SIGN[currency];
+  return sign ? `${sign}${n}` : `${n} ${currency}`;
 }
 
 // ── Activity form with Google Places search ─────────────────────────
@@ -1583,7 +1611,7 @@ function ActivityForm({
               ))}
             </div>
           ) : recommendedPlaces.length === 0 ? (
-            <p className="text-[10px] text-slate-600 py-1">추천 장소를 불러오지 못했어요</p>
+            <p className="text-[11px] text-slate-500 py-1">지금은 추천 장소를 불러올 수 없어요. 아래에 장소와 활동명을 직접 적어 주세요.</p>
           ) : (
             (['food', 'activity', 'transport', 'accommodation'] as const).map(cat => {
               const items = recommendedPlaces.filter(p => p.type === cat);
@@ -1603,7 +1631,7 @@ function ActivityForm({
                         <span className="text-xs font-medium text-slate-200 truncate max-w-[120px]">{place.name}</span>
                         {place.rating && <span className="text-[10px] text-amber-400 shrink-0">★{place.rating}</span>}
                         {place.costLocal > 0
-                          ? <span className="text-[10px] text-indigo-400 shrink-0">{CURRENCY_FLAG[place.currency] ?? '💱'} {place.costLocal.toLocaleString()}</span>
+                          ? <span className="text-[10px] text-indigo-400 shrink-0">{fmtForeign(place.costLocal, place.currency)}</span>
                           : <span className="text-[10px] text-emerald-400 shrink-0">무료</span>
                         }
                       </button>
@@ -1631,7 +1659,7 @@ function ActivityForm({
           <label className="text-[11px] text-slate-400 block mb-1">{t.activityType}</label>
           <select value={type} onChange={e => setType(e.target.value as Activity['type'])} className={inputSmCls}>
             {(Object.keys(TYPE_ICONS) as Activity['type'][]).map(k => (
-              <option key={k} value={k}>{TYPE_ICONS[k]} {t.activityTypes[k]}</option>
+              <option key={k} value={k}>{t.activityTypes[k]}</option>
             ))}
           </select>
         </div>
@@ -1688,7 +1716,7 @@ function ActivityForm({
                         )}
                         {preview > 0 && (
                           <p className="text-[10px] text-indigo-300 mt-0.5">
-                            ≈ {currency === 'KRW' ? `${Math.round(preview / 1000) * 1000}원` : `${CURRENCY_FLAG[currency] ?? '💱'} ${preview.toLocaleString()}`}
+                            ≈ {currency === 'KRW' ? `${(Math.round(preview / 1000) * 1000).toLocaleString()}원` : fmtForeign(preview, currency)}
                           </p>
                         )}
                       </div>
@@ -1922,7 +1950,7 @@ function MapView({
       ) : !apiKey ? (
         <div className="h-48 flex flex-col items-center justify-center text-slate-500 text-sm gap-2">
           <span className="text-2xl">🗺️</span>
-          <p>지도를 표시하려면 Google Maps API 키가 필요해요</p>
+          <p>지금은 지도를 표시할 수 없어요</p>
         </div>
       ) : (
         <div className="h-48 flex flex-col items-center justify-center text-slate-500 text-sm gap-2">
@@ -2140,7 +2168,11 @@ function PlaceExplorer({
         ) : places.length === 0 ? (
           <div className="text-center py-10 text-slate-500 text-xs">
             <p className="text-xl mb-2">🔍</p>
-            <p>도시를 선택하면 구글에서 추천 장소를 가져와요</p>
+            {cityEn ? (
+              <p className="leading-relaxed">지금은 {filterCityKo} 추천 장소를 불러올 수 없어요.<br />"AI 코스"로 추천받거나 "+ 활동 추가"로 직접 넣어 주세요.</p>
+            ) : (
+              <p>위에서 도시를 고르면 추천 장소를 보여드려요</p>
+            )}
           </div>
         ) : (
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 py-2">
@@ -2163,7 +2195,7 @@ function PlaceExplorer({
                     <div>
                       {place.rating && <p className="text-[10px] text-amber-400">★ {place.rating}</p>}
                       <p className="text-[10px] text-indigo-400">
-                        {place.costLocal > 0 ? `${CURRENCY_FLAG[place.currency] ?? '💱'} ${place.costLocal.toLocaleString()}` : '무료'}
+                        {place.costLocal > 0 ? fmtForeign(place.costLocal, place.currency) : '무료'}
                       </p>
                     </div>
                     <button

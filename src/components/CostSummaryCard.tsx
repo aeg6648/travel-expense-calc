@@ -26,21 +26,21 @@ export default function CostSummaryCard({ country, style, duration, departureDat
   return (
     <div className="bg-slate-800 rounded-2xl p-5 border border-slate-700/60 space-y-4">
       {/* Header */}
-      <div className="flex items-start justify-between">
-        <div className="flex items-center gap-2">
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex items-center gap-2 min-w-0">
           <img
             src={`https://flagcdn.com/w40/${country.code.toLowerCase()}.png`}
             alt={displayName}
-            className="w-10 h-7 object-cover rounded shadow-md"
+            className="w-10 h-7 object-cover rounded shadow-md shrink-0"
           />
-          <div>
+          <div className="min-w-0">
             <h2 className="text-xl font-bold text-slate-100">{displayName}</h2>
             <p className="text-xs text-slate-400">{country.description}</p>
           </div>
         </div>
-        <div className="text-right">
-          <p className="text-xs text-slate-400">{duration}{t.nightUnit} · {t.styleLabels[style]}{selectedCity ? ` · ${selectedCity}` : ''}</p>
-          <p className="text-2xl font-bold text-slate-100 mt-0.5">{fmtKRW(total)}</p>
+        <div className="text-right shrink-0">
+          <p className="text-xs text-slate-400 whitespace-nowrap">{duration}{t.nightUnit} · {t.styleLabels[style]}{selectedCity ? ` · ${selectedCity}` : ''}</p>
+          <p className="text-2xl font-bold text-slate-100 mt-0.5 whitespace-nowrap">{fmtKRW(total)}</p>
           <p className="text-[10px] text-slate-500 mt-0.5">
             {t.estimated}
           </p>

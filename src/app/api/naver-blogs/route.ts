@@ -27,10 +27,14 @@ export async function GET(req: NextRequest) {
     if (!res.ok) throw new Error('Naver API error');
     const data = await res.json();
 
+    // Naver returns titles with <b> tags and HTML entities (&quot; &amp; ...).
+    const clean = (s?: string) => (s ?? '')
+      .replace(/<[^>]+>/g, '')
+      .replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&');
     const items = (data.items || []).map((item: Record<string, string>) => ({
-      title: item.title?.replace(/<[^>]+>/g, ''),
+      title: clean(item.title),
       link: item.link,
-      description: item.description?.replace(/<[^>]+>/g, ''),
+      description: clean(item.description),
       bloggerName: item.bloggername,
       postDate: item.postdate,
     }));

@@ -341,7 +341,7 @@ export default function BudgetFinder({ allRates, onSelectCountry, originCode, on
                   </div>
                   <button
                     onClick={() => setShowBreakdown(isOpen ? null : country.code)}
-                    className="text-[10px] text-slate-500 hover:text-indigo-400 transition-colors flex items-center gap-1"
+                    className="text-xs text-slate-400 hover:text-indigo-300 transition-colors flex items-center gap-1 py-1.5 -my-0.5"
                   >
                     {isOpen ? t.budgetBreakdownHide : t.budgetBreakdownShow}
                   </button>
