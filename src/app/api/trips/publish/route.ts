@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { ANONYMOUS_NAME, isKvConfigured, putPublicTrip, type PublicTrip } from '@/lib/public-trips';
+import { ANONYMOUS_NAME, getPublicTrip, isKvConfigured, putPublicTrip, type PublicTrip } from '@/lib/public-trips';
 
 // POST /api/trips/publish
 // Body: { trip, authorSub, authorName, authorPicture?, anonymous? }
@@ -12,6 +12,12 @@ export async function POST(req: NextRequest) {
     const body = await req.json();
     if (!body?.trip?.id || !body?.authorSub || !body?.authorName) {
       return NextResponse.json({ error: 'INVALID_BODY' }, { status: 400 });
+    }
+    // Sharing again replaces the earlier copy. Everyone with the link knows the
+    // trip's id, so only the person who shared it may replace it.
+    const existing = await getPublicTrip(body.trip.id);
+    if (existing && existing.authorSub !== body.authorSub) {
+      return NextResponse.json({ error: 'FORBIDDEN' }, { status: 403 });
     }
     const now = new Date().toISOString();
     const payload: PublicTrip = {

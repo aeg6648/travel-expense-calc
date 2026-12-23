@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { deletePublicTrip, getPublicTrip, isKvConfigured } from '@/lib/public-trips';
+import { isOwnerRequest } from '@/lib/usage/owner';
 
 export async function GET(
   _req: NextRequest,
@@ -15,7 +16,8 @@ export async function GET(
   return NextResponse.json({ ...trip, authorSub: undefined });
 }
 
-// DELETE unpublishes the trip. Only the original author may delete.
+// DELETE unpublishes the trip. Only its author may do this, or the site owner
+// (signed in at /usage) when someone asks by email to have a trip removed.
 export async function DELETE(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> },
@@ -28,7 +30,8 @@ export async function DELETE(
     const body = await req.json().catch(() => ({} as { userSub?: string }));
     const existing = await getPublicTrip(id);
     if (!existing) return NextResponse.json({ error: 'NOT_FOUND' }, { status: 404 });
-    if (body.userSub && body.userSub !== existing.authorSub) {
+    const isAuthor = !!body.userSub && body.userSub === existing.authorSub;
+    if (!isAuthor && !isOwnerRequest(req)) {
       return NextResponse.json({ error: 'FORBIDDEN' }, { status: 403 });
     }
     await deletePublicTrip(id);

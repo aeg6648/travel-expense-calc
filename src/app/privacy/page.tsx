@@ -108,9 +108,9 @@ const HELP = [
   { name: '경찰청 사이버범죄 신고시스템', phone: '182', href: 'https://ecrm.police.go.kr' },
 ];
 
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
+function Section({ id, title, children }: { id?: string; title: string; children: React.ReactNode }) {
   return (
-    <section className="space-y-3">
+    <section id={id} className="scroll-mt-6 space-y-3">
       <h2 className="text-2xl font-semibold text-slate-100">{title}</h2>
       {children}
     </section>
@@ -175,7 +175,7 @@ export default function PrivacyPolicy() {
           </div>
         </Section>
 
-        <Section title="2. 이용 기록 끄기">
+        <Section id="usage-off" title="2. 이용 기록 끄기">
           <UsageOptOut />
           <p>
             끄면 이 브라우저에서는 이용 기록을 더 보내지 않습니다. 유럽에서 접속했거나 브라우저에서 추적 거부

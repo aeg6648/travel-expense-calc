@@ -331,8 +331,8 @@ export default function AICoursePlanner({ countryCode, tripName, startDate, tota
             </div>
           )}
 
-          {/* Sticky confirm bar */}
-          <div className="sticky bottom-2 z-10 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-fuchsia-600/50 bg-slate-900/95 backdrop-blur px-3 py-2.5">
+          {/* Sticky confirm bar. data-bottom-bar: see globals.css */}
+          <div data-bottom-bar className="sticky bottom-2 z-10 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-fuchsia-600/50 bg-slate-900/95 backdrop-blur px-3 py-2.5">
             <p className="text-xs text-slate-200">
               선택 <b className="text-white">{selected.length}곳</b>
               {total > 0 && <> · 1인 예상 {total.toLocaleString()} {country?.currency}</>}

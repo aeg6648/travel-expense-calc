@@ -26,6 +26,10 @@ html.win-flags body {
   font-family: 'Twemoji Country Flags', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans KR', sans-serif;
 }
 
+/* The offer to install the app sits at the bottom of the screen. While the page
+   has its own bar there (AI course: "내 일정에 담기"), the offer steps aside. */
+:root:has([data-bottom-bar]) [data-install-offer] { display: none; }
+
 /* Side-scrolling chip rows: scroll without a visible bar. */
 .scrollbar-none { scrollbar-width: none; }
 .scrollbar-none::-webkit-scrollbar { display: none; }

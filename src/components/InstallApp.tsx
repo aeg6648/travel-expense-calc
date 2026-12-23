@@ -158,6 +158,7 @@ export default function InstallApp() {
   return (
     <div
       role="dialog"
+      data-install-offer
       aria-label={text.title}
       className="fixed z-40 inset-x-3 sm:left-auto sm:right-4 sm:w-[340px] flex items-center gap-3 rounded-2xl border border-slate-700 bg-slate-900/95 backdrop-blur px-3 py-2.5 shadow-2xl shadow-black/50"
       style={{ bottom: 'calc(12px + env(safe-area-inset-bottom, 0px))' }}

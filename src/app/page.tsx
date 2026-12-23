@@ -30,6 +30,7 @@ import ItineraryManager from '@/components/ItineraryManager';
 import AdBanner from '@/components/AdBanner';
 import SeasonStrip from '@/components/SeasonStrip';
 import { HOME_FAQ } from '@/lib/home-faq';
+import { NOTICES } from '@/lib/notices';
 
 type Mode = 'budget' | 'country' | 'itinerary';
 
@@ -59,7 +60,7 @@ export default function Home() {
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
-    setAnnouncementsSeen(localStorage.getItem('tripb_announcements_seen_v2') === '1');
+    setAnnouncementsSeen(localStorage.getItem('tripb_announcements_seen_v2') === NOTICES[0].date);
   }, []);
 
   const handleLogoClick = () => {
@@ -165,14 +166,15 @@ export default function Home() {
           </Link>
 
           <div className="flex items-center gap-2">
-            {/* 📢 Announcements */}
-            <div className="relative" ref={announceRef}>
+            {/* 📢 Announcements. On phones the list spans the header; from sm up it
+                hangs from the bell. */}
+            <div className="sm:relative" ref={announceRef}>
               <button
                 data-u={showAnnouncements ? undefined : 'notice'}
                 onClick={() => {
                   setShowAnnouncements(v => !v);
                   if (!announcementsSeen) {
-                    localStorage.setItem('tripb_announcements_seen_v2', '1');
+                    localStorage.setItem('tripb_announcements_seen_v2', NOTICES[0].date);
                     setAnnouncementsSeen(true);
                   }
                 }}
@@ -188,27 +190,28 @@ export default function Home() {
               </button>
 
               {showAnnouncements && (
-                <div className="absolute right-0 top-full mt-2 w-80 bg-slate-800/95 backdrop-blur-xl border border-slate-700 rounded-2xl shadow-2xl z-50 overflow-hidden">
+                <div className="absolute inset-x-3 sm:left-auto sm:right-0 sm:w-80 top-full mt-2 bg-slate-800 border border-slate-700 rounded-2xl shadow-2xl z-50 overflow-hidden">
                   <div className="px-4 py-3 border-b border-slate-700 flex items-center justify-between">
                     <span className="text-xs font-semibold text-slate-200">📢 공지사항</span>
-                    <span className="text-[10px] text-slate-500">1건</span>
+                    <span className="text-[10px] text-slate-500">{NOTICES.length}건</span>
                   </div>
-                  <div className="p-4 space-y-2">
-                    <div className="flex items-center gap-2">
-                      <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-gradient-to-r from-amber-500/30 to-pink-500/30 border border-amber-500/40 text-amber-200 font-bold">
-                        NEW
-                      </span>
-                      <span className="text-[10px] text-slate-500">2026-11-17</span>
-                    </div>
-                    <h3 className="text-sm font-bold text-slate-100 leading-snug">
-                      실시간 최저가 · 예산 시뮬레이터 · AI 연결(MCP)
-                    </h3>
-                    <ul className="text-xs text-slate-300 leading-relaxed list-disc pl-4 space-y-1">
-                      <li>예산을 넣으면 오늘 기준 실시간 항공권·숙소 최저가가 바로 떠요.</li>
-                      <li><a href="/plan" className="text-indigo-300 underline">예산 시뮬레이터</a>로 항공 등급·식비·쇼핑을 조정하고 카톡으로 공유하세요.</li>
-                      <li>Claude·ChatGPT·Cursor에서 트립비를 쓸 수 있는 <a href="/mcp" className="text-indigo-300 underline">MCP 서버</a>를 공개했어요.</li>
-                      <li>For visitors: <a href="/en/korea" className="text-indigo-300 underline">Korea trip cost calculator</a> (EN/日本語/中文).</li>
-                    </ul>
+                  <div className="max-h-[70vh] overflow-y-auto divide-y divide-slate-700">
+                    {NOTICES.map((notice, i) => (
+                      <section key={notice.date} className="p-4 space-y-2">
+                        <div className="flex items-center gap-2">
+                          {i === 0 && (
+                            <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-gradient-to-r from-amber-500/30 to-pink-500/30 border border-amber-500/40 text-amber-200 font-bold">
+                              NEW
+                            </span>
+                          )}
+                          <span className="text-[10px] text-slate-500">{notice.date}</span>
+                        </div>
+                        <h3 className="text-sm font-bold text-slate-100 leading-snug">{notice.title}</h3>
+                        <ul className="text-xs text-slate-300 leading-relaxed list-disc pl-4 space-y-1">
+                          {notice.lines.map((line, k) => <li key={k}>{line}</li>)}
+                        </ul>
+                      </section>
+                    ))}
                   </div>
                 </div>
               )}
