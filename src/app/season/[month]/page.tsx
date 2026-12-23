@@ -29,7 +29,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!m) return {};
   const g = getMonthGuide(m);
   const names = g.picks.map(p => getCity(p.city)?.nameKR).filter(Boolean).join('·');
-  const title = `${m}월 해외여행 추천 2026 · ${names} | 날씨·경비·피할 곳 | 트립비`;
+  const title = `${m}월 해외여행 추천 2027 · ${names} | 날씨·경비·피할 곳 | 트립비`;
   const description = `${g.label}. ${g.sub} ${m}월에 가기 좋은 ${names}의 4박 5일 예상 경비와 이 달에 피해야 할 지역까지 정리했어요.`;
   const url = `${SITE}/season/${m}`;
   return { title, description, alternates: { canonical: url }, openGraph: { images: OG_IMAGES, title, description, url, type: 'article', locale: 'ko_KR', siteName: 'TRIP-B' } };

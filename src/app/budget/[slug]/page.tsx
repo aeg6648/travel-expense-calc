@@ -28,8 +28,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const list = affordable(b.amount, nights);
   const top = list.slice(0, 5).map(m => m.city.nameKR).join('·');
   const title = b.nights
-    ? `${b.amount}만원 ${nightsLabel(b.nights)} 해외여행 추천 2026 · 갈 수 있는 도시 ${list.length}곳 | 트립비`
-    : `${b.amount}만원 해외여행 추천 2026 · 1인 예산으로 갈 수 있는 곳 ${list.length}곳 | 트립비`;
+    ? `${b.amount}만원 ${nightsLabel(b.nights)} 해외여행 추천 2027 · 갈 수 있는 도시 ${list.length}곳 | 트립비`
+    : `${b.amount}만원 해외여행 추천 2027 · 1인 예산으로 갈 수 있는 곳 ${list.length}곳 | 트립비`;
   const description = `1인 ${b.amount}만원(항공 포함)으로 ${nightsLabel(nights)} 갈 수 있는 해외여행지 ${list.length}곳. ${top} 등 도시별 항공·숙소·식비 예상 경비와 이번 달 추천까지.`;
   // 4박5일 is the default view of the base page → canonicalise to it.
   const url = b.nights === 4 ? `${SITE}/budget/${b.amount}` : `${SITE}/budget/${slug}`;

@@ -38,7 +38,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const e = estimateKorea({ origin: p.origin, city: p.city, nights, travelers: 1, style: 'budget' });
   const s = estimateKorea({ origin: p.origin, city: p.city, nights, travelers: 1, style: 'standard' });
   const m = (k: number) => fmtMoney(k, p.origin.currency, rates.KRW ?? 1336, rates);
-  const title = `${p.city.name.en} ${p.days}-Day Trip Cost from ${p.origin.name.en} (2026): ${m(e.total)}–${m(s.total)}`;
+  const title = `${p.city.name.en} ${p.days}-Day Trip Cost from ${p.origin.name.en} (2027): ${m(e.total)}–${m(s.total)}`;
   const description = `A ${p.days}-day ${p.city.name.en} trip from ${p.origin.name.en} costs about ${m(e.total)} (budget) to ${m(s.total)} (comfort) per person with flights, hotel, food and transport. Live fares.`;
   const url = `${SITE}/en/korea-trip-cost/${slug}`;
   return { title, description, alternates: { canonical: url }, openGraph: { images: OG_IMAGES, title, description, url, type: 'article', siteName: 'TRIP-B', locale: 'en_US' } };
@@ -88,7 +88,7 @@ export default async function Page({ params }: Props) {
       <article className="space-y-8">
         <header className="space-y-2">
           <p className="text-[11px] font-semibold tracking-widest text-indigo-300">KOREA TRIP COST · {origin.name.en.toUpperCase()} → {city.name.en.toUpperCase()}</p>
-          <h1 className="text-3xl sm:text-4xl font-black">{city.name.en} {days}-day trip cost from {origin.name.en} (2026)</h1>
+          <h1 className="text-3xl sm:text-4xl font-black">{city.name.en} {days}-day trip cost from {origin.name.en} (2027)</h1>
           <p className="text-slate-300">
             A {days}-day ({nights}-night) trip to {city.name.en} from {origin.name.en} costs about <strong className="text-emerald-300">{m(est.budget.total)}</strong> per person on a budget,
             <strong className="text-indigo-300"> {m(est.standard.total)}</strong> in comfort and <strong className="text-amber-300">{m(est.luxury.total)}</strong> for luxury, flights included.

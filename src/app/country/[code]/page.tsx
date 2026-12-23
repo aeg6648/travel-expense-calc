@@ -46,7 +46,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const url = `https://www.tripbudget.my/country/${rawCode.toLowerCase()}`;
   const sm = countrySummary(country);
   return {
-    title: `${country.nameKR} 여행 경비·비용 ${sm.label} 1인 ${manwon(sm.b)}~ (2026) | 트립비`,
+    title: `${country.nameKR} 여행 경비·비용 ${sm.label} 1인 ${manwon(sm.b)}~ (2027) | 트립비`,
     description: `${country.nameKR} 여행 비용 얼마? ${sm.label} 1인 알뜰 ${manwon(sm.b)} · 표준 ${manwon(sm.s)} · 프리미엄 ${manwon(sm.l)}(왕복 항공 포함). 왕복 항공권 ${manwon(sm.rt)}~, 2박3일~10박 기간별 표, 숙박·식비·교통비 항목별 표, 도시별 경비, 오늘 기준 실시간 최저가.`,
     keywords: [
       `${country.nameKR} 여행 경비`,

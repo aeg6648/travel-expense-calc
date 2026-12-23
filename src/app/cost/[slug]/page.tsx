@@ -44,8 +44,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const est = estimatesFor(city, nights, adults);
   const url = `${SITE}/cost/${slug}`;
   const title = parsed.kind === 'couple'
-    ? `${city.nameKR} 2인 여행 예산 2026 · ${nightsLabel(nights)} 커플·친구 경비 총정리 | 트립비`
-    : `${city.nameKR} 여행 경비·비용 ${nightsLabel(nights)} 1인 ${manwon(est.budget.total)}~ (2026) | 트립비`;
+    ? `${city.nameKR} 2인 여행 예산 2027 · ${nightsLabel(nights)} 커플·친구 경비 총정리 | 트립비`
+    : `${city.nameKR} 여행 경비·비용 ${nightsLabel(nights)} 1인 ${manwon(est.budget.total)}~ (2027) | 트립비`;
   const description = parsed.kind === 'couple'
     ? `${city.nameKR} ${nightsLabel(nights)} 2인 기준 알뜰 ${manwon(est.budget.total)} · 표준 ${manwon(est.standard.total)} · 프리미엄 ${manwon(est.luxury.total)}. 1인당 금액, 항목별 비용, 오늘 기준 실시간 항공권·숙소 최저가까지.`
     : `${city.nameKR} 여행 비용 얼마? ${nightsLabel(nights)} 1인 알뜰 ${manwon(est.budget.total)} · 표준 ${manwon(est.standard.total)} · 프리미엄 ${manwon(est.luxury.total)}(왕복 항공 포함). 항공권·숙소·식비·교통 항목별 경비와 오늘 기준 실시간 최저가, 가장 싼 달까지.`;

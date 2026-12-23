@@ -24,8 +24,8 @@ export const TRAVEL_ADVISORIES: TravelAdvisory[] = [
     kind: 'alert',
     emoji: '⚠️',
     title: 'ETIAS는 아직 신청받지 않아요',
-    body: '2026년 11월 말 기준 유럽 ETIAS는 시행 전이고 신청도 받지 않아요. EU 공식 사이트에서 "2026년 4분기" 목표가 빠졌고, 시작일은 몇 달 전에 미리 공지한다고 해요. 돈을 받는 "ETIAS 신청 대행" 사이트는 비공식이니 주의하세요.',
-    cta: '출처: travel-europe.europa.eu · 2026.11.30 확인',
+    body: '2026년 12월 24일 기준 유럽 ETIAS는 시행 전이고 신청도 받지 않아요. 시스템을 만드는 EU 기관(eu-LISA)은 12월 4일 "2027년 시행을 목표로 준비 중"이라고 밝혔지만 날짜는 정해지지 않았고, 시작일은 몇 달 전에 공지한다고 해요. 돈을 받는 "ETIAS 신청 대행" 사이트는 비공식이니 주의하세요.',
+    cta: '출처: travel-europe.europa.eu · eu-LISA 2026.12.4 발표 · 2026.12.24 확인',
   },
   {
     id: 'free-cancel',

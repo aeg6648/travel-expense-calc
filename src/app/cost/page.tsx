@@ -9,7 +9,7 @@ import { manwon } from '@/lib/estimate';
 export const revalidate = 86400;
 
 export const metadata: Metadata = {
-  title: '도시별 해외여행 경비 총정리 2026 · 3박4일·4박5일·2인 예산 | 트립비',
+  title: '도시별 해외여행 경비 총정리 2027 · 3박4일·4박5일·2인 예산 | 트립비',
   description: `일본·태국·베트남·유럽 등 ${CITIES.length}개 도시의 기간별(2박3일~6박7일)·2인 여행 경비를 항공·숙소·식비 항목별로 정리했어요. 오늘 기준 실시간 항공권·숙소 최저가도 함께 확인하세요.`,
   alternates: { canonical: `${SITE}/cost` },
 };

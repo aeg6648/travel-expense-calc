@@ -29,7 +29,7 @@ export function cityOverviewMetadata(city: City): Metadata {
   const url = `${SITE}/cost/${city.slug}`;
   const first = rows[0];
   const last = rows[rows.length - 1];
-  const title = `${city.nameKR} 여행 경비·비용 총정리 · ${first.nights}박${first.nights + 1}일~${last.nights}박${last.nights + 1}일 1인 ${manwon(first.est.budget.total)}~ (2026) | 트립비`;
+  const title = `${city.nameKR} 여행 경비·비용 총정리 · ${first.nights}박${first.nights + 1}일~${last.nights}박${last.nights + 1}일 1인 ${manwon(first.est.budget.total)}~ (2027) | 트립비`;
   const description = `${city.nameKR} 여행 비용 얼마? 1인 알뜰 기준 ${rows.slice(0, 3).map(r => `${nightsLabel(r.nights)} ${manwon(r.est.budget.total)}`).join(' · ')}(왕복 항공 포함). 기간별·항목별 경비 표, 항공 제외 하루 경비, 항공권 싼 달, 오늘 기준 실시간 항공권·숙소 최저가.`;
   return {
     title,

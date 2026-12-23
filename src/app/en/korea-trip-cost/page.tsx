@@ -4,7 +4,7 @@ import KoreaShell from '@/components/KoreaShell';
 import { KCITIES, ORIGINS, KOREA_DAYS, koreaSlug } from '@/lib/korea';
 
 export const metadata: Metadata = {
-  title: 'Korea Trip Cost Guides 2026 – Seoul, Busan, Jeju by country and length | TRIP-B',
+  title: 'Korea Trip Cost Guides 2027 – Seoul, Busan, Jeju by country and length | TRIP-B',
   description: 'Per-country Korea travel budgets: 4, 5 and 7-day trips to Seoul, Busan and Jeju from the US, Japan, Taiwan, Hong Kong, Singapore, Australia, Europe and more.',
   alternates: { canonical: 'https://www.tripbudget.my/en/korea-trip-cost' },
 };

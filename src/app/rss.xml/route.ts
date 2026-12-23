@@ -34,7 +34,7 @@ export async function GET() {
 
   const countryItems = COUNTRIES.map((c) => {
     const url = `${SITE_URL}/country/${c.code.toLowerCase()}`;
-    const title = `${c.nameKR} 여행 경비 완전 가이드 2026`;
+    const title = `${c.nameKR} 여행 경비 완전 가이드 2027`;
     const desc = `${c.nameKR} ${c.defaultDuration}박 기준 알뜰 ₩${c.costs.budget.avg.toLocaleString()} ~ 프리미엄 ₩${c.costs.luxury.avg.toLocaleString()}. 항공권 ₩${c.flight.basePriceKRW.toLocaleString()}~, 숙박·식비·교통비 상세 분석.`;
     return `    <item>
       <title>${escapeXml(title)}</title>
