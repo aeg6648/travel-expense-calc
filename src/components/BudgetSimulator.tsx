@@ -32,7 +32,9 @@ function starTier(desc: string): number {
   return s >= 4.5 ? 3 : s >= 4 ? 2 : s >= 3 ? 1 : 0;
 }
 
-function Slider({ label, value, min, max, step, onChange, suffix, hint }: {
+function Slider({ label, value, min, max, step, onChange, suffix, hint, record }: {
+  /** What the usage record calls this slider, see lib/usage/events.ts. */
+  record: string;
   label: string; value: number; min: number; max: number; step: number;
   onChange: (v: number) => void; suffix?: string; hint?: string;
 }) {
@@ -44,6 +46,7 @@ function Slider({ label, value, min, max, step, onChange, suffix, hint }: {
       </div>
       <input
         type="range" min={min} max={max} step={step} value={Math.min(max, Math.max(min, value))}
+        data-u="plan_set" data-v={record}
         onChange={e => onChange(Number(e.target.value))}
         className="w-full accent-indigo-500"
       />
@@ -151,6 +154,7 @@ export default function BudgetSimulator({ initial, live, autoLive = false }: { i
           <label className="block col-span-2 sm:col-span-1">
             <span className="text-xs font-medium text-slate-300">여행지</span>
             <select
+              data-u="plan_set" data-v="city:{value}"
               value={p.city}
               onChange={e => {
                 const next = e.target.value;
@@ -165,6 +169,7 @@ export default function BudgetSimulator({ initial, live, autoLive = false }: { i
             <span className="text-xs font-medium text-slate-300">총예산(만원)</span>
             <input
               type="number" inputMode="numeric" min={0} step={10}
+              data-u="plan_set" data-v="money:{man}"
               value={Math.round(p.budget / 10000)}
               onChange={e => set('budget', Math.max(0, Number(e.target.value) || 0) * 10000)}
               className="mt-1 w-full bg-slate-700/60 border border-slate-600 rounded-xl px-3 py-2 text-sm text-slate-100"
@@ -172,7 +177,7 @@ export default function BudgetSimulator({ initial, live, autoLive = false }: { i
           </label>
           <label className="block">
             <span className="text-xs font-medium text-slate-300">인원</span>
-            <select value={p.adults} onChange={e => {
+            <select data-u="plan_set" data-v="adults:{value}" value={p.adults} onChange={e => {
               const a = Number(e.target.value);
               setP(prev => ({ ...prev, adults: a, shopping: prev.shopping.map(v => Math.round((v / prev.adults) * a / 1000) * 1000) }));
             }} className="mt-1 w-full bg-slate-700/60 border border-slate-600 rounded-xl px-3 py-2 text-sm text-slate-100">
@@ -181,11 +186,11 @@ export default function BudgetSimulator({ initial, live, autoLive = false }: { i
           </label>
           <label className="block">
             <span className="text-xs font-medium text-slate-300">출발일</span>
-            <input type="date" value={p.depart ?? ''} onChange={e => set('depart', e.target.value || undefined)}
+            <input type="date" data-u="plan_set" data-v="depart:{when}" value={p.depart ?? ''} onChange={e => set('depart', e.target.value || undefined)}
               className="mt-1 w-full bg-slate-700/60 border border-slate-600 rounded-xl px-3 py-2 text-sm text-slate-100" />
           </label>
           <div className="col-span-2 sm:col-span-4">
-            <Slider label="기간" value={p.nights} min={1} max={14} step={1} suffix={`박 ${p.nights + 1}일`}
+            <Slider record="nights:{value}" label="기간" value={p.nights} min={1} max={14} step={1} suffix={`박 ${p.nights + 1}일`}
               onChange={v => setP(prev => resizeDays(prev, v))} />
           </div>
         </div>
@@ -198,7 +203,7 @@ export default function BudgetSimulator({ initial, live, autoLive = false }: { i
           </div>
           <div className="grid grid-cols-3 gap-2">
             {FLIGHT_CLASSES.map(c => (
-              <button key={c.id} type="button" onClick={() => set('flightClass', c.id as FlightClass)}
+              <button key={c.id} type="button" data-u="plan_set" data-v={`flight:${c.id}`} onClick={() => set('flightClass', c.id as FlightClass)}
                 className={`p-2.5 rounded-xl border text-left transition-colors ${p.flightClass === c.id ? 'bg-indigo-600/30 border-indigo-500 text-white' : 'bg-slate-700/40 border-slate-600 text-slate-300 hover:border-slate-500'}`}>
                 <p className="text-xs font-semibold">{c.label}</p>
                 <p className="text-[10px] text-slate-400">1인 {man(Math.round(p.flightBase * c.factor))} · {c.hint}</p>
@@ -215,23 +220,23 @@ export default function BudgetSimulator({ initial, live, autoLive = false }: { i
           </div>
           <div className="grid grid-cols-4 gap-2">
             {HOTEL_TIERS.map((h, i) => (
-              <button key={h.label} type="button" onClick={() => setP(prev => ({ ...prev, hotelTier: i, hotelNightly: tiers[i] }))}
+              <button key={h.label} type="button" data-u="plan_set" data-v={`hotel:${i}`} onClick={() => setP(prev => ({ ...prev, hotelTier: i, hotelNightly: tiers[i] }))}
                 className={`p-2 rounded-xl border text-center transition-colors ${p.hotelTier === i ? 'bg-violet-600/30 border-violet-500 text-white' : 'bg-slate-700/40 border-slate-600 text-slate-300 hover:border-slate-500'}`}>
                 <p className="text-xs font-semibold">{h.short}</p>
                 <p className="text-[10px] text-slate-400">{man(tiers[i])}/박</p>
               </button>
             ))}
           </div>
-          <Slider label="1실 1박 요금" value={p.hotelNightly} min={10000} max={Math.max(600000, tiers[3] * 1.5)} step={5000}
+          <Slider record="hotel_price" label="1실 1박 요금" value={p.hotelNightly} min={10000} max={Math.max(600000, tiers[3] * 1.5)} step={5000}
             onChange={v => set('hotelNightly', v)} hint="실시간 최저가에서 넘어왔다면 그 숙소 요금이 들어 있어요." />
         </div>
 
         {/* Daily */}
         <div className="bg-slate-800 rounded-2xl p-5 border border-slate-700/60 space-y-4">
           <h3 className="text-sm font-semibold text-slate-100">🍜 하루 지출 (1인 기준)</h3>
-          <Slider label="식비 / 1일" value={p.foodPerDay} min={0} max={250000} step={5000} onChange={v => set('foodPerDay', v)} hint={`${t.days}일 × ${p.adults}명 = ${man(t.food)}`} />
-          <Slider label="현지교통 / 1일" value={p.transportPerDay} min={0} max={150000} step={5000} onChange={v => set('transportPerDay', v)} hint={`${t.days}일 × ${p.adults}명 = ${man(t.transport)}`} />
-          <Slider label="액티비티·입장권 (여행 전체)" value={p.activities} min={0} max={2000000} step={10000} onChange={v => set('activities', v)} hint={`× ${p.adults}명 = ${man(t.activities)}`} />
+          <Slider record="food" label="식비 / 1일" value={p.foodPerDay} min={0} max={250000} step={5000} onChange={v => set('foodPerDay', v)} hint={`${t.days}일 × ${p.adults}명 = ${man(t.food)}`} />
+          <Slider record="transport" label="현지교통 / 1일" value={p.transportPerDay} min={0} max={150000} step={5000} onChange={v => set('transportPerDay', v)} hint={`${t.days}일 × ${p.adults}명 = ${man(t.transport)}`} />
+          <Slider record="activities" label="액티비티·입장권 (여행 전체)" value={p.activities} min={0} max={2000000} step={10000} onChange={v => set('activities', v)} hint={`× ${p.adults}명 = ${man(t.activities)}`} />
         </div>
 
         {/* Per-day shopping + course memo */}
@@ -246,6 +251,7 @@ export default function BudgetSimulator({ initial, live, autoLive = false }: { i
                 <span className="text-xs font-semibold text-slate-300 pt-1.5">Day {i + 1}</span>
                 <div className="space-y-1.5">
                   <input
+                    data-u="plan_set" data-v="memo"
                     value={p.memos[i] ?? ''}
                     maxLength={60}
                     placeholder={i === 0 ? '예: 도착 → 체크인 → 야시장' : '코스 메모'}
@@ -253,7 +259,7 @@ export default function BudgetSimulator({ initial, live, autoLive = false }: { i
                     className="w-full bg-slate-700/50 border border-slate-600 rounded-lg px-2.5 py-1.5 text-xs text-slate-100 placeholder-slate-500"
                   />
                   <div className="flex items-center gap-2">
-                    <input type="range" min={0} max={1000000} step={10000} value={v} className="flex-1 accent-pink-500"
+                    <input type="range" min={0} max={1000000} step={10000} value={v} data-u="plan_set" data-v="shopping" className="flex-1 accent-pink-500"
                       onChange={e => setP(prev => { const s = [...prev.shopping]; s[i] = Number(e.target.value); return { ...prev, shopping: s }; })} />
                     <span className="w-20 text-right text-xs text-slate-200 tabular-nums">{man(v)}</span>
                   </div>

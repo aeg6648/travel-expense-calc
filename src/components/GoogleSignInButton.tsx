@@ -1,6 +1,8 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { track, trackOnce } from '@/lib/usage/client';
+import { inAppBrowser } from '@/lib/usage/values';
 
 interface Props {
   theme?: 'outline' | 'filled_blue' | 'filled_black';
@@ -83,6 +85,7 @@ export default function GoogleSignInButton({
     const u = navigator.userAgent || '';
     setUa(u);
     setWebview(isBlockedWebview(u));
+    if (isBlockedWebview(u)) trackOnce('login_blocked', inAppBrowser(u) || 'other');
   }, []);
 
   // Google's renderButton clamps width to [200, 400].
@@ -99,13 +102,17 @@ export default function GoogleSignInButton({
       if (!googleBtnRef.current || !window.google?.accounts?.id) return false;
       if (!(window as unknown as { __tripbGisReady?: boolean }).__tripbGisReady) return false;
       if (googleBtnRef.current.childElementCount > 0) googleBtnRef.current.innerHTML = '';
+      // The button is Google's iframe, so its clicks never reach the page.
+      const click_listener = () => track('login_click');
       try {
         window.google.accounts.id.renderButton(googleBtnRef.current, iconOnly ? {
+          click_listener,
           type: 'icon',
           theme,
           size: 'large',
           shape: 'square',
         } : {
+          click_listener,
           type: 'standard',
           theme,
           size: size === 'small' ? 'medium' : size,
@@ -145,6 +152,7 @@ export default function GoogleSignInButton({
         </div>
         {deepLink ? (
           <a
+            data-u="login_escape" data-v="open"
             href={deepLink}
             rel="noopener"
             className="text-[12px] text-center px-3 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-semibold"
@@ -157,6 +165,7 @@ export default function GoogleSignInButton({
           </p>
         )}
         <button
+          data-u="login_escape" data-v="copy"
           onClick={copyUrl}
           className="text-[11px] px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-100"
         >

@@ -65,6 +65,7 @@ export default function CostSummaryCard({ country, style, duration, departureDat
                 return (
                   <button
                     key={s}
+                    data-u="country_set" data-v={`style:${s}`}
                     onClick={() => onStyleChange?.(s)}
                     className={`flex-1 rounded-lg p-2.5 text-center border transition-all ${
                       isActive

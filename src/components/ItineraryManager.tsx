@@ -6,6 +6,8 @@ import type { RecommendedPlace } from '@/lib/recommended-places';
 import { useLang } from '@/context/LangContext';
 import { getCountryPhoto, fallbackGradient } from '@/lib/country-photos';
 import AICoursePlanner from '@/components/AICoursePlanner';
+import { track, trackFailure } from '@/lib/usage/client';
+import { countBand } from '@/lib/usage/values';
 
 export interface Activity {
   id: string;
@@ -470,6 +472,7 @@ function TransportHint({ from, to }: { from: Activity; to: Activity }) {
       <span className="w-px h-3 bg-slate-700" />
       {gmUrl ? (
         <a
+          data-u="dir_open" data-v=""
           href={gmUrl}
           target="_blank"
           rel="noopener noreferrer"
@@ -565,6 +568,7 @@ export default function ItineraryManager({ userId, allRates, userDisplay }: { us
 
   const deleteTrip = (id: string) => {
     if (!confirm(t.confirmDelete)) return;
+    track('trip_delete');
     persist(trips.filter(t => t.id !== id));
     if (selectedTrip?.id === id) { setSelectedTrip(null); setView('list'); }
   };
@@ -588,6 +592,7 @@ export default function ItineraryManager({ userId, allRates, userDisplay }: { us
     if (!selectedTrip) return;
     const target = selectedTrip.activities.find(a => a.id === actId);
     if (!confirm(`"${target?.title ?? '이 활동'}"을(를) 일정에서 삭제할까요?`)) return;
+    track('act_delete');
     updateTrip({ ...selectedTrip, activities: selectedTrip.activities.filter(a => a.id !== actId) });
   };
 
@@ -605,6 +610,7 @@ export default function ItineraryManager({ userId, allRates, userDisplay }: { us
     const fromIdx = dayActs.findIndex(a => a.id === fromId);
     const toIdx = dayActs.findIndex(a => a.id === toId);
     if (fromIdx < 0 || toIdx < 0) return;
+    track('act_move');
     const [moved] = dayActs.splice(fromIdx, 1);
     dayActs.splice(toIdx, 0, moved);
     const orderMap = new Map(dayActs.map((a, i) => [a.id, i]));
@@ -718,7 +724,9 @@ export default function ItineraryManager({ userId, allRates, userDisplay }: { us
                   const data = await res.json();
                   const fullUrl = typeof window !== 'undefined' ? `${window.location.origin}${data.url}` : data.url;
                   setPublishedUrl(fullUrl);
+                  track('trip_share', publishAnon ? 'anon' : 'named');
                 } catch (e) {
+                  trackFailure('trip_share_fail');
                   setPublishError((e as Error).message);
                 } finally { setPublishing(false); }
               }}
@@ -728,6 +736,7 @@ export default function ItineraryManager({ userId, allRates, userDisplay }: { us
               {publishing ? '공유 중…' : '📤 공유'}
             </button>
             <button
+              data-u={showThemer ? undefined : 'theme_open'}
               onClick={() => setShowThemer(v => !v)}
               className="text-[11px] px-2.5 py-1 rounded-lg bg-black/40 hover:bg-black/60 backdrop-blur border border-white/20 text-white transition-colors"
               title="배경 바꾸기"
@@ -805,10 +814,12 @@ export default function ItineraryManager({ userId, allRates, userDisplay }: { us
             <div className="flex items-center gap-2 p-2 rounded-xl bg-slate-900 border border-slate-700">
               <input readOnly value={publishedUrl} className="flex-1 bg-transparent px-2 text-xs text-slate-300 focus:outline-none" />
               <button
+                data-u="trip_link" data-v="copy"
                 onClick={() => { navigator.clipboard?.writeText(publishedUrl); }}
                 className="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold"
               >복사</button>
               <a
+                data-u="trip_link" data-v="open"
                 href={publishedUrl}
                 target="_blank"
                 rel="noopener noreferrer"
@@ -832,24 +843,28 @@ export default function ItineraryManager({ userId, allRates, userDisplay }: { us
           <h3 className="text-sm font-semibold text-slate-300">{t.modeItinerary}</h3>
           <div className="flex items-center gap-1.5">
             <button
+              data-u={showAI ? undefined : 'ai_open'} data-v="button"
               onClick={() => { setShowAI(v => !v); setShowExplorer(false); setShowMap(false); setShowActivityForm(false); }}
               className={`text-xs px-2.5 py-1.5 rounded-lg border transition-colors flex items-center gap-1 ${showAI ? 'bg-fuchsia-700/40 border-fuchsia-500/70 text-fuchsia-200' : 'border-fuchsia-600/60 text-fuchsia-300 hover:text-fuchsia-100'}`}
             >
               ✨ AI 코스
             </button>
             <button
+              data-u={showMap ? undefined : 'map_open'}
               onClick={() => { setShowMap(v => !v); setShowExplorer(false); if (!showMap) setMapDay(1); }}
               className={`text-xs px-2.5 py-1.5 rounded-lg border transition-colors flex items-center gap-1 ${showMap ? 'bg-emerald-700/40 border-emerald-600/60 text-emerald-300' : 'border-slate-600 text-slate-400 hover:text-slate-200'}`}
             >
               🗺️ 지도
             </button>
             <button
+              data-u={showExplorer ? undefined : 'explore_open'}
               onClick={() => { setShowExplorer(v => !v); setShowMap(false); setShowAI(false); }}
               className={`text-xs px-2.5 py-1.5 rounded-lg border transition-colors flex items-center gap-1 ${showExplorer ? 'bg-violet-700/40 border-violet-600/60 text-violet-300' : 'border-slate-600 text-slate-400 hover:text-slate-200'}`}
             >
               🛍️ 장소 탐색
             </button>
             <button
+              data-u={showActivityForm ? undefined : 'act_form'}
               onClick={() => { setEditingActivity(null); setShowActivityForm(v => !v); setShowExplorer(false); setShowMap(false); }}
               className="text-xs px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white transition-colors"
             >
@@ -872,6 +887,7 @@ export default function ItineraryManager({ userId, allRates, userDisplay }: { us
         )}
         {!showAI && selectedTrip.activities.length === 0 && (
           <button
+            data-u="ai_open" data-v="empty"
             onClick={() => { setShowAI(true); setShowExplorer(false); setShowMap(false); setShowActivityForm(false); }}
             className="w-full text-left rounded-2xl border border-dashed border-fuchsia-500/60 bg-fuchsia-950/20 hover:bg-fuchsia-950/40 p-4 transition-colors"
           >
@@ -899,6 +915,7 @@ export default function ItineraryManager({ userId, allRates, userDisplay }: { us
             defaultCurrency={selectedTrip.currency}
             onConfirm={(acts) => {
               addActivities(acts);
+              track('explore_save', countBand(acts.length));
               setShowExplorer(false);
             }}
             onClose={() => setShowExplorer(false)}
@@ -918,6 +935,7 @@ export default function ItineraryManager({ userId, allRates, userDisplay }: { us
               return withCity?.city ?? null;
             })()}
             onSave={(act) => {
+              track(editingActivity ? 'act_edit' : 'act_save', act.type);
               if (editingActivity) saveEdited({ ...act, id: editingActivity.id });
               else addActivity(act);
               setShowActivityForm(false);
@@ -945,6 +963,7 @@ export default function ItineraryManager({ userId, allRates, userDisplay }: { us
                 </span>
                 {coordCount >= 3 && (
                   <button
+                    data-u="route_opt"
                     onClick={() => optimizeDayRoute(day)}
                     className="text-[10px] px-2 py-0.5 rounded-full border border-emerald-700/50 text-emerald-400 hover:bg-emerald-900/20 transition-colors"
                     title="위치 좌표 기반으로 최단 동선 정렬"
@@ -1044,7 +1063,7 @@ export default function ItineraryManager({ userId, allRates, userDisplay }: { us
   if (view === 'create') {
     return (
       <CreateTripForm
-        onSave={(trip) => { persist([...trips, trip]); setView('list'); }}
+        onSave={(trip) => { persist([...trips, trip]); track('trip_save', trip.countryCode); setView('list'); }}
         onCancel={() => setView('list')}
       />
     );
@@ -1059,6 +1078,7 @@ export default function ItineraryManager({ userId, allRates, userDisplay }: { us
           <p className="text-xs text-slate-500 mt-0.5">여행 {trips.length}개</p>
         </div>
         <button
+          data-u="trip_new"
           onClick={() => setView('create')}
           className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-medium transition-colors"
         >
@@ -1085,6 +1105,7 @@ export default function ItineraryManager({ userId, allRates, userDisplay }: { us
           return (
             <button
               key={trip.id}
+              data-u="trip_open"
               onClick={() => { setSelectedTrip(trip); setView('detail'); }}
               className="relative overflow-hidden p-5 rounded-2xl border border-slate-700/60 hover:border-indigo-400/60 transition-all text-left group min-h-[160px] shadow-lg shadow-black/20"
               style={tripCardBackgroundStyle(trip)}
@@ -2249,6 +2270,7 @@ function PackingListPanel({ trip, onChange }: { trip: Trip; onChange: (next: Pac
 
   const add = () => {
     if (!newLabel.trim()) return;
+    track('pack_use', 'add');
     onChange([...list, { id: Math.random().toString(36).slice(2, 10), label: newLabel.trim(), checked: false, category: '기타' }]);
     setNewLabel('');
   };
@@ -2260,6 +2282,7 @@ function PackingListPanel({ trip, onChange }: { trip: Trip; onChange: (next: Pac
   return (
     <div className="rounded-2xl border border-slate-700/60 bg-slate-800 overflow-hidden">
       <button
+        data-u={open ? undefined : 'pack_open'}
         onClick={() => { setOpen(v => !v); if (!open) ensureList(); }}
         className="w-full flex items-center justify-between px-5 py-3 hover:bg-slate-700/40 transition-colors"
       >
@@ -2293,6 +2316,7 @@ function PackingListPanel({ trip, onChange }: { trip: Trip; onChange: (next: Pac
                             <label className="flex-1 flex items-center gap-2 cursor-pointer">
                               <input
                                 type="checkbox"
+                                data-u="pack_use" data-v="check"
                                 checked={item.checked}
                                 onChange={() => toggle(item.id)}
                                 className="rounded border-slate-600 bg-slate-700 focus:ring-indigo-500"
@@ -2302,6 +2326,7 @@ function PackingListPanel({ trip, onChange }: { trip: Trip; onChange: (next: Pac
                               </span>
                             </label>
                             <button
+                              data-u="pack_use" data-v="remove"
                               onClick={() => remove(item.id)}
                               className="opacity-0 group-hover:opacity-100 text-[10px] text-slate-500 hover:text-red-400 transition-all"
                             >✕</button>
@@ -2332,6 +2357,7 @@ function PackingListPanel({ trip, onChange }: { trip: Trip; onChange: (next: Pac
 
           {list.length > 0 && (
             <button
+              data-u="pack_use" data-v="reset"
               onClick={() => onChange([])}
               className="text-[11px] text-slate-500 hover:text-slate-300 underline-offset-2 hover:underline"
             >
@@ -2380,6 +2406,7 @@ function TripThemer({
           {presetPhotos.map(url => (
             <button
               key={url}
+              data-u="theme_set" data-v="photo"
               onClick={() => onChange({ theme: { kind: 'photo', url } })}
               className={`aspect-video rounded-lg overflow-hidden border-2 transition-all ${
                 trip.theme?.kind === 'photo' && trip.theme.url === url
@@ -2401,6 +2428,7 @@ function TripThemer({
             return (
               <button
                 key={p.label}
+                data-u="theme_set" data-v="color"
                 onClick={() => onChange({ theme: { kind: 'color', from: p.from, to: p.to } })}
                 className={`aspect-square rounded-lg border-2 transition-all ${
                   active ? 'border-indigo-400 ring-2 ring-indigo-400/40' : 'border-slate-700 hover:border-slate-500'
@@ -2425,6 +2453,7 @@ function TripThemer({
             className={inputSmCls}
           />
           <button
+            data-u={customUrl.trim() ? 'theme_set' : undefined} data-v="photo"
             onClick={() => customUrl.trim() && onChange({ theme: { kind: 'photo', url: customUrl.trim() } })}
             className="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs transition-colors shrink-0"
           >적용</button>
@@ -2432,6 +2461,7 @@ function TripThemer({
       </div>
 
       <button
+        data-u="theme_set" data-v="reset"
         onClick={() => onChange({ theme: undefined })}
         className="text-[11px] text-slate-500 hover:text-slate-300 underline-offset-2 hover:underline"
       >

@@ -207,7 +207,7 @@ export default async function GuidePage({ params }: PageProps) {
             <h2 className="text-2xl font-bold text-slate-100">자주 묻는 질문</h2>
             {guide.faq.map((f, i) => (
               <details key={i} className="bg-slate-800/40 border border-slate-700/40 rounded-xl p-4 group">
-                <summary className="font-semibold cursor-pointer text-slate-200 group-open:text-indigo-300 transition-colors">
+                <summary data-v={i + 1} className="font-semibold cursor-pointer text-slate-200 group-open:text-indigo-300 transition-colors">
                   Q. {f.q}
                 </summary>
                 <p className="mt-3 text-slate-300 leading-relaxed text-sm">{f.a}</p>

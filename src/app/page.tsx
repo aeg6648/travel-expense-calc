@@ -168,6 +168,7 @@ export default function Home() {
             {/* 📢 Announcements */}
             <div className="relative" ref={announceRef}>
               <button
+                data-u={showAnnouncements ? undefined : 'notice'}
                 onClick={() => {
                   setShowAnnouncements(v => !v);
                   if (!announcementsSeen) {
@@ -253,6 +254,7 @@ export default function Home() {
                     </div>
                     {/* 내 여행 일정 */}
                     <button
+                      data-u="trip_tab" data-v="menu"
                       onClick={() => { setShowUserMenu(false); handleModeChange('itinerary'); }}
                       className="w-full flex items-center gap-2.5 px-3 py-2.5 text-sm text-slate-300 hover:bg-slate-700 hover:text-slate-100 transition-colors text-left"
                     >
@@ -270,6 +272,7 @@ export default function Home() {
                     </a>
                     {/* 로그아웃 */}
                     <button
+                      data-u="logout"
                       onClick={() => { setShowUserMenu(false); signOut(); }}
                       className="w-full flex items-center gap-2.5 px-3 py-2.5 text-sm text-slate-400 hover:bg-red-900/30 hover:text-red-400 transition-colors text-left"
                     >
@@ -317,6 +320,7 @@ export default function Home() {
 
             {/* ── Itinerary (hero) tab ── */}
             <button
+              data-u="trip_tab" data-v="top"
               onClick={() => handleTabClick('itinerary')}
               className={`relative w-full max-w-xl mx-auto flex items-center justify-center gap-3 py-5 px-6 rounded-2xl font-bold transition-all border-2 mb-3 ${
                 mode === 'itinerary'
@@ -338,6 +342,7 @@ export default function Home() {
               {SECONDARY_TABS.map(({ id, icon, label }) => (
                 <button
                   key={id}
+                  data-u={`${id}_tab`} data-v="top"
                   onClick={() => { setHintFor(null); handleTabClick(id); }}
                   className={`relative flex-1 min-w-0 flex flex-col sm:flex-row items-center justify-center gap-1.5 py-2.5 px-4 rounded-xl text-sm font-medium transition-all border ${
                     mode === id
@@ -349,6 +354,7 @@ export default function Home() {
                       button, because it sits inside the tab button. */}
                   <span
                     role="button"
+                    data-u="tab_info" data-v={id}
                     tabIndex={0}
                     aria-label={`${label} 설명`}
                     aria-expanded={hintFor === id}
@@ -411,6 +417,7 @@ export default function Home() {
                 return (
                   <button
                     key={v.id}
+                    data-u={active ? undefined : 'mood'} data-v={v.id}
                     onClick={() => {
                       const next = active ? null : v.id;
                       setActiveVibe(next);
@@ -477,7 +484,7 @@ export default function Home() {
                         return (
                           <button
                             key={s}
-                            onClick={() => setStyle(s)}
+                            data-u="country_set" data-v={`style:${s}`} onClick={() => setStyle(s)}
                             className="flex-1 py-2 rounded-xl text-xs font-medium transition-all border"
                             style={isActive
                               ? { backgroundColor: g.bg, color: g.text, borderColor: g.border }
@@ -498,6 +505,7 @@ export default function Home() {
                     </div>
                     <input
                       type="range" min={2} max={14} value={duration}
+                      data-u="country_set" data-v="nights:{value}"
                       onChange={e => setDuration(Number(e.target.value))}
                       className="w-full"
                     />
@@ -510,6 +518,7 @@ export default function Home() {
                     <label className="text-xs font-medium text-slate-300 block mb-2">{t.departureDate}</label>
                     <input
                       type="date"
+                      data-u="country_set" data-v="depart:{when}"
                       value={departureDate}
                       onChange={e => setDepartureDate(e.target.value)}
                       className="w-full bg-slate-700/50 border border-slate-600 rounded-xl px-3 py-2 text-sm text-slate-200 focus:outline-none focus:border-indigo-500 transition-colors"
@@ -563,7 +572,7 @@ export default function Home() {
                         return (
                           <button
                             key={s}
-                            onClick={() => setStyle(s)}
+                            data-u="country_set" data-v={`style:${s}`} onClick={() => setStyle(s)}
                             className="flex-1 py-2 rounded-xl text-xs font-medium transition-all border"
                             style={isActive
                               ? { backgroundColor: g.bg, color: g.text, borderColor: g.border }
@@ -584,6 +593,7 @@ export default function Home() {
                     </div>
                     <input
                       type="range" min={2} max={14} value={duration}
+                      data-u="country_set" data-v="nights:{value}"
                       onChange={e => setDuration(Number(e.target.value))}
                       className="w-full"
                     />
@@ -597,6 +607,7 @@ export default function Home() {
                     <div className="relative flex items-center w-full bg-slate-700/50 border border-slate-600 rounded-xl focus-within:border-indigo-500/60 hover:border-slate-500 transition-all">
                       <input
                         type="text"
+                        data-u="country_set" data-v="depart:{when}"
                         value={departureDate}
                         onChange={e => setDepartureDate(e.target.value.replace(/[./]/g, '-'))}
                         onBlur={e => {
@@ -620,6 +631,7 @@ export default function Home() {
                         <input
                           ref={datePickerRef}
                           type="date"
+                          data-u="country_set" data-v="depart:{when}"
                           value={departureDate}
                           onChange={e => setDepartureDate(e.target.value)}
                           className="absolute bottom-0 right-0 opacity-0 w-0 h-0 pointer-events-none"
@@ -647,6 +659,7 @@ export default function Home() {
                       </label>
                       <div className="flex flex-wrap gap-1.5">
                         <button
+                          data-u="city_pick" data-v="all"
                           onClick={() => setSelectedCity(null)}
                           className={`px-2.5 py-1 rounded-lg text-xs font-medium transition-all border ${
                             selectedCity === null
@@ -657,6 +670,7 @@ export default function Home() {
                         {selectedCountry.cities.map(city => (
                           <button
                             key={city}
+                            data-u="city_pick" data-v={city === selectedCity ? 'all' : city}
                             onClick={() => setSelectedCity(city === selectedCity ? null : city)}
                             className={`px-2.5 py-1 rounded-lg text-xs font-medium transition-all border ${
                               selectedCity === city
@@ -748,6 +762,7 @@ export default function Home() {
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <button
+                      data-u="budget_tab" data-v="card"
                       onClick={() => handleModeChange('budget')}
                       className="group p-5 rounded-2xl border border-slate-700/60 bg-slate-800/60 hover:border-indigo-500/60 hover:bg-indigo-950/30 transition-all text-left"
                     >
@@ -758,6 +773,7 @@ export default function Home() {
                       <p className="text-xs text-slate-400 leading-relaxed">예산을 입력하면 그 금액으로 갈 수 있는 나라를 바로 찾아드려요.</p>
                     </button>
                     <button
+                      data-u="country_tab" data-v="card"
                       onClick={() => handleModeChange('country')}
                       className="group p-5 rounded-2xl border border-slate-700/60 bg-slate-800/60 hover:border-emerald-500/60 hover:bg-emerald-950/30 transition-all text-left"
                     >
@@ -826,7 +842,7 @@ function CountryDetailModal({ children, onClose }: { children: React.ReactNode; 
 
 function SeoSection() {
   return (
-    <div className="bg-slate-800/40 border border-slate-700/40 rounded-2xl p-8 space-y-6 text-sm">
+    <div data-u="footer" className="bg-slate-800/40 border border-slate-700/40 rounded-2xl p-8 space-y-6 text-sm">
       <div>
         <h2 className="text-lg font-bold text-slate-100 mb-2">여행 경비 계산기</h2>
         <p className="text-slate-400 leading-relaxed">
@@ -884,9 +900,9 @@ function SeoSection() {
       <div>
         <h2 className="text-base font-bold text-slate-100 mb-3">자주 묻는 질문</h2>
         <div className="space-y-2">
-          {HOME_FAQ.map(({ q, a }) => (
+          {HOME_FAQ.map(({ q, a }, i) => (
             <details key={q} className="group rounded-xl border border-slate-700/50 bg-slate-900/40 px-4 py-3">
-              <summary className="cursor-pointer list-none text-slate-200 font-medium flex items-center justify-between gap-3 [&::-webkit-details-marker]:hidden">
+              <summary data-v={i + 1} className="cursor-pointer list-none text-slate-200 font-medium flex items-center justify-between gap-3 [&::-webkit-details-marker]:hidden">
                 <h3 className="text-sm font-medium">{q}</h3>
                 <span className="text-slate-500 transition-transform group-open:rotate-45" aria-hidden>+</span>
               </summary>

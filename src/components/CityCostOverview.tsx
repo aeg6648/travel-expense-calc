@@ -216,9 +216,9 @@ export default function CityCostOverview({ city }: { city: City }) {
         <section>
           <h2 className="text-xl font-bold mb-3">{city.nameKR} 여행 경비 자주 묻는 질문</h2>
           <div className="space-y-3">
-            {faq.map(f => (
+            {faq.map((f, i) => (
               <details key={f.q} className="rounded-xl border border-slate-800 bg-slate-800/40 p-4" open>
-                <summary className="font-semibold cursor-pointer">{f.q}</summary>
+                <summary data-v={i + 1} className="font-semibold cursor-pointer">{f.q}</summary>
                 <p className="text-sm text-slate-300 mt-2 leading-relaxed break-keep">{f.a}</p>
               </details>
             ))}

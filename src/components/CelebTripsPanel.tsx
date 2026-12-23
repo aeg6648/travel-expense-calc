@@ -16,7 +16,7 @@ export default function CelebTripsPanel() {
     : { background: 'linear-gradient(135deg, #0e7490, #312e81)' };
 
   return (
-    <div className="relative rounded-2xl overflow-hidden border border-slate-700/60 bg-slate-800 shadow-lg">
+    <div data-u="side_panel" data-v="celeb" className="relative rounded-2xl overflow-hidden border border-slate-700/60 bg-slate-800 shadow-lg">
       <Link href={`/trending#${t.id}`} className="block">
         <div className="relative h-44 p-4 flex flex-col justify-end" style={bg}>
           <span className="absolute top-3 left-3 text-[10px] font-bold px-2 py-0.5 rounded-full bg-black/40 text-white/90">🎬 {t.channel} · {t.show}</span>

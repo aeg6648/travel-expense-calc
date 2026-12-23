@@ -5,6 +5,7 @@ import { Playfair_Display, Inter } from 'next/font/google';
 import { LangProvider } from '@/context/LangContext';
 import { AuthProvider } from '@/context/AuthContext';
 import InstallApp from '@/components/InstallApp';
+import UsageTracker from '@/components/UsageTracker';
 import WinFlags from '@/components/WinFlags';
 import { OG_IMAGES } from '@/lib/og';
 import './globals.css';
@@ -216,6 +217,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           </LangProvider>
         </AuthProvider>
         <InstallApp />
+        <UsageTracker />
         <WinFlags />
         <Analytics />
       </body>

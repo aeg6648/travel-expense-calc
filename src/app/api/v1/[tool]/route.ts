@@ -4,7 +4,9 @@
 //   POST /api/v1/{tool}   { ...args }
 // Spec: /openapi.json
 
+import { after } from 'next/server';
 import { TOOLS } from '@/lib/mcp-tools';
+import { countToolCall } from '@/lib/usage/store';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 30;
@@ -37,6 +39,7 @@ async function run(tool: string, args: Record<string, unknown>) {
   try {
     const out = await def.run(args);
     console.log(JSON.stringify({ evt: 'api_v1', tool }));
+    after(() => countToolCall('api', tool));
     return new Response(JSON.stringify(out), { status: 200, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, s-maxage=600', ...CORS } });
   } catch (e) {
     return new Response(JSON.stringify({ error: (e as Error).message }), { status: 400, headers: { 'Content-Type': 'application/json', ...CORS } });

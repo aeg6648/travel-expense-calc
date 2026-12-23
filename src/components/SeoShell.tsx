@@ -8,7 +8,7 @@ export default function SeoShell({ children, crumbs }: { children: React.ReactNo
   const popular = CITIES.filter(c => c.popular).slice(0, 16);
   return (
     <div className="min-h-screen bg-[#0f1117] text-slate-100">
-      <header className="sticky top-0 z-40 bg-[#0f1117]/95 backdrop-blur-md border-b border-slate-800">
+      <header data-u="menu" className="sticky top-0 z-40 bg-[#0f1117]/95 backdrop-blur-md border-b border-slate-800">
         <div className="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-4">
           <Link href="/" className="shrink-0 text-sm font-black tracking-tight text-white">TRIP-B <span className="text-slate-500 font-medium">트립비</span></Link>
           {/* One line that scrolls sideways on narrow screens instead of wrapping. */}
@@ -33,7 +33,7 @@ export default function SeoShell({ children, crumbs }: { children: React.ReactNo
         </nav>
       )}
       <main className="max-w-5xl mx-auto px-4 py-6">{children}</main>
-      <footer className="border-t border-slate-800 mt-12">
+      <footer data-u="footer" className="border-t border-slate-800 mt-12">
         <div className="max-w-5xl mx-auto px-4 py-8 grid grid-cols-1 md:grid-cols-3 gap-6 text-xs">
           <div>
             <p className="font-semibold text-slate-300 mb-2">인기 도시 여행 경비</p>

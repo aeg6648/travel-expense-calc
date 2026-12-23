@@ -30,13 +30,18 @@ export function isKvConfigured(): boolean {
 
 const key = (id: string) => `trip:public:${id}`;
 
+/** Shown instead of the sharer's name when a trip is shared anonymously. */
+export const ANONYMOUS_NAME = '익명의 여행자';
+
 export async function getPublicTrip(id: string): Promise<PublicTrip | null> {
   const r = getClient();
   if (!r) return null;
   try {
     const raw = await r.get(key(id));
     if (!raw) return null;
-    return JSON.parse(raw) as PublicTrip;
+    const p = JSON.parse(raw) as PublicTrip;
+    // Until 24 Dec 2026 anonymous shares were stored with the real name.
+    return p.anonymous ? { ...p, authorName: ANONYMOUS_NAME, authorPicture: undefined } : p;
   } catch { return null; }
 }
 

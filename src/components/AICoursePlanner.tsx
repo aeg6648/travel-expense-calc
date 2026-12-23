@@ -4,6 +4,8 @@ import { useMemo, useState } from 'react';
 import { getCountryByCode } from '@/lib/travel-data';
 import { CITIES, primaryCity } from '@/lib/destinations';
 import type { CourseOption, CourseResponse, CourseItem } from '@/lib/ai/course-types';
+import { track, trackFailure } from '@/lib/usage/client';
+import { countBand } from '@/lib/usage/values';
 
 type NewActivity = {
   day: number; time: string; title: string; location: string; locationPlaceId?: string; rating?: number;
@@ -22,16 +24,16 @@ interface Props {
 }
 
 const CHIPS = [
-  { e: '🍜', t: '현지 맛집 위주' },
-  { e: '📸', t: '사진 잘 나오는 곳' },
-  { e: '🌃', t: '저녁엔 야경' },
-  { e: '🛍️', t: '쇼핑 시간 넉넉히' },
-  { e: '☕', t: '카페·휴식 포함' },
-  { e: '🏛️', t: '역사·문화 명소' },
-  { e: '💑', t: '커플 데이트 코스' },
-  { e: '👶', t: '아이와 함께' },
-  { e: '🚶', t: '많이 안 걷게' },
-  { e: '🌧️', t: '비 오면 실내 위주' },
+  { e: '🍜', t: '현지 맛집 위주', id: 'food' },
+  { e: '📸', t: '사진 잘 나오는 곳', id: 'photo' },
+  { e: '🌃', t: '저녁엔 야경', id: 'night' },
+  { e: '🛍️', t: '쇼핑 시간 넉넉히', id: 'shopping' },
+  { e: '☕', t: '카페·휴식 포함', id: 'cafe' },
+  { e: '🏛️', t: '역사·문화 명소', id: 'history' },
+  { e: '💑', t: '커플 데이트 코스', id: 'couple' },
+  { e: '👶', t: '아이와 함께', id: 'kids' },
+  { e: '🚶', t: '많이 안 걷게', id: 'easy' },
+  { e: '🌧️', t: '비 오면 실내 위주', id: 'rain' },
 ];
 
 const TYPE_ICON: Record<string, string> = { food: '🍜', activity: '📍', transport: '🚆', other: '✨' };
@@ -76,6 +78,7 @@ export default function AICoursePlanner({ countryCode, tripName, startDate, tota
       const j = (await r.json()) as CourseResponse;
       setResp(j);
       setActive(0);
+      track('ai_result', j.options.length === 0 ? 'error' : j.source === 'ai' ? 'ok' : 'basic');
       // Pre-select the whole first option so "담기" works in one click.
       const first = j.options[0];
       if (first) {
@@ -84,6 +87,7 @@ export default function AICoursePlanner({ countryCode, tripName, startDate, tota
         setPicked(p);
       }
     } catch {
+      trackFailure('ai_result', 'error');
       setResp({ ok: false, source: 'ai', options: [], error: '추천을 불러오지 못했어요. 다시 시도해 주세요.' });
     } finally {
       setLoading(false);
@@ -124,6 +128,7 @@ export default function AICoursePlanner({ countryCode, tripName, startDate, tota
 
   const confirm = async () => {
     if (!selected.length) return;
+    track('ai_save', countBand(selected.length));
     setSaving(true);
     // Check each place against Google Places so the map, directions and
     // ratings work, and flag anything we could not find.
@@ -191,6 +196,7 @@ export default function AICoursePlanner({ countryCode, tripName, startDate, tota
         <div className="flex flex-wrap gap-1.5">
           {CHIPS.map(c => (
             <button key={c.t} type="button"
+              data-u="ai_set" data-v={`wish:${c.id}`}
               onClick={() => setRequest(r => (r.includes(c.t) ? r : (r ? `${r}, ${c.t}` : c.t)))}
               className={`text-[11px] px-2.5 py-1 rounded-full border ${request.includes(c.t) ? 'bg-fuchsia-600/40 border-fuchsia-500 text-white' : 'border-slate-600 text-slate-300 hover:border-slate-400'}`}>
               {c.e} {c.t}
@@ -200,7 +206,7 @@ export default function AICoursePlanner({ countryCode, tripName, startDate, tota
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
           <label className="block">
             <span className="text-slate-400">도시</span>
-            <select value={city} onChange={e => setCity(e.target.value)} className="mt-1 w-full bg-slate-800 border border-slate-600 rounded-lg px-2 py-1.5 text-slate-100">
+            <select data-u="ai_set" data-v="city:{value}" value={city} onChange={e => setCity(e.target.value)} className="mt-1 w-full bg-slate-800 border border-slate-600 rounded-lg px-2 py-1.5 text-slate-100">
               <option value="">알아서 추천</option>
               {(country?.cities ?? []).map(c => <option key={c} value={c}>{c}</option>)}
             </select>
@@ -208,11 +214,11 @@ export default function AICoursePlanner({ countryCode, tripName, startDate, tota
           <label className="block">
             <span className="text-slate-400">일정 (최대 4일씩)</span>
             <div className="mt-1 flex items-center gap-1">
-              <select value={dayFrom} onChange={e => { const v = Number(e.target.value); setDayFrom(v); setDayTo(t => Math.min(Math.max(t, v), v + 3)); }} className="flex-1 bg-slate-800 border border-slate-600 rounded-lg px-1.5 py-1.5 text-slate-100">
+              <select data-u="ai_set" data-v="day" value={dayFrom} onChange={e => { const v = Number(e.target.value); setDayFrom(v); setDayTo(t => Math.min(Math.max(t, v), v + 3)); }} className="flex-1 bg-slate-800 border border-slate-600 rounded-lg px-1.5 py-1.5 text-slate-100">
                 {dayOptions.map(d => <option key={d} value={d}>Day {d}</option>)}
               </select>
               <span className="text-slate-500">~</span>
-              <select value={dayTo} onChange={e => setDayTo(Number(e.target.value))} className="flex-1 bg-slate-800 border border-slate-600 rounded-lg px-1.5 py-1.5 text-slate-100">
+              <select data-u="ai_set" data-v="day" value={dayTo} onChange={e => setDayTo(Number(e.target.value))} className="flex-1 bg-slate-800 border border-slate-600 rounded-lg px-1.5 py-1.5 text-slate-100">
                 {dayOptions.filter(d => d >= dayFrom && d <= dayFrom + 3).map(d => <option key={d} value={d}>Day {d}</option>)}
               </select>
             </div>
@@ -221,18 +227,18 @@ export default function AICoursePlanner({ countryCode, tripName, startDate, tota
             <span className="text-slate-400">페이스</span>
             <div className="mt-1 grid grid-cols-3 gap-1">
               {([['relaxed', '여유'], ['normal', '보통'], ['packed', '빡빡']] as const).map(([v, l]) => (
-                <button key={v} type="button" onClick={() => setPace(v)} className={`py-1.5 rounded-lg border ${pace === v ? 'bg-fuchsia-600/40 border-fuchsia-500 text-white' : 'border-slate-600 text-slate-300'}`}>{l}</button>
+                <button key={v} type="button" data-u="ai_set" data-v={`pace:${v}`} onClick={() => setPace(v)} className={`py-1.5 rounded-lg border ${pace === v ? 'bg-fuchsia-600/40 border-fuchsia-500 text-white' : 'border-slate-600 text-slate-300'}`}>{l}</button>
               ))}
             </div>
           </label>
           <label className="block">
             <span className="text-slate-400">인원</span>
-            <select value={travelers} onChange={e => setTravelers(Number(e.target.value))} className="mt-1 w-full bg-slate-800 border border-slate-600 rounded-lg px-2 py-1.5 text-slate-100">
+            <select data-u="ai_set" data-v="adults:{value}" value={travelers} onChange={e => setTravelers(Number(e.target.value))} className="mt-1 w-full bg-slate-800 border border-slate-600 rounded-lg px-2 py-1.5 text-slate-100">
               {[1, 2, 3, 4, 5, 6].map(n => <option key={n} value={n}>{n}명</option>)}
             </select>
           </label>
         </div>
-        <button onClick={ask} disabled={loading} className="w-full py-2.5 rounded-xl bg-gradient-to-r from-fuchsia-600 to-indigo-600 text-white text-sm font-bold disabled:opacity-60">
+        <button data-u="ai_ask" data-v={request.trim() ? 'text' : 'empty'} onClick={ask} disabled={loading} className="w-full py-2.5 rounded-xl bg-gradient-to-r from-fuchsia-600 to-indigo-600 text-white text-sm font-bold disabled:opacity-60">
           {loading ? 'AI가 코스를 짜는 중… (10~30초)' : resp ? '🔄 다시 추천받기' : '✨ 코스 3개 추천받기'}
         </button>
       </div>

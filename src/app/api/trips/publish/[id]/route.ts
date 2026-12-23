@@ -11,7 +11,8 @@ export async function GET(
   const { id } = await params;
   const trip = await getPublicTrip(id);
   if (!trip) return NextResponse.json({ error: 'NOT_FOUND' }, { status: 404 });
-  return NextResponse.json(trip);
+  // The sharer's Google account number is not for everyone who has the link.
+  return NextResponse.json({ ...trip, authorSub: undefined });
 }
 
 // DELETE unpublishes the trip. Only the original author may delete.

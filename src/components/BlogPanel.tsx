@@ -110,6 +110,7 @@ export default function BlogPanel({ country, duration, selectedCity }: Props) {
               return (
                 <a
                   key={place.name}
+                  data-u="spot_open" data-v="blog"
                   href={`https://www.google.com/maps/search/${q}`}
                   target="_blank"
                   rel="noopener noreferrer"
@@ -145,6 +146,7 @@ export default function BlogPanel({ country, duration, selectedCity }: Props) {
             {gPlaces.map(place => (
               <a
                 key={place.placeId}
+                data-u="spot_open" data-v="map"
                 href={`https://www.google.com/maps/place/?q=place_id:${place.placeId}`}
                 target="_blank"
                 rel="noopener noreferrer"
@@ -180,6 +182,7 @@ export default function BlogPanel({ country, duration, selectedCity }: Props) {
           {(showAllPosts ? posts : posts.slice(0, 5)).map((post, i) => (
             <a
               key={i}
+              data-u="blog_open"
               href={post.link}
               target="_blank"
               rel="noopener noreferrer"
@@ -201,6 +204,7 @@ export default function BlogPanel({ country, duration, selectedCity }: Props) {
           {posts.length > 5 && (
             <button
               type="button"
+              data-u={showAllPosts ? undefined : 'blog_more'}
               onClick={() => setShowAllPosts(v => !v)}
               className="w-full py-2.5 rounded-xl border border-slate-700/60 text-xs text-slate-300 hover:text-white hover:border-slate-500 transition-colors"
             >

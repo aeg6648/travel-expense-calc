@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { track } from '@/lib/usage/client';
 
 interface Props {
   title: string;
@@ -19,6 +20,7 @@ export default function ShareButton({ title, text, url, className = '' }: Props)
     if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
       try {
         await navigator.share({ title, text, url: shareUrl });
+        track('share', 'sent');
         return;
       } catch {
         // User cancelled or share failed — fall through to fallback
@@ -56,6 +58,7 @@ export default function ShareButton({ title, text, url, className = '' }: Props)
     <>
       <button
         type="button"
+        data-u="share" data-v="open"
         onClick={handleShare}
         className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-medium transition-colors shadow-lg shadow-indigo-900/30 ${className}`}
       >
@@ -78,6 +81,7 @@ export default function ShareButton({ title, text, url, className = '' }: Props)
             <div className="grid grid-cols-3 gap-3 mb-4">
               <button
                 type="button"
+                data-u="share" data-v="kakao"
                 onClick={openKakao}
                 className="flex flex-col items-center gap-1.5 p-3 rounded-xl bg-yellow-400 hover:bg-yellow-300 text-[#3c1e1e] transition-colors"
               >
@@ -86,6 +90,7 @@ export default function ShareButton({ title, text, url, className = '' }: Props)
               </button>
               <button
                 type="button"
+                data-u="share" data-v="x"
                 onClick={openTwitter}
                 className="flex flex-col items-center gap-1.5 p-3 rounded-xl bg-slate-900 hover:bg-slate-700 text-white border border-slate-600 transition-colors"
               >
@@ -94,6 +99,7 @@ export default function ShareButton({ title, text, url, className = '' }: Props)
               </button>
               <button
                 type="button"
+                data-u="share" data-v="facebook"
                 onClick={openFacebook}
                 className="flex flex-col items-center gap-1.5 p-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white transition-colors"
               >
@@ -109,6 +115,7 @@ export default function ShareButton({ title, text, url, className = '' }: Props)
               />
               <button
                 type="button"
+                data-u="share" data-v="copy"
                 onClick={copyToClipboard}
                 className="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold transition-colors"
               >

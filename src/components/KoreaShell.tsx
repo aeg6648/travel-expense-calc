@@ -13,7 +13,7 @@ export default function KoreaShell({ lang, children }: { lang: KLang; children: 
   return (
     <div className="min-h-screen bg-[#0f1117] text-slate-100">
       <HtmlLang lang={lang === 'zh' ? 'zh-Hant' : lang} />
-      <header className="sticky top-0 z-40 bg-[#0f1117]/95 backdrop-blur-md border-b border-slate-800">
+      <header data-u="menu" className="sticky top-0 z-40 bg-[#0f1117]/95 backdrop-blur-md border-b border-slate-800">
         <div className="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-4">
           <Link href={`/${lang}/korea`} className="text-sm font-black tracking-tight whitespace-nowrap">TRIP-B <span className="text-slate-400 font-medium hidden sm:inline">· {n.title}</span></Link>
           {/* One line: on a 390px phone the long title used to squeeze these links

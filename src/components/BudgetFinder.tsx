@@ -10,6 +10,8 @@ import LiveDeals from '@/components/LiveDeals';
 import { citiesOfCountry, getCity } from '@/lib/destinations';
 import { getMonthGuide } from '@/lib/season';
 import { simulatorHref } from '@/lib/plan';
+import { track } from '@/lib/usage/client';
+import { countBand, moneyBand } from '@/lib/usage/values';
 
 const ORIGIN_COUNTRIES = [
   { code: 'KR', flag: '🇰🇷' },
@@ -90,6 +92,12 @@ export default function BudgetFinder({ allRates, onSelectCountry, originCode, on
   }, [budgetKRW, duration, departureDate, style, allRates, originMultiplier]);
 
   const withinBudget = results.filter(r => r.withinBudget);
+  // Usage record: roughly how many countries fit, once the conditions settle.
+  const found = countBand(withinBudget.length);
+  useEffect(() => {
+    const id = setTimeout(() => track('budget_found', found), 1500);
+    return () => clearTimeout(id);
+  }, [found]);
   // Default live target: the cheapest in-budget destination that is in season this month.
   // Default live target: this month's curated pick that fits the budget, then
   // any in-season destination, then simply the cheapest one.
@@ -131,6 +139,7 @@ export default function BudgetFinder({ allRates, onSelectCountry, originCode, on
             <input
               type="text"
               inputMode="numeric"
+              data-u="budget_set" data-v="money:{man}"
               value={budgetInput}
               onChange={e => setBudgetInput(e.target.value.replace(/[^0-9.]/g, ''))}
               placeholder="150"
@@ -145,7 +154,7 @@ export default function BudgetFinder({ allRates, onSelectCountry, originCode, on
         {/* Quick budget chips */}
         <div className="flex flex-wrap gap-1.5">
           {[50, 100, 150, 200, 300, 500].map(v => (
-            <button key={v} type="button" onClick={() => setBudgetInput(String(v))}
+            <button key={v} type="button" data-u="budget_set" data-v={`money:${moneyBand(v)}`} onClick={() => setBudgetInput(String(v))}
               className={`px-2.5 py-1 text-xs rounded-lg border transition-colors ${budgetInput === String(v) ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-slate-700/50 text-slate-400 border-slate-600 hover:text-slate-200'}`}>
               {v}만원
             </button>
@@ -160,6 +169,7 @@ export default function BudgetFinder({ allRates, onSelectCountry, originCode, on
               {[3, 4, 5, 7, 10].map(d => (
                 <button
                   key={d}
+                  data-u="budget_set" data-v={`nights:${d}`}
                   onClick={() => setDuration(d)}
                   className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all border ${
                     duration === d
@@ -180,6 +190,7 @@ export default function BudgetFinder({ allRates, onSelectCountry, originCode, on
               {(['budget', 'standard', 'luxury'] as TravelStyle[]).map(s => (
                 <button
                   key={s}
+                  data-u="budget_set" data-v={`style:${s}`}
                   onClick={() => setStyle(s)}
                   className="px-3 py-1.5 rounded-lg text-xs font-medium transition-all border"
                   style={style === s
@@ -199,6 +210,7 @@ export default function BudgetFinder({ allRates, onSelectCountry, originCode, on
           <div>
             <label className="text-xs font-medium text-slate-300 block mb-2">{t.originCountry}</label>
             <select
+              data-u="budget_set" data-v="origin:{value}"
               value={originCode}
               onChange={e => onOriginChange(e.target.value)}
               className="w-full bg-slate-700/60 border border-slate-600 rounded-xl px-3 py-2 text-sm text-slate-100 focus:outline-none focus:border-indigo-500 transition-colors"
@@ -215,6 +227,7 @@ export default function BudgetFinder({ allRates, onSelectCountry, originCode, on
             <label className="text-xs font-medium text-slate-300 block mb-2">{t.departureDate}</label>
             <input
               type="date"
+              data-u="budget_set" data-v="depart:{when}"
               value={departureDate}
               onChange={e => setDepartureDate(e.target.value)}
               className="w-full bg-slate-700/60 border border-slate-600 rounded-xl px-3 py-2 text-sm text-slate-100 focus:outline-none focus:border-indigo-500 transition-colors"
@@ -247,6 +260,7 @@ export default function BudgetFinder({ allRates, onSelectCountry, originCode, on
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-sm font-semibold text-slate-100">💸 예산 {Number(budgetInput).toLocaleString()}만원으로 · 오늘 기준 실시간 최저가</span>
             <select
+              data-u="live_city"
               value={liveSlug}
               onChange={e => setLiveCity(e.target.value)}
               className="bg-slate-800 border border-slate-600 rounded-lg px-2 py-1 text-xs text-slate-100"
@@ -289,6 +303,7 @@ export default function BudgetFinder({ allRates, onSelectCountry, originCode, on
                 className="rounded-2xl border border-emerald-800/50 bg-emerald-900/10 overflow-hidden"
               >
                 <button
+                  data-u="budget_open" data-v={country.code}
                   onClick={() => onSelectCountry(country.code)}
                   className="w-full p-4 text-left hover:bg-emerald-900/20 transition-all group"
                 >
@@ -325,6 +340,7 @@ export default function BudgetFinder({ allRates, onSelectCountry, originCode, on
                 <div className="px-4 pb-3">
                   <div className="flex gap-2 mb-2">
                     <button
+                      data-u="budget_live" data-v={country.code}
                       onClick={() => openLive(country.code)}
                       className="text-[11px] px-2 py-1 rounded-lg bg-indigo-600/30 border border-indigo-500/50 text-indigo-200 hover:bg-indigo-600/50"
                     >
@@ -332,6 +348,7 @@ export default function BudgetFinder({ allRates, onSelectCountry, originCode, on
                     </button>
                     {citiesOfCountry(country.code)[0] && (
                       <a
+                        data-u="budget_sim" data-v={country.code}
                         href={simulatorHref(citiesOfCountry(country.code)[0].slug, duration, 1, budgetKRW, departureDate)}
                         className="text-[11px] px-2 py-1 rounded-lg bg-slate-700/60 border border-slate-600 text-slate-200 hover:bg-slate-600"
                       >
@@ -340,6 +357,7 @@ export default function BudgetFinder({ allRates, onSelectCountry, originCode, on
                     )}
                   </div>
                   <button
+                    data-u={isOpen ? undefined : 'budget_detail'} data-v={country.code}
                     onClick={() => setShowBreakdown(isOpen ? null : country.code)}
                     className="text-xs text-slate-400 hover:text-indigo-300 transition-colors flex items-center gap-1 py-1.5 -my-0.5"
                   >
@@ -385,6 +403,7 @@ export default function BudgetFinder({ allRates, onSelectCountry, originCode, on
               {over.map(({ country, total, budgetPct }) => (
                 <button
                   key={country.code}
+                  data-u="budget_open" data-v={country.code}
                   onClick={() => onSelectCountry(country.code)}
                   className="p-3 rounded-2xl border border-slate-700/40 bg-slate-800/60 hover:bg-slate-700/60 transition-all text-left opacity-60 hover:opacity-100"
                 >

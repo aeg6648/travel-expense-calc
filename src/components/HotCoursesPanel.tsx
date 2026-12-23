@@ -28,7 +28,7 @@ export default function HotCoursesPanel() {
     : { background: fallbackGradient(countryCode) };
 
   return (
-    <section className="relative overflow-hidden rounded-2xl border border-slate-700/60 shadow-lg">
+    <section data-u="side_panel" data-v="course" className="relative overflow-hidden rounded-2xl border border-slate-700/60 shadow-lg">
       <div className="relative min-h-[200px] p-4" style={bg}>
         <div className="flex items-center justify-between mb-2">
           <span className="text-[10px] font-bold uppercase tracking-widest text-pink-300/90 flex items-center gap-1">

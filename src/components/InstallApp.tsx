@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { track, trackOnce } from '@/lib/usage/client';
 
 // Install-as-app (PWA) support.
 //
@@ -43,6 +44,7 @@ function isIosSafari(): boolean {
 }
 
 function trackInstall(action: string) {
+  track('install', action);
   const gtag = (window as Window & { gtag?: (...args: unknown[]) => void }).gtag;
   gtag?.('event', 'pwa_install', { action });
 }
@@ -122,7 +124,8 @@ export default function InstallApp() {
     });
   }, []);
 
-  const offer = ready && !installed && (canPrompt || ios) && pathname !== '/app';
+  // Not on the page that already explains installing, nor on the owner's own page.
+  const offer = ready && !installed && (canPrompt || ios) && pathname !== '/app' && pathname !== '/usage';
 
   useEffect(() => {
     if (!offer) {
@@ -136,7 +139,7 @@ export default function InstallApp() {
       // Private mode: treat as never dismissed.
     }
     if (Date.now() - dismissedAt < DISMISS_FOR_MS) return;
-    const timer = window.setTimeout(() => setVisible(true), CHIP_DELAY_MS);
+    const timer = window.setTimeout(() => { setVisible(true); trackOnce('install_shown'); }, CHIP_DELAY_MS);
     return () => window.clearTimeout(timer);
   }, [offer]);
 
@@ -174,12 +177,13 @@ export default function InstallApp() {
           {text.install}
         </button>
       ) : (
-        <Link href="/app" onClick={dismiss} className="shrink-0 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-bold">
+        <Link href="/app" data-u="install" data-v="how" onClick={dismiss} className="shrink-0 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-bold">
           {text.how}
         </Link>
       )}
       <button
         type="button"
+        data-u="install_close"
         onClick={dismiss}
         aria-label={text.close}
         className="shrink-0 w-8 h-8 -mr-1 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 text-lg leading-none"

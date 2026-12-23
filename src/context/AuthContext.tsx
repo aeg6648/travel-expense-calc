@@ -1,6 +1,7 @@
 'use client';
 
 import { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import { track } from '@/lib/usage/client';
 
 export interface GoogleUser {
   sub: string;
@@ -86,6 +87,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       };
       localStorage.setItem(STORAGE_KEY, JSON.stringify(u));
       setUser(u);
+      track('login_ok');
     } catch (e) {
       console.error('[AuthContext] credential parse failed', e);
     }

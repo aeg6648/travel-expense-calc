@@ -34,7 +34,7 @@ export default function SeasonPanel() {
   const photo = getCountryPhoto(cur.country.code);
 
   return (
-    <aside className="space-y-4">
+    <aside data-u="side_panel" data-v="season" className="space-y-4">
       <div className="relative rounded-2xl overflow-hidden border border-slate-700/60 bg-slate-800 shadow-lg">
         <Link href={`/cost/${cur.city.slug}-4n5d`} className="block">
           <div

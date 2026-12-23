@@ -7,6 +7,7 @@ import {
 } from '@/lib/korea';
 import type { KoreaLiveResponse } from '@/lib/live/types';
 import { goLink } from '@/lib/affiliate';
+import { track, trackFailure } from '@/lib/usage/client';
 
 interface Dict {
   from: string; city: string; nights: string; travelers: string; style: string;
@@ -116,16 +117,25 @@ export default function KoreaCalculator({
   }, []);
 
   useEffect(() => {
+    let alive = true; // false once another choice replaced this one
     const id = setTimeout(() => {
       setLoading(true);
       const q = new URLSearchParams({ origin: origin.code, city: city.slug, nights: String(nights), adults: String(travelers), depart });
       fetch(`/api/korea-live?${q}`)
         .then(r => r.json())
-        .then((d: KoreaLiveResponse) => setLive(d.ok ? d : null))
-        .catch(() => setLive(null))
-        .finally(() => setLoading(false));
+        .then((d: KoreaLiveResponse) => {
+          if (!alive) return;
+          track('deals', !d.ok ? 'error' : d.flights.length || d.stays.length ? 'ok' : 'none');
+          setLive(d.ok ? d : null);
+        })
+        .catch(() => {
+          if (!alive) return;
+          trackFailure('deals', 'error');
+          setLive(null);
+        })
+        .finally(() => alive && setLoading(false));
     }, 700);
-    return () => clearTimeout(id);
+    return () => { alive = false; clearTimeout(id); };
   }, [origin.code, city.slug, nights, travelers, depart]);
 
   const liveFlightPP = live?.flights[0]?.perPerson;
@@ -159,41 +169,41 @@ export default function KoreaCalculator({
         <div className="bg-slate-800 rounded-2xl p-5 border border-slate-700/60 grid grid-cols-2 gap-4">
           <label className="block">
             <span className="text-xs text-slate-300">{t.from}</span>
-            <select value={originCode} onChange={e => setOriginCode(e.target.value)} className="mt-1 w-full bg-slate-700/60 border border-slate-600 rounded-xl px-3 py-2 text-sm">
+            <select data-u="korea_set" data-v="origin:{value}" value={originCode} onChange={e => setOriginCode(e.target.value)} className="mt-1 w-full bg-slate-700/60 border border-slate-600 rounded-xl px-3 py-2 text-sm">
               {ORIGINS.map(o => <option key={o.code} value={o.code}>{o.name[lang]} ({o.currency})</option>)}
             </select>
           </label>
           <label className="block">
             <span className="text-xs text-slate-300">{t.city}</span>
-            <select value={citySlug} onChange={e => setCitySlug(e.target.value)} className="mt-1 w-full bg-slate-700/60 border border-slate-600 rounded-xl px-3 py-2 text-sm">
+            <select data-u="korea_set" data-v="city:{value}" value={citySlug} onChange={e => setCitySlug(e.target.value)} className="mt-1 w-full bg-slate-700/60 border border-slate-600 rounded-xl px-3 py-2 text-sm">
               {KCITIES.map(c => <option key={c.slug} value={c.slug}>{c.name[lang]}</option>)}
             </select>
           </label>
           <label className="block">
             <span className="text-xs text-slate-300">{t.date}</span>
-            <input type="date" value={depart} onChange={e => e.target.value && setDepart(e.target.value)} className="mt-1 w-full bg-slate-700/60 border border-slate-600 rounded-xl px-3 py-2 text-sm" />
+            <input type="date" data-u="korea_set" data-v="depart:{when}" value={depart} onChange={e => e.target.value && setDepart(e.target.value)} className="mt-1 w-full bg-slate-700/60 border border-slate-600 rounded-xl px-3 py-2 text-sm" />
           </label>
           <label className="block">
             <span className="text-xs text-slate-300">{t.travelers}</span>
-            <select value={travelers} onChange={e => setTravelers(Number(e.target.value))} className="mt-1 w-full bg-slate-700/60 border border-slate-600 rounded-xl px-3 py-2 text-sm">
+            <select data-u="korea_set" data-v="adults:{value}" value={travelers} onChange={e => setTravelers(Number(e.target.value))} className="mt-1 w-full bg-slate-700/60 border border-slate-600 rounded-xl px-3 py-2 text-sm">
               {[1, 2, 3, 4, 5, 6].map(n => <option key={n} value={n}>{n}</option>)}
             </select>
           </label>
           <label className="block col-span-2">
             <div className="flex justify-between text-xs text-slate-300"><span>{t.nights}</span><span className="font-semibold text-white">{nights}</span></div>
-            <input type="range" min={2} max={14} value={nights} onChange={e => setNights(Number(e.target.value))} className="w-full accent-indigo-500" />
+            <input type="range" min={2} max={14} data-u="korea_set" data-v="nights:{value}" value={nights} onChange={e => setNights(Number(e.target.value))} className="w-full accent-indigo-500" />
           </label>
           <div className="col-span-2">
             <span className="text-xs text-slate-300">{t.style}</span>
             <div className="mt-1 grid grid-cols-3 gap-2">
               {(['budget', 'standard', 'luxury'] as KStyle[]).map(s => (
-                <button key={s} type="button" onClick={() => setStyle(s)} className={`py-2 rounded-xl text-sm border ${style === s ? 'bg-indigo-600/30 border-indigo-500 text-white' : 'bg-slate-700/40 border-slate-600 text-slate-300'}`}>{t.styles[s]}</button>
+                <button key={s} type="button" data-u="korea_set" data-v={`style:${s}`} onClick={() => setStyle(s)} className={`py-2 rounded-xl text-sm border ${style === s ? 'bg-indigo-600/30 border-indigo-500 text-white' : 'bg-slate-700/40 border-slate-600 text-slate-300'}`}>{t.styles[s]}</button>
               ))}
             </div>
           </div>
           <label className="block col-span-2">
             <div className="flex justify-between text-xs text-slate-300"><span>{t.shopping}</span><span className="font-semibold text-white">{m(shopping ?? (est.shopping / est.days / travelers))}</span></div>
-            <input type="range" min={0} max={300000} step={10000} value={shopping ?? Math.round(est.shopping / est.days / travelers)} onChange={e => setShopping(Number(e.target.value))} className="w-full accent-pink-500" />
+            <input type="range" min={0} max={300000} step={10000} data-u="korea_set" data-v="shopping" value={shopping ?? Math.round(est.shopping / est.days / travelers)} onChange={e => setShopping(Number(e.target.value))} className="w-full accent-pink-500" />
           </label>
         </div>
 

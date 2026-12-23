@@ -94,8 +94,8 @@ export default function McpPage() {
           </Card>
           <Card title="Cursor · VS Code" badge="원클릭">
             <div className="flex flex-wrap gap-2">
-              <a href={cursorLink} className="px-3 py-2 rounded-lg bg-white text-slate-900 text-sm font-semibold">Cursor에 설치</a>
-              <a href={vscodeLink} className="px-3 py-2 rounded-lg bg-sky-600 text-white text-sm font-semibold">VS Code에 설치</a>
+              <a href={cursorLink} data-u="mcp_install" data-v="cursor" className="px-3 py-2 rounded-lg bg-white text-slate-900 text-sm font-semibold">Cursor에 설치</a>
+              <a href={vscodeLink} data-u="mcp_install" data-v="vscode" className="px-3 py-2 rounded-lg bg-sky-600 text-white text-sm font-semibold">VS Code에 설치</a>
             </div>
             <p className="text-xs text-slate-400">직접 넣으려면 mcp.json 에:</p>
             <Code text={JSON.stringify({ mcpServers: { tripb: { url: MCP } } }, null, 2)} />

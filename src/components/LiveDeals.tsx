@@ -5,6 +5,7 @@ import type { LiveDealsResponse } from '@/lib/live/types';
 import { goLink } from '@/lib/affiliate';
 import { weatherLabel } from '@/lib/season';
 import { encodePlan, defaultPlan } from '@/lib/plan';
+import { track, trackFailure } from '@/lib/usage/client';
 
 interface Props {
   city: string;
@@ -64,9 +65,14 @@ export default function LiveDeals({ city, nights, adults = 1, budget, depart, st
         if (!alive) return;
         if (!j.ok) setError(j.error ?? '조회 실패');
         setData(j.ok ? j : null);
+        track('deals', !j.ok ? 'error' : j.flights.length || j.stays.length ? 'ok' : 'none');
         if (j.ok) onData?.(j);
       })
-      .catch(() => alive && setError('실시간 가격을 불러오지 못했어요'))
+      .catch(() => {
+        if (!alive) return;
+        trackFailure('deals', 'error');
+        setError('실시간 가격을 불러오지 못했어요');
+      })
       .finally(() => alive && setLoading(false));
     return () => { alive = false; };
   }, [qs, visible]);
@@ -292,7 +298,7 @@ export default function LiveDeals({ city, nights, adults = 1, budget, depart, st
           현지비용(식비·교통·투어·쇼핑)은 물가 기반 추정치예요. 일부 링크는 제휴 링크로, 예약 시 트립비가 소정의 수수료를 받을 수 있어요.
         </p>
         {simHref && (
-          <a href={simHref} className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold shadow-lg shadow-indigo-900/40">
+          <a href={simHref} data-u="deals_sim" data-v={data.city.slug} className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold shadow-lg shadow-indigo-900/40">
             이 가격으로 예산 시뮬레이션 →
           </a>
         )}

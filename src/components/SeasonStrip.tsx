@@ -8,7 +8,7 @@ import { getCity } from '@/lib/destinations';
 export default function SeasonStrip() {
   const g = getMonthGuide();
   return (
-    <div className="bg-gradient-to-r from-slate-900 via-indigo-950/40 to-slate-900 border-b border-slate-800/60">
+    <div data-u="season_strip" className="bg-gradient-to-r from-slate-900 via-indigo-950/40 to-slate-900 border-b border-slate-800/60">
       <div className="max-w-7xl mx-auto px-4 py-4 flex flex-col lg:flex-row lg:items-center gap-3">
         <div className="shrink-0 lg:w-[320px]">
           <p className="text-[10px] font-bold uppercase tracking-widest text-indigo-300">{g.label} · 지금 떠나기 좋은 곳</p>

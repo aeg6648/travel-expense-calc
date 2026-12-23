@@ -7,7 +7,8 @@
 import Redis from 'ioredis';
 
 let client: Redis | null | undefined;
-function redis(): Redis | null {
+/** Shared connection, also used by the usage records (lib/usage/store.ts). */
+export function redis(): Redis | null {
   if (client !== undefined) return client;
   const url = process.env.REDIS_URL;
   if (!url) { client = null; return client; }

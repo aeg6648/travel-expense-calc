@@ -111,9 +111,9 @@ export default function AppInstallPage() {
 
       <section className="space-y-3 mb-10">
         <h2 className="text-xl font-bold">자주 묻는 질문</h2>
-        {FAQ.map(({ q, a }) => (
+        {FAQ.map(({ q, a }, i) => (
           <details key={q} className="rounded-2xl border border-slate-800 bg-slate-800/40 px-5 py-4">
-            <summary className="font-semibold cursor-pointer">{q}</summary>
+            <summary data-v={i + 1} className="font-semibold cursor-pointer">{q}</summary>
             <p className="mt-2 text-sm text-slate-300 leading-relaxed">{a}</p>
           </details>
         ))}

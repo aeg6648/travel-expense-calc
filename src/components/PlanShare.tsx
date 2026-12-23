@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { computePlan, encodePlan, planCsv, planMarkdown, planTsv, type PlanState } from '@/lib/plan';
 import { getCity } from '@/lib/destinations';
+import { track } from '@/lib/usage/client';
 
 const SITE = 'https://www.tripbudget.my';
 const KAKAO_KEY = process.env.NEXT_PUBLIC_KAKAO_JS_KEY;
@@ -49,7 +50,8 @@ async function copy(text: string): Promise<boolean> {
   }
 }
 
-function track(action: string) {
+function noteShare(action: string) {
+  track('plan_share', action);
   const g = (window as unknown as { gtag?: (...a: unknown[]) => void }).gtag;
   g?.('event', 'plan_share', { method: action });
 }
@@ -68,7 +70,7 @@ export default function PlanShare({ plan }: { plan: PlanState }) {
   };
 
   const shareKakao = async () => {
-    track('kakao');
+    noteShare('kakao');
     const k = await loadKakao();
     if (k) {
       k.Share.sendDefault({
@@ -93,12 +95,12 @@ export default function PlanShare({ plan }: { plan: PlanState }) {
   };
 
   const copyLink = async () => {
-    track('link');
+    noteShare('link');
     if (await copy(url)) say('공유 링크를 복사했어요.');
   };
 
   const downloadCsv = () => {
-    track('csv');
+    noteShare('csv');
     const blob = new Blob([planCsv(plan)], { type: 'text/csv;charset=utf-8' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
@@ -108,14 +110,14 @@ export default function PlanShare({ plan }: { plan: PlanState }) {
   };
 
   const toSheets = async () => {
-    track('sheets');
+    noteShare('sheets');
     const ok = await copy(planTsv(plan));
     window.open('https://sheets.new', '_blank', 'noopener');
     if (ok) say('표를 복사했어요. 새 구글 시트 A1 칸에서 Ctrl+V(⌘+V) 하세요.');
   };
 
   const toNotion = async () => {
-    track('notion');
+    noteShare('notion');
     const ok = await copy(planMarkdown(plan, url));
     window.open('https://www.notion.so/new', '_blank', 'noopener');
     if (ok) say('노션 템플릿을 복사했어요. 새 페이지에 붙여넣으면 표로 바뀌어요.');

@@ -7,6 +7,7 @@ import {
   CartesianGrid, ReferenceLine,
 } from 'recharts';
 import { formatKRWShort, STYLE_COLORS, STYLE_LABELS } from '@/lib/utils';
+import { track } from '@/lib/usage/client';
 
 const CustomTooltip = ({
   active,
@@ -119,6 +120,7 @@ export default function HistoricalChart({ country, duration, currentKrwPerUsd, a
 
   const handleChartClick = (data: { activeLabel?: string } | null) => {
     if (!data?.activeLabel) return;
+    if (data.activeLabel !== baselineLabel) track('chart_base');
     setBaselineLabel(prev => prev === data.activeLabel ? null : data.activeLabel!);
   };
 

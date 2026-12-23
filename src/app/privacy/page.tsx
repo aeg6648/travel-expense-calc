@@ -1,115 +1,276 @@
-import { Metadata } from 'next';
+import type { Metadata } from 'next';
+import UsageOptOut from '@/components/usage/UsageOptOut';
+import { KEEP_DAYS } from '@/lib/usage/store';
+
+// This page has to match what the code really does. When something new is
+// stored or sent to another company, change this page in the same commit.
 
 export const metadata: Metadata = {
-  title: '개인정보처리방침 - TripBudget 여행 경비 계산기',
-  description: 'TripBudget의 개인정보처리방침입니다. 데이터 수집, 사용, 보호에 대한 정보를 확인하세요.',
+  title: '개인정보처리방침 - TRIP-B 트립비',
+  description: '트립비가 어떤 정보를 왜, 얼마나 오래 다루는지와 이용 기록을 끄는 방법을 설명합니다.',
+  alternates: { canonical: '/privacy' },
 };
+
+const ITEMS = [
+  {
+    when: '사이트를 둘러볼 때 (이용 기록)',
+    what: '본 페이지, 누른 기능, 고른 조건(예산대·기간·도시처럼 정해진 선택지), 머문 시간과 내려 본 정도, 기기 종류, 앱 안 브라우저나 설치한 앱으로 열었는지, 들어온 경로(검색·SNS 등), 접속 국가, 몇 번째 방문인지, 로그인 여부, 화면 오류 종류',
+    why: '어떤 기능이 쓰이고 어디서 막히는지 보고 고치기 위해',
+    until: `${KEEP_DAYS}일 뒤 자동 삭제`,
+    note: 'IP 주소, 이름, 이메일, 직접 적은 글은 이용 기록에 넣지 않습니다. 한 번의 방문은 임의로 만든 번호로 묶고, 이 번호는 탭을 닫으면 사라집니다. AI 도구 연결(MCP)과 공개 API는 도구별로 불린 횟수만 셉니다.',
+  },
+  {
+    when: '구글로 로그인할 때',
+    what: '구글 계정 고유 번호, 이름, 이메일, 프로필 사진 주소',
+    why: '내 일정을 계정별로 나누어 보여 주기 위해',
+    until: '로그아웃할 때까지',
+    note: '트립비 서버가 아니라 이 브라우저에만 저장합니다.',
+  },
+  {
+    when: '일정을 만들 때',
+    what: '여행 이름, 날짜, 예산, 활동, 메모, 짐 체크리스트',
+    why: '일정을 다시 보고 고칠 수 있게 하기 위해',
+    until: '일정을 지우거나 브라우저의 사이트 데이터를 지울 때까지',
+    note: '이 브라우저에만 저장하며, 로그아웃해도 남습니다.',
+  },
+  {
+    when: '일정을 공유할 때',
+    what: '그 일정 전체와 구글 계정 고유 번호, 이름, 프로필 사진 주소',
+    why: '공유 링크로 일정을 보여 주기 위해',
+    until: '삭제를 요청할 때까지',
+    note: '서버에 저장하며, 링크를 아는 사람은 로그인 없이 볼 수 있습니다. 익명으로 공유하면 이름과 사진 대신 ‘익명의 여행자’로 보입니다. 내 일정을 지워도 공유한 일정은 남으므로, 지우려면 아래 이메일로 링크 주소를 보내 주세요.',
+  },
+  {
+    when: 'AI 코스를 요청할 때',
+    what: '적은 요청 글, 여행 이름, 나라·도시·날짜·인원, 일정에 이미 넣은 활동 이름, IP 주소',
+    why: '코스를 만들고, 한 곳에서 지나치게 많이 요청하는 것을 막기 위해',
+    until: '요청과 결과는 3일. IP 주소는 저장소에 쓰지 않고 서버 메모리에만 잠시 둡니다',
+    note: '코스는 구글 Gemini가 만듭니다. 구글은 약관에서 받은 내용을 서비스 개선에 쓰거나 검토자가 읽을 수 있다고 밝히고 있으니, 이름이나 연락처 같은 개인정보는 적지 마세요.',
+  },
+  {
+    when: '장소를 찾거나 지도를 볼 때',
+    what: '검색한 장소 이름, 지도에 표시할 일정 속 장소',
+    why: '위치와 이동 시간을 찾기 위해',
+    until: '검색어와 결과를 30일가량',
+    note: '누가 검색했는지는 저장하지 않습니다.',
+  },
+  {
+    when: '이메일로 문의할 때',
+    what: '이메일 주소와 문의 내용',
+    why: '답변하기 위해',
+    until: '삭제를 요청할 때까지',
+    note: '',
+  },
+];
+
+const COMPANIES = [
+  {
+    name: 'Vercel Inc. (미국)',
+    href: 'https://vercel.com/legal/privacy-notice',
+    does: '서버 운영, 방문 통계',
+    gets: '접속 기록(IP 주소, 브라우저 종류, 요청한 주소)과 서버를 거치는 정보',
+  },
+  {
+    name: 'Redis Inc. (미국)',
+    href: 'https://redis.io/legal/privacy-policy/',
+    does: '서버 저장소 운영',
+    gets: '이용 기록, 공유한 일정, AI 코스와 장소 검색의 임시 저장본',
+  },
+  {
+    name: 'Google LLC (미국)',
+    href: 'https://policies.google.com/privacy?hl=ko',
+    does: '로그인, 방문 통계, 광고, 지도, AI 코스',
+    gets: 'IP 주소, 쿠키, 본 페이지, 지도에 표시할 장소, AI 코스 요청 내용',
+  },
+  {
+    name: 'komoot GmbH (독일)',
+    href: 'https://www.komoot.com/privacy',
+    does: '장소 이름으로 위치 찾기',
+    gets: '검색한 장소 이름',
+  },
+  {
+    name: 'Unsplash Inc. (캐나다)',
+    href: 'https://unsplash.com/privacy',
+    does: '배경 사진 제공',
+    gets: '사진을 내려받는 브라우저의 IP 주소와 종류',
+  },
+  {
+    name: 'Flagpedia.net (체코)',
+    href: 'https://flagpedia.net/about',
+    does: '국기 그림 제공',
+    gets: '그림을 내려받는 브라우저의 IP 주소와 종류',
+  },
+];
+
+const HELP = [
+  { name: '개인정보침해 신고센터', phone: '118', href: 'https://privacy.kisa.or.kr' },
+  { name: '개인정보 분쟁조정위원회', phone: '1833-6972', href: 'https://www.kopico.go.kr' },
+  { name: '경찰청 사이버범죄 신고시스템', phone: '182', href: 'https://ecrm.police.go.kr' },
+];
+
+function Section({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <section className="space-y-3">
+      <h2 className="text-2xl font-semibold text-slate-100">{title}</h2>
+      {children}
+    </section>
+  );
+}
+
+function Ext({ href, children }: { href: string; children: React.ReactNode }) {
+  return (
+    <a href={href} target="_blank" rel="noopener noreferrer" className="text-indigo-400 hover:text-indigo-300 underline">
+      {children}
+    </a>
+  );
+}
+
+function Mail() {
+  return (
+    <a href="mailto:snusmh@gmail.com" className="text-indigo-400 hover:text-indigo-300 underline">
+      snusmh@gmail.com
+    </a>
+  );
+}
+
+function Rows({ rows }: { rows: [string, string][] }) {
+  return (
+    <dl className="mt-2 grid grid-cols-[4rem_1fr] gap-x-3 gap-y-1">
+      {rows.map(([name, text]) => (
+        <div key={name} className="contents">
+          <dt className="text-slate-400">{name}</dt>
+          <dd>{text}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
 
 export default function PrivacyPolicy() {
   return (
-    <div className="min-h-screen bg-[#0f1117] text-slate-100 py-12 px-4">
+    <div className="min-h-screen bg-[#0f1117] text-slate-300 leading-relaxed py-12 px-4">
       <div className="max-w-4xl mx-auto space-y-8">
         <div>
-          <h1 className="text-4xl font-bold mb-2">개인정보처리방침</h1>
-          <p className="text-slate-400">마지막 수정: 2026년 4월 20일</p>
+          <h1 className="text-4xl font-bold mb-2 text-slate-100">개인정보처리방침</h1>
+          <p className="text-slate-400">시행일: 2026년 12월 24일</p>
         </div>
 
-        <div className="space-y-6">
-          <section className="space-y-3">
-            <h2 className="text-2xl font-semibold text-slate-100">1. 수집하는 정보</h2>
-            <p className="text-slate-300">
-              여행 경비 계산기는 다음과 같은 정보를 수집합니다:
-            </p>
-            <ul className="list-disc list-inside space-y-2 text-slate-300 ml-2">
-              <li>출발 날짜, 여행 기간, 여행 스타일 등 여행 조건 정보 (로컬 저장)</li>
-              <li>선택한 국가 및 도시 정보 (로컬 저장)</li>
-              <li>Google Analytics를 통한 익명 방문자 분석 데이터</li>
-            </ul>
-          </section>
+        <ul className="list-disc space-y-2 rounded-xl border border-slate-700 bg-slate-800/40 py-4 pl-9 pr-4">
+          <li>이름이나 연락처를 적지 않아도 여행 경비를 계산할 수 있습니다.</li>
+          <li>만든 일정은 이 브라우저에만 저장됩니다. ‘공유’를 누른 일정은 서버에도 저장됩니다.</li>
+          <li>AI 코스와 장소 검색에 적은 내용은 결과를 만들기 위해 서버와 외부 회사로 전달됩니다.</li>
+          <li>어떤 기능이 쓰이는지 이름 없이 기록합니다. 아래 스위치로 끌 수 있습니다.</li>
+          <li>방문 통계와 광고에 구글 쿠키를 씁니다.</li>
+        </ul>
 
-          <section className="space-y-3">
-            <h2 className="text-2xl font-semibold text-slate-100">2. 정보 저장 및 사용</h2>
-            <p className="text-slate-300">
-              입력하신 모든 여행 조건 정보는 <strong>귀하의 브라우저에만 저장</strong>되며, 
-              서버로 전송되지 않습니다. 당사는 이러한 정보를 수집, 저장 또는 공유하지 않습니다.
-            </p>
-          </section>
+        <Section title="1. 다루는 정보">
+          <div className="grid gap-3">
+            {ITEMS.map(item => (
+              <div key={item.when} className="rounded-xl border border-slate-700 p-4">
+                <h3 className="font-semibold text-slate-100">{item.when}</h3>
+                <Rows rows={[['정보', item.what], ['목적', item.why], ['보관', item.until]]} />
+                {item.note && <p className="mt-2 text-slate-400">{item.note}</p>}
+              </div>
+            ))}
+          </div>
+        </Section>
 
-          <section className="space-y-3">
-            <h2 className="text-2xl font-semibold text-slate-100">3. 외부 API 호출</h2>
-            <p className="text-slate-300">
-              본 사이트는 다음과 같은 외부 서비스를 사용합니다:
-            </p>
-            <ul className="list-disc list-inside space-y-2 text-slate-300 ml-2">
-              <li><strong>환율 정보:</strong> Open Exchange Rates API (https://open.er-api.com)</li>
-              <li><strong>블로그 검색:</strong> Naver Blog Search API (선택 사항)</li>
-              <li><strong>광고:</strong> Google AdSense</li>
-              <li><strong>분석:</strong> Vercel Analytics</li>
-            </ul>
-          </section>
+        <Section title="2. 이용 기록 끄기">
+          <UsageOptOut />
+          <p>
+            끄면 이 브라우저에서는 이용 기록을 더 보내지 않습니다. 유럽에서 접속했거나 브라우저에서 추적 거부
+            신호(DNT, GPC)를 켠 경우에는 처음부터 기록하지 않습니다. 이미 남은 기록은 누구의 것인지 알 수 없어
+            따로 찾아 지울 수 없으며, {KEEP_DAYS}일이 지나면 지워집니다.
+          </p>
+        </Section>
 
-          <section className="space-y-3">
-            <h2 className="text-2xl font-semibold text-slate-100">4. 데이터 기반</h2>
-            <p className="text-slate-300">
-              본 계산기의 여행 경비 데이터는 다음을 기반으로 합니다:
-            </p>
-            <ul className="list-disc list-inside space-y-2 text-slate-300 ml-2">
-              <li>항공권·숙소 공개 가격 조회(마이리얼트립) 및 환율 조회</li>
-              <li>공개 가능한 환율 데이터</li>
-              <li>각 국가의 계절별 항공료 변동 데이터</li>
-              <li>국가별 주요 휴일 및 성수기 정보</li>
-            </ul>
-          </section>
+        <Section title="3. 쿠키와 광고">
+          <ul className="list-disc space-y-2 pl-5">
+            <li>
+              <strong>구글 애널리틱스</strong>: 방문자 수와 본 페이지를 세려고 _ga로 시작하는 쿠키를 씁니다(기본 2년).
+              구글에는 방문 기록이 2개월, 방문자를 구분하는 값이 마지막 방문부터 14개월 동안 남습니다.{' '}
+              <Ext href="https://tools.google.com/dlpage/gaoptout?hl=ko">차단 프로그램</Ext>으로 막을 수 있고, 구글이
+              이 정보를 어떻게 쓰는지는{' '}
+              <Ext href="https://policies.google.com/technologies/partner-sites?hl=ko">구글 안내</Ext>에 있습니다.
+            </li>
+            <li>
+              <strong>구글 애드센스</strong>: 구글과{' '}
+              <Ext href="https://support.google.com/admanager/answer/94149?hl=ko">다른 광고 회사</Ext>는 쿠키를 사용해 이
+              사이트나 다른 사이트를 방문한 기록을 바탕으로 광고를 보여 줍니다. 구글의 맞춤 광고는{' '}
+              <Ext href="https://www.google.com/settings/ads">광고 설정</Ext>에서, 다른 광고 회사의 맞춤 광고 쿠키는{' '}
+              <Ext href="https://optout.aboutads.info/">aboutads.info</Ext>에서 끌 수 있습니다.
+            </li>
+            <li>
+              <strong>Vercel 방문 통계</strong>: 쿠키 없이 방문 수를 셉니다. 방문을 구분하는 값은 24시간 뒤 버려집니다.
+            </li>
+            <li>
+              <strong>이 브라우저의 저장 공간</strong>: 로그인 정보, 일정, 방문 횟수, 닫은 안내, 마지막으로 보여 준 배경
+              사진, 이용 기록을 껐는지를 저장합니다.
+            </li>
+          </ul>
+          <p>
+            브라우저 설정에서 쿠키와 사이트 데이터를 막거나 지울 수 있습니다. 사이트 데이터를 지우면 이 브라우저에 만든
+            일정도 함께 지워집니다.
+          </p>
+        </Section>
 
-          <section className="space-y-3">
-            <h2 className="text-2xl font-semibold text-slate-100">5. 쿠키 및 추적</h2>
-            <p className="text-slate-300">
-              본 사이트는 다음의 추적 도구를 사용합니다:
-            </p>
-            <ul className="list-disc list-inside space-y-2 text-slate-300 ml-2">
-              <li>Google AdSense: 광고 게재 및 성과 측정</li>
-              <li>Vercel Analytics: 방문자 통계 분석</li>
-            </ul>
-            <p className="text-slate-300 mt-3">
-              이러한 도구는 익명으로 작동하며, 개인을 식별할 수 있는 정보를 수집하지 않습니다.
-            </p>
-          </section>
+        <Section title="4. 맡기는 곳과 나라 밖 이전">
+          <p>
+            서버와 저장소가 미국에 있어 아래 정보는 나라 밖으로 전송됩니다. 해당 기능을 쓰는 때에 암호화된
+            연결(HTTPS)로 보냅니다.
+          </p>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {COMPANIES.map(c => (
+              <div key={c.name} className="rounded-xl border border-slate-700 p-4">
+                <h3 className="font-semibold"><Ext href={c.href}>{c.name}</Ext></h3>
+                <Rows rows={[['하는 일', c.does], ['정보', c.gets]]} />
+              </div>
+            ))}
+          </div>
+          <p>
+            위 ‘다루는 정보’에 적은 기간이 지나면 서버 저장소에서 지웁니다. 각 회사가 직접 받은 정보의 보관 기간과
+            연락처는 회사 이름을 누르면 나오는 안내를 따릅니다. 로그인, 공유, AI 코스, 장소 검색, 지도는 쓰지 않으면 관련
+            정보가 전달되지 않습니다. 접속 기록은 사이트를 보여 주는 데 필요해 거부할 수 없습니다.
+          </p>
+          <p>
+            항공권·숙소 가격(마이리얼트립), 블로그 글(네이버), 환율(open.er-api.com), 날씨(Open-Meteo)를 조회할 때는
+            방문자에 관한 정보를 보내지 않습니다.
+          </p>
+          <p>이 밖에는 법에 따라 요구받은 경우가 아니면 다른 곳에 정보를 넘기지 않습니다.</p>
+        </Section>
 
-          <section className="space-y-3">
-            <h2 className="text-2xl font-semibold text-slate-100">6. 사용자 권리</h2>
-            <p className="text-slate-300">
-              귀하는 언제든지:
-            </p>
-            <ul className="list-disc list-inside space-y-2 text-slate-300 ml-2">
-              <li>브라우저 설정을 통해 로컬 저장 데이터 삭제 가능</li>
-              <li>브라우저의 쿠키 및 추적 설정 조정 가능</li>
-            </ul>
-          </section>
+        <Section title="5. 보호와 삭제">
+          <p>
+            이용 기록은 운영자만 볼 수 있습니다. 보관 기간이 지난 기록은 저장소가 자동으로 지우고, 삭제를 요청받은
+            정보는 되살릴 수 없게 지웁니다.
+          </p>
+        </Section>
 
-          <section className="space-y-3">
-            <h2 className="text-2xl font-semibold text-slate-100">7. 문의</h2>
-            <p className="text-slate-300">
-              개인정보처리방침에 대한 질문이 있으신 경우, 
-              아래 이메일로 문의해 주세요.
-            </p>
-            <p className="text-slate-300 mt-3">
-              <strong>📧 문의 이메일:</strong>{' '}
-              <a 
-                href="mailto:snusmh@gmail.com" 
-                className="text-indigo-400 hover:text-indigo-300 underline"
-              >
-                snusmh@gmail.com
-              </a>
-            </p>
-          </section>
+        <Section title="6. 이용자의 권리">
+          <p>
+            자신의 정보를 보여 달라, 고쳐 달라, 지워 달라, 그만 써 달라고 언제든 요청할 수 있습니다. <Mail />로 보내
+            주세요. 공유한 일정에 관한 요청이면 링크 주소를 함께 적어 주세요.
+          </p>
+        </Section>
 
-          <section className="space-y-3 pt-8 border-t border-slate-700">
-            <p className="text-slate-400 text-sm">
-              이 개인정보처리방침은 예고 없이 변경될 수 있습니다. 
-              변경 사항은 본 페이지에 게시됩니다.
-            </p>
-          </section>
-        </div>
+        <Section title="7. 문의와 신고">
+          <p>개인정보 보호책임자: 트립비 운영자, <Mail /></p>
+          <p>개인정보 침해에 대한 신고와 상담은 다음 기관에서도 받습니다.</p>
+          <ul className="list-disc space-y-1 pl-5">
+            {HELP.map(h => (
+              <li key={h.name}><Ext href={h.href}>{h.name}</Ext> (국번 없이 {h.phone})</li>
+            ))}
+          </ul>
+        </Section>
+
+        <Section title="8. 바뀐 내용">
+          <p>
+            2026년 12월 24일: 이용 기록을 새로 남기기 시작했습니다. 이전 방침에는 입력한 정보가 서버로 전송되지
+            않는다고 적혀 있었지만 일정 공유, AI 코스, 장소 검색에서는 전송되므로, 전체 내용을 실제 동작에 맞게
+            고쳤습니다.
+          </p>
+          <p>내용이 바뀌면 이 자리에 날짜와 함께 적습니다.</p>
+        </Section>
       </div>
     </div>
   );

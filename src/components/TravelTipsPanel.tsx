@@ -26,7 +26,7 @@ export default function TravelTipsPanel() {
   if (!tip) return null;
 
   return (
-    <section className="relative overflow-hidden rounded-2xl p-4 border border-slate-700/60 bg-gradient-to-br from-slate-800 via-indigo-950/40 to-slate-800 shadow-lg">
+    <section data-u="side_panel" data-v="tip" className="relative overflow-hidden rounded-2xl p-4 border border-slate-700/60 bg-gradient-to-br from-slate-800 via-indigo-950/40 to-slate-800 shadow-lg">
       <div className="flex items-center justify-between mb-2">
         <span className="text-[10px] font-bold uppercase tracking-widest text-indigo-300">💡 여행 팁</span>
         <div className="flex items-center gap-1.5">

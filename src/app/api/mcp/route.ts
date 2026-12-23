@@ -1,7 +1,9 @@
 // TRIP-B public MCP server (Streamable HTTP, stateless JSON responses).
 // Add to any MCP client:  https://www.tripbudget.my/api/mcp
 
+import { after } from 'next/server';
 import { TOOLS } from '@/lib/mcp-tools';
+import { countToolCall } from '@/lib/usage/store';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 30;
@@ -51,6 +53,7 @@ async function handle(msg: Rpc): Promise<unknown | null> {
       try {
         const out = await tool.run((msg.params?.arguments as Record<string, unknown>) ?? {});
         console.log(JSON.stringify({ evt: 'mcp_call', tool: name }));
+        after(() => countToolCall('mcp', name));
         return ok({ content: [{ type: 'text', text: JSON.stringify(out, null, 2) }], structuredContent: out, isError: false });
       } catch (e) {
         return ok({ content: [{ type: 'text', text: `Error: ${(e as Error).message}` }], isError: true });

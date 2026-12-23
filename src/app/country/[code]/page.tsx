@@ -358,9 +358,9 @@ export default async function CountryPage({ params }: PageProps) {
         <section>
           <h2 className="text-xl font-bold mb-4">{country.nameKR} 여행 경비 자주 묻는 질문</h2>
           <div className="space-y-3">
-            {faq.map(f => (
+            {faq.map((f, i) => (
               <details key={f.q} className="bg-slate-800/50 rounded-xl p-4 border border-slate-700/60" open>
-                <summary className="font-semibold text-slate-200 cursor-pointer">{f.q}</summary>
+                <summary data-v={i + 1} className="font-semibold text-slate-200 cursor-pointer">{f.q}</summary>
                 <p className="text-sm text-slate-400 mt-2 leading-relaxed">{f.a}</p>
               </details>
             ))}

@@ -4,10 +4,12 @@ import { Country } from '@/types/travel';
 import { COUNTRIES, REGIONS } from '@/lib/travel-data';
 import { formatKRWShort } from '@/lib/utils';
 import { countryTripCost } from '@/lib/estimate';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useLang } from '@/context/LangContext';
 import { getVibe, type VibeId } from '@/lib/vibes';
 import { COUNTRY_PHOTOS } from '@/lib/country-photos';
+import { track } from '@/lib/usage/client';
+import { REGION_KEYS } from '@/lib/usage/values';
 
 interface Props {
   selectedCode: string | null;
@@ -44,6 +46,26 @@ export default function CountryGrid({ selectedCode, onSelect, style, duration, d
   if (vibe) {
     filtered.sort((a, b) => vibe.countries.indexOf(a.code) - vibe.countries.indexOf(b.code));
   }
+
+  // Usage record: only what a search led to, never the words typed.
+  const found = filtered.length === 0 ? 'none' : filtered.length === 1 ? filtered[0].code : 'many';
+  const noted = useRef('');
+  useEffect(() => {
+    if (!search) return;
+    const id = setTimeout(() => {
+      if (noted.current === search) return;
+      noted.current = search;
+      track('country_search', found);
+    }, 1500);
+    return () => clearTimeout(id);
+  }, [search, found]);
+  const pick = (code: string) => {
+    if (search && noted.current !== search) {
+      noted.current = search;
+      track('country_search', code);
+    }
+    onSelect(code);
+  };
 
   return (
     <div className="space-y-4">
@@ -82,6 +104,7 @@ export default function CountryGrid({ selectedCode, onSelect, style, duration, d
         {REGIONS.map(r => (
           <button
             key={r}
+            data-u="region" data-v={REGION_KEYS[r]}
             onClick={() => setRegion(r)}
             className={`px-3 py-1 rounded-full text-xs font-medium transition-all ${
               region === r
@@ -107,7 +130,7 @@ export default function CountryGrid({ selectedCode, onSelect, style, duration, d
               isSelected={isSelected}
               nights={duration}
               total={total}
-              onSelect={() => onSelect(country.code)}
+              onSelect={() => pick(country.code)}
             />
           );
         })}
@@ -147,6 +170,7 @@ function CountryCard({
 
   return (
     <button
+      data-u="country_open" data-v={country.code}
       onClick={onSelect}
       className={`group flex flex-col rounded-2xl text-left transition-all duration-200 hover:scale-[1.02] overflow-hidden border ${
         isSelected
