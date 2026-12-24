@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { isInApp, isKakao, outsideHref } from '@/lib/in-app';
 import { track, trackOnce } from '@/lib/usage/client';
 import { inAppBrowser } from '@/lib/usage/values';
 
@@ -9,41 +10,9 @@ interface Props {
   size?: 'large' | 'medium' | 'small';
   text?: 'signin_with' | 'continue_with';
   width?: number;
-  shape?: 'rectangular' | 'pill';
   // On narrow phones (<420px) render Google's square icon button so the
   // header doesn't overflow horizontally (Google's text button is >=200px).
   compactOnMobile?: boolean;
-}
-
-// Google Identity Services refuses to sign in inside these in-app webviews
-// (KakaoTalk, Instagram, Facebook, Naver, Line, Band, etc.). There is no
-// client-side workaround — we can only help the user escape into the real
-// system browser.
-function isBlockedWebview(ua: string): boolean {
-  return /(kakaotalk|kakao|inapp|naver\(inapp|whale\/inapp|instagram|fb_iab|fbav|fban|line\/|band\/|everytime|twitter|daum|zum|;\s*wv\))/i.test(ua);
-}
-function isKakaoWebview(ua: string): boolean {
-  return /kakaotalk|kakao/i.test(ua);
-}
-function isAndroid(ua: string): boolean {
-  return /android/i.test(ua);
-}
-
-// Build a deep link that opens the current URL in the device's real browser.
-function externalBrowserHref(url: string, ua: string): string | null {
-  if (isKakaoWebview(ua)) {
-    return `kakaotalk://web/openExternal?url=${encodeURIComponent(url)}`;
-  }
-  if (isAndroid(ua)) {
-    try {
-      const u = new URL(url);
-      const tail = `${u.pathname}${u.search}${u.hash}`;
-      return `intent://${u.host}${tail}#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=${encodeURIComponent(url)};end`;
-    } catch {
-      return null;
-    }
-  }
-  return null;
 }
 
 function GoogleG({ className = '' }: { className?: string }) {
@@ -62,7 +31,6 @@ export default function GoogleSignInButton({
   size = 'medium',
   text = 'signin_with',
   width,
-  shape: _shape = 'rectangular',
   compactOnMobile = false,
 }: Props) {
   const [ua, setUa] = useState('');
@@ -78,14 +46,16 @@ export default function GoogleSignInButton({
   }, [compactOnMobile]);
   const iconOnly = compactOnMobile && narrow;
   const [webview, setWebview] = useState(false);
+  // Ad blockers and some company networks stop Google's script.
+  const [unavailable, setUnavailable] = useState(false);
   const googleBtnRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (typeof navigator === 'undefined') return;
     const u = navigator.userAgent || '';
     setUa(u);
-    setWebview(isBlockedWebview(u));
-    if (isBlockedWebview(u)) trackOnce('login_blocked', inAppBrowser(u) || 'other');
+    setWebview(isInApp(u));
+    if (isInApp(u)) trackOnce('login_blocked', inAppBrowser(u) || 'other');
   }, []);
 
   // Google's renderButton clamps width to [200, 400].
@@ -125,8 +95,14 @@ export default function GoogleSignInButton({
       return true;
     };
     if (tryRender()) return;
+    const startedAt = Date.now();
     const i = setInterval(() => {
-      if (tryRender()) clearInterval(i);
+      if (tryRender()) {
+        clearInterval(i);
+        setUnavailable(false);
+      } else if (Date.now() - startedAt > 10_000) {
+        setUnavailable(true);
+      }
     }, 150);
     return () => {
       cancelled = true;
@@ -136,7 +112,7 @@ export default function GoogleSignInButton({
 
   if (webview) {
     const href = typeof window !== 'undefined' ? window.location.href : 'https://www.tripbudget.my';
-    const deepLink = externalBrowserHref(href, ua);
+    const deepLink = outsideHref(href, ua);
     const copyUrl = () => {
       try {
         navigator.clipboard?.writeText(href);
@@ -157,7 +133,7 @@ export default function GoogleSignInButton({
             rel="noopener"
             className="text-[12px] text-center px-3 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-semibold"
           >
-            ↗ {isKakaoWebview(ua) ? '기본 브라우저로 열기' : 'Chrome 으로 열기'}
+            ↗ {isKakao(ua) ? '기본 브라우저로 열기' : 'Chrome 으로 열기'}
           </a>
         ) : (
           <p className="text-[10px] text-slate-400 leading-relaxed px-1">
@@ -189,8 +165,9 @@ export default function GoogleSignInButton({
 
   return (
     <div
-      className="relative inline-block align-middle"
+      className={`relative inline-block align-middle ${unavailable ? 'opacity-50' : ''}`}
       style={{ width: targetWidth, height: skeletonHeight }}
+      title={unavailable ? '구글 로그인을 불러오지 못했어요. 광고 차단 기능을 끄고 새로고침해 보세요.' : undefined}
     >
       <div
         aria-hidden="true"
@@ -199,7 +176,7 @@ export default function GoogleSignInButton({
         <span className="inline-flex w-4 h-4 rounded-full bg-white p-[2px] shrink-0">
           <GoogleG className="w-full h-full" />
         </span>
-        {!iconOnly && <span>Google 로그인</span>}
+        {!iconOnly && <span>{unavailable ? '지금은 로그인할 수 없어요' : 'Google 로그인'}</span>}
       </div>
       <div
         ref={googleBtnRef}

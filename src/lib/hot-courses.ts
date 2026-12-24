@@ -11,7 +11,6 @@ export interface HotCourse {
   days: number;
   stops: string[];       // 3-5 stop names
   vibe: string;          // "포토제닉", "미식", "감성" 등
-  perDayKRW?: number;    // ballpark daily spend
 }
 
 export const HOT_COURSES: HotCourse[] = [
@@ -22,7 +21,6 @@ export const HOT_COURSES: HotCourse[] = [
     days: 5,
     stops: ['오사카 도톤보리', '교토 기온', '아라시야마', '우메다 야경', '나라 사슴공원'],
     vibe: '📸 포토제닉 · 🍜 미식',
-    perDayKRW: 140000,
   },
   {
     id: 'vn-central-5n',
@@ -31,7 +29,6 @@ export const HOT_COURSES: HotCourse[] = [
     days: 6,
     stops: ['다낭 미케비치', '바나힐', '호이안 올드타운', '호이안 야시장', '후에 왕궁'],
     vibe: '🌿 힐링 · 🌃 야경',
-    perDayKRW: 90000,
   },
   {
     id: 'th-bkk-3n',
@@ -40,7 +37,6 @@ export const HOT_COURSES: HotCourse[] = [
     days: 4,
     stops: ['왕궁·왓포', '짜뚜짝 마켓', '아이콘시암', '아유타야 일일투어', '루프탑 바'],
     vibe: '🛍️ 쇼핑 · 🍜 미식',
-    perDayKRW: 110000,
   },
   {
     id: 'fr-paris-5n',
@@ -49,7 +45,6 @@ export const HOT_COURSES: HotCourse[] = [
     days: 7,
     stops: ['에펠·트로카데로', '마레 지구', '루브르', '베르사유', '몽생미셸 1박'],
     vibe: '🎨 예술 · 📸 포토제닉',
-    perDayKRW: 270000,
   },
   {
     id: 'tw-taipei-3n',
@@ -58,7 +53,6 @@ export const HOT_COURSES: HotCourse[] = [
     days: 4,
     stops: ['스린 야시장', '지우펀 옛거리', '단수이 해질녘', '융캉제 소롱포', '베이터우 온천'],
     vibe: '🍜 미식 · 🌃 야경',
-    perDayKRW: 100000,
   },
   {
     id: 'gr-santorini-4n',
@@ -67,7 +61,6 @@ export const HOT_COURSES: HotCourse[] = [
     days: 5,
     stops: ['이아 선셋 포인트', '피라 캘데라', '레드비치', '아크로티리 유적', '와이너리 투어'],
     vibe: '📸 포토제닉 · 🌿 힐링',
-    perDayKRW: 230000,
   },
   {
     id: 'id-bali-5n',
@@ -76,7 +69,6 @@ export const HOT_COURSES: HotCourse[] = [
     days: 6,
     stops: ['우붓 몽키포레스트', '떠갈랄랑 라이스테라스', '짱구 비치', '울루와뚜 클라팝 선셋', '수상 사원 울룬다누'],
     vibe: '🌿 힐링 · 🏄 액티비티',
-    perDayKRW: 130000,
   },
   {
     id: 'tr-istanbul-cap-6n',
@@ -85,7 +77,6 @@ export const HOT_COURSES: HotCourse[] = [
     days: 8,
     stops: ['블루모스크', '그랜드 바자르', '보스포러스 크루즈', '괴레메 벌룬', '데린쿠유 지하도시'],
     vibe: '📸 포토제닉 · 🎨 문화',
-    perDayKRW: 140000,
   },
   {
     id: 'it-rome-nap-5n',
@@ -94,7 +85,6 @@ export const HOT_COURSES: HotCourse[] = [
     days: 6,
     stops: ['콜로세움', '바티칸', '우피치 미술관', '두오모', '포지타노 드라이브'],
     vibe: '🎨 예술 · 🍜 미식',
-    perDayKRW: 250000,
   },
   {
     id: 'us-nyc-4n',
@@ -103,7 +93,6 @@ export const HOT_COURSES: HotCourse[] = [
     days: 6,
     stops: ['소호·그리니치빌리지', '브루클린 덤보', '메트로폴리탄', '센트럴파크 자전거', '하이라인·첼시마켓'],
     vibe: '🛍️ 쇼핑 · 🎨 예술',
-    perDayKRW: 310000,
   },
 ];
 

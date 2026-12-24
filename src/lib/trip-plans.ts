@@ -11,6 +11,8 @@
 // Re-check monthly (weekly routine, first week of the month).
 
 export const PLAN_CHECKED_AT = '2026-12-06';
+/** Closures and price changes were looked up to the end of this month. */
+export const PLAN_NOTICES_UNTIL = '2027-03-31';
 
 /** KRW per one unit of local currency. open.er-api.com, 2026-12-05 update. */
 export const PLAN_FX = { date: '2026-12-05', JPY: 8.2045, TWD: 39.942, VND: 0.05057 } as const;
@@ -206,7 +208,7 @@ export const TRIP_PLANS: TripPlan[] = [
             body: '후시미이나리에서 게이한 전철로 기요미즈고조역까지 간 뒤 걸어 올라가요. 이 구간 운임은 확인하지 못해 합계에 넣지 않았어요.',
             cost: { amount: 500, cur: 'JPY' },
             hours: '6:00~18:00 (2026년 12월)',
-            caution: '12월 14일 12:30~15:30 오쿠노인 일부 통제. 2027년 시간표는 아직 공개 전',
+            caution: '2027년 시간표는 확인일에 아직 공개 전이었어요',
             src: { label: '기요미즈데라 참배 안내', url: 'https://www.kiyomizudera.or.jp/access.php', official: true },
           },
           {
@@ -286,7 +288,7 @@ export const TRIP_PLANS: TripPlan[] = [
             title: '나리타공항 → 게이세이우에노 (스카이라이너)',
             body: '운임 1,280엔에 라이너 요금 1,300엔을 더한 종이 승차권 기준이에요. IC카드는 2,567엔이에요. 아사쿠사 쪽에 묵으면 액세스특급으로 1,290엔에 갈 수 있어요.',
             cost: { amount: 2580, cur: 'JPY' },
-            caution: '2027년 3월 13일부터 라이너 요금이 200엔 올라 2,780엔',
+            caution: '2027년 3월 13일부터 라이너 요금이 200엔 올라 2,780엔이 될 예정',
             src: { label: '게이세이 스카이라이너 요금 안내', url: 'https://www.keisei.co.jp/keisei/tetudou/skyliner/jp/skyliner/ticket.php', official: true },
           },
           {
@@ -391,7 +393,7 @@ export const TRIP_PLANS: TripPlan[] = [
             title: '게이세이우에노 → 나리타공항 (스카이라이너)',
             body: '첫날과 같은 요금이에요.',
             cost: { amount: 2580, cur: 'JPY' },
-            caution: '2027년 3월 13일부터 2,780엔',
+            caution: '2027년 3월 13일부터 2,780엔 예정',
             src: { label: '게이세이 스카이라이너 요금 안내', url: 'https://www.keisei.co.jp/keisei/tetudou/skyliner/jp/skyliner/ticket.php', official: true },
           },
         ],
@@ -400,7 +402,7 @@ export const TRIP_PLANS: TripPlan[] = [
     notices: [
       '도쿄도청 전망대는 12월 29~31일과 1월 2~3일에 쉬어요.',
       '시부야 스카이는 1월 1일에 쉬고, 팀랩 플래닛은 2027년 1월 14일과 2월 4일에 쉬어요.',
-      '스카이라이너는 2027년 3월 13일부터 편도 2,780엔으로 올라요.',
+      '스카이라이너는 2027년 3월 13일부터 편도 2,780엔으로 오를 예정이에요.',
     ],
     extras: [
       {
@@ -540,7 +542,7 @@ export const TRIP_PLANS: TripPlan[] = [
             body: '오후 늦은 비행기 기준이에요. 넷째 날이 월요일이면 둘째 날 일정과 바꾸세요. 18세 미만은 무료예요.',
             cost: { amount: 350, cur: 'TWD' },
             hours: '화~일 09:00~17:00 (매표 16:30까지)',
-            caution: '월요일 휴관. 단 12/7, 1/18, 2/1, 2/8, 2/22, 3/1은 열어요',
+            caution: '월요일 휴관. 단 1/18, 2/1, 2/8, 2/22, 3/1은 열어요',
             src: { label: '국립고궁박물원 관람 시간 (2026-10-28 갱신)', url: 'https://www.npm.gov.tw/Articles.aspx?l=2&sno=02007001', official: true },
           },
           {
@@ -555,7 +557,7 @@ export const TRIP_PLANS: TripPlan[] = [
     ],
     notices: [
       '타이베이 101 전망대는 2027년 1월 18일부터 NT$800으로 오를 예정이에요.',
-      '고궁박물원은 월요일에 쉬어요. 12/7, 1/18, 2/1, 2/8, 2/22, 3/1은 예외로 열어요.',
+      '고궁박물원은 월요일에 쉬어요. 1/18, 2/1, 2/8, 2/22, 3/1은 예외로 열어요.',
       '중정기념당 의장대는 비가 오면 취소돼요.',
     ],
     extras: [

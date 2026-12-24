@@ -1,28 +1,36 @@
 import type { Metadata, Viewport } from 'next';
 import Script from 'next/script';
 import { Analytics } from '@vercel/analytics/next';
-import { Playfair_Display, Inter } from 'next/font/google';
+import localFont from 'next/font/local';
 import { LangProvider } from '@/context/LangContext';
 import { AuthProvider } from '@/context/AuthContext';
+import HomeOnlyTags from '@/components/HomeOnlyTags';
 import InstallApp from '@/components/InstallApp';
 import UsageTracker from '@/components/UsageTracker';
+import OfflineNotice from '@/components/OfflineNotice';
 import WinFlags from '@/components/WinFlags';
 import { OG_IMAGES } from '@/lib/og';
 import './globals.css';
 
-const playfair = Playfair_Display({
-  subsets: ['latin'],
-  weight: ['900'],
-  style: ['italic'],
-  variable: '--font-playfair',
-  display: 'swap',
-});
-const inter = Inter({
-  subsets: ['latin'],
-  weight: ['600', '800'],
+// The font files are kept in the repository: next/font/google downloads them on
+// every build, and a failed download broke the deploy twice (2026-12). They are
+// the Latin files Google serves, unchanged, with their licences next to them.
+// Nothing uses Inter at the moment, so no page preloads it. Playfair Display is
+// declared in TripBLogo.tsx, the only place that shows it.
+const inter = localFont({
+  src: [
+    { path: './fonts/Inter-Variable.latin.woff2', weight: '600', style: 'normal' },
+    { path: './fonts/Inter-Variable.latin.woff2', weight: '800', style: 'normal' },
+  ],
   variable: '--font-inter',
   display: 'swap',
+  preload: false,
 });
+
+// Google Analytics and AdSense belong to the real site only. Vercel sets
+// VERCEL_ENV while building (static pages) and while running (pages rebuilt
+// later); previews and local builds get neither script.
+const IS_LIVE_SITE = process.env.VERCEL_ENV === 'production';
 
 // The site is dark-only. Declaring it stops browsers from applying their own
 // forced dark transformation on top of our colours.
@@ -86,23 +94,18 @@ export const metadata: Metadata = {
   twitter: {
     card: 'summary_large_image',
   },
-  alternates: {
-    canonical: 'https://www.tripbudget.my',
-    languages: {
-      'ko': 'https://www.tripbudget.my',
-      'x-default': 'https://www.tripbudget.my',
-    },
-  },
+  // './' is the address of the page itself. A fixed address here would make any
+  // page without its own canonical look like a copy of the home page.
+  alternates: { canonical: './' },
 };
 
-// TODO: Replace ca-pub-XXXXXXXXXX with your actual AdSense publisher ID
 const ADSENSE_CLIENT = 'ca-pub-8900217994673939';
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     // suppressHydrationWarning: the "win-flags" script below adds a class to
     // <html> before React hydrates (same pattern as theme switchers).
-    <html lang="ko" className={`h-full ${playfair.variable} ${inter.variable}`} suppressHydrationWarning>
+    <html lang="ko" className={`h-full ${inter.variable}`} suppressHydrationWarning>
       <head>
         <link
           rel="alternate"
@@ -110,46 +113,38 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           title="TRIP-B RSS 피드"
           href="https://www.tripbudget.my/rss.xml"
         />
-        {/* Google Analytics */}
-        <Script
-          async
-          src="https://www.googletagmanager.com/gtag/js?id=G-BZXEXBE0GC"
-          strategy="afterInteractive"
-        />
-        <Script
-          id="google-analytics"
-          dangerouslySetInnerHTML={{
-            __html: `
-              window.dataLayer = window.dataLayer || [];
-              function gtag(){dataLayer.push(arguments);}
-              gtag('js', new Date());
-              gtag('config', 'G-BZXEXBE0GC');
-            `,
-          }}
-          strategy="afterInteractive"
-        />
-
-        {/* Google AdSense */}
-        <Script
-          async
-          src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${ADSENSE_CLIENT}`}
-          crossOrigin="anonymous"
-          strategy="afterInteractive"
-        />
+        {IS_LIVE_SITE && (
+          <>
+            {/* Google Analytics */}
+            <Script
+              async
+              src="https://www.googletagmanager.com/gtag/js?id=G-BZXEXBE0GC"
+              strategy="afterInteractive"
+            />
+            <Script
+              id="google-analytics"
+              dangerouslySetInnerHTML={{
+                __html: `
+                  window.dataLayer = window.dataLayer || [];
+                  function gtag(){dataLayer.push(arguments);}
+                  gtag('js', new Date());
+                  gtag('config', 'G-BZXEXBE0GC');
+                `,
+              }}
+              strategy="afterInteractive"
+            />
+            {/* Google AdSense. "lazyOnload": the ad script waits for the page
+                instead of competing with it for a phone's connection. */}
+            <Script
+              async
+              src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${ADSENSE_CLIENT}`}
+              crossOrigin="anonymous"
+              strategy="lazyOnload"
+            />
+          </>
+        )}
         <meta name="naver-site-verification" content="ab9c7b64d1277578ef377f6c41bcf88c94b0f479" />
-        {/* Google Identity Services — preconnect + load with high priority so
-            the login button is ready within the first paint. */}
-        <link rel="preconnect" href="https://accounts.google.com" />
-        <link rel="dns-prefetch" href="https://accounts.google.com" />
-        {/* Unsplash — the hero photo is picked client-side from this host so
-            we can't preload a specific URL, but warming the connection cuts
-            the first-paint hero delay by a round-trip. */}
-        <link rel="preconnect" href="https://images.unsplash.com" crossOrigin="anonymous" />
-        <link rel="dns-prefetch" href="https://images.unsplash.com" />
-        <Script
-          src="https://accounts.google.com/gsi/client"
-          strategy="beforeInteractive"
-        />
+        <HomeOnlyTags />
         {/* Windows has no flag emoji ("🇯🇵" renders as "JP"). Mark Windows so
             globals.css can put the flag-only web font first. Other systems
             keep their own flags and never download the font. */}
@@ -204,7 +199,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                   '드래그로 순서 바꾸는 여행 일정 관리',
                   '예산에 맞는 실시간 최저가 항공권·숙소 조회',
                   '무드(미식·예술·힐링·야경…)별 여행지 필터',
-                  '실시간 환율 · 항공권 성수기 반영',
+                  '오늘 환율 · 출발 월과 날짜별 항공권 시세 반영',
                   '항공 등급·숙소·식비 슬라이더 예산 시뮬레이터',
                 ],
               }),
@@ -213,6 +208,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         </div>
         <AuthProvider>
           <LangProvider>
+            <OfflineNotice />
             {children}
           </LangProvider>
         </AuthProvider>

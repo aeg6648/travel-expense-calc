@@ -1,228 +1,192 @@
 'use client';
 
-import { Country } from '@/types/travel';
-import { COUNTRIES, REGIONS } from '@/lib/travel-data';
-import { formatKRWShort } from '@/lib/utils';
-import { countryTripCost } from '@/lib/estimate';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { useLang } from '@/context/LangContext';
-import { getVibe, type VibeId } from '@/lib/vibes';
-import { COUNTRY_PHOTOS } from '@/lib/country-photos';
+import { COUNTRY_PHOTOS, fallbackGradient, photoUrl } from '@/lib/country-photos';
+import { man, partyCost, type TripConditions } from '@/lib/home/cost';
+import { findPlaces, type PlaceHit } from '@/lib/home/places';
+import { COUNTRIES, REGIONS } from '@/lib/travel-data';
 import { track } from '@/lib/usage/client';
 import { REGION_KEYS } from '@/lib/usage/values';
+import { getVibe, type VibeId } from '@/lib/vibes';
 
 interface Props {
-  selectedCode: string | null;
-  onSelect: (code: string) => void;
-  style: 'budget' | 'standard' | 'luxury';
-  /** Trip conditions chosen above the grid. The card prices follow them. */
-  duration: number;
-  departureDate: string;
-  krwPerUsd: number;
-  vibeId?: VibeId | null;
-  onClearVibe?: () => void;
-  /** Narrow side column (beside an open result): two cards per row instead of three. */
+  selectedCode?: string | null;
+  onSelect: (country: string, city?: string) => void;
+  /** The card prices follow these. */
+  conditions: TripConditions;
+  region: string;
+  onRegion: (region: string) => void;
+  mood: VibeId | null;
+  onClearMood: () => void;
+  /** Narrow side column (beside an open result): two cards per row. */
   compact?: boolean;
 }
 
-export default function CountryGrid({ selectedCode, onSelect, style, duration, departureDate, krwPerUsd, vibeId, onClearVibe, compact }: Props) {
+export default function CountryGrid({ selectedCode = null, onSelect, conditions, region, onRegion, mood, onClearMood, compact }: Props) {
   const { t } = useLang();
-  const [region, setRegion] = useState<string>('전체');
+  const id = useId();
   const [search, setSearch] = useState('');
+  const words = search.trim();
+  const vibe = getVibe(mood);
 
-  const vibe = getVibe(vibeId);
-  const vibeSet = vibe ? new Set(vibe.countries) : null;
-
-  const filtered = COUNTRIES.filter(c => {
-    const matchVibe = !vibeSet || vibeSet.has(c.code);
-    const matchRegion = region === '전체' || c.region === region;
-    const matchSearch = !search ||
-      c.nameKR.includes(search) ||
-      c.name.toLowerCase().includes(search.toLowerCase()) ||
-      c.tags.some(t => t.includes(search));
-    return matchVibe && matchRegion && matchSearch;
-  });
-  // When a vibe is active, keep the suggested order (best-fit first)
-  if (vibe) {
-    filtered.sort((a, b) => vibe.countries.indexOf(a.code) - vibe.countries.indexOf(b.code));
-  }
+  // Searching looks everywhere: someone who types a name wants that place, not
+  // "nothing found" because a filter was still on.
+  const list: PlaceHit[] = words
+    ? findPlaces(words)
+    : (vibe ? vibe.countries.flatMap(code => COUNTRIES.find(c => c.code === code) ?? []) : COUNTRIES)
+        .filter(c => region === '전체' || c.region === region)
+        .map(country => ({ country }));
 
   // Usage record: only what a search led to, never the words typed.
-  const found = filtered.length === 0 ? 'none' : filtered.length === 1 ? filtered[0].code : 'many';
+  const found = list.length === 0 ? 'none' : list.length === 1 ? list[0].country.code : 'many';
   const noted = useRef('');
   useEffect(() => {
-    if (!search) return;
+    if (!words) return;
     const id = setTimeout(() => {
-      if (noted.current === search) return;
-      noted.current = search;
+      if (noted.current === words) return;
+      noted.current = words;
       track('country_search', found);
     }, 1500);
     return () => clearTimeout(id);
-  }, [search, found]);
-  const pick = (code: string) => {
-    if (search && noted.current !== search) {
-      noted.current = search;
-      track('country_search', code);
+  }, [words, found]);
+  const pick = (hit: PlaceHit) => {
+    if (words && noted.current !== words) {
+      noted.current = words;
+      track('country_search', hit.country.code);
     }
-    onSelect(code);
+    onSelect(hit.country.code, hit.city?.slug ?? hit.other);
   };
 
   return (
     <div className="space-y-4">
-      {vibe && (
+      {vibe && !words && (
         <div className="flex items-center justify-between gap-3 p-3 rounded-xl border border-indigo-500/40 bg-gradient-to-r from-indigo-900/40 via-slate-800 to-slate-800">
-          <div className="flex items-center gap-2 min-w-0">
-            <span className="text-xl">{vibe.emoji}</span>
-            <div className="min-w-0">
-              <p className="text-[10px] font-bold uppercase tracking-widest text-indigo-300">무드 필터</p>
-              <p className="text-sm font-semibold text-slate-100 truncate">{vibe.label} 여행지 {filtered.length}곳</p>
-            </div>
-          </div>
-          {onClearVibe && (
-            <button
-              onClick={onClearVibe}
-              className="text-[11px] px-2.5 py-1 rounded-lg bg-slate-700/60 hover:bg-slate-700 text-slate-300 hover:text-white transition-colors shrink-0"
-            >필터 해제</button>
-          )}
+          <p className="flex items-center gap-2 min-w-0 text-sm font-semibold text-slate-100">
+            <span className="text-xl" aria-hidden>{vibe.emoji}</span>
+            <span className="truncate">{vibe.label} 여행지 {list.length}곳</span>
+          </p>
+          <button type="button" onClick={onClearMood} className="text-xs px-3 h-9 rounded-lg bg-slate-700/60 hover:bg-slate-700 text-slate-200 hover:text-white transition-colors shrink-0">
+            전체 보기
+          </button>
         </div>
       )}
 
-      <div className="relative">
+      <form
+        role="search"
+        className="relative"
+        onSubmit={e => {
+          e.preventDefault();
+          if (words && list.length === 1) pick(list[0]);
+          else (document.activeElement as HTMLElement | null)?.blur(); // puts the phone keyboard away
+        }}
+      >
+        <label htmlFor={id} className="sr-only">{t.searchPlaceholder}</label>
         <input
-          type="text"
+          id={id} type="text" enterKeyHint="search" autoComplete="off"
           placeholder={t.searchPlaceholder}
           value={search}
           onChange={e => setSearch(e.target.value)}
-          className="w-full bg-slate-700/50 border border-slate-600 rounded-xl px-4 py-2.5 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-indigo-500 transition-colors"
+          onKeyDown={e => { if (e.key === 'Escape' && search) { e.stopPropagation(); setSearch(''); } }}
+          className="w-full h-11 bg-slate-700/50 border border-slate-600 rounded-xl px-4 pr-11 text-base sm:text-sm text-slate-100 placeholder-slate-400 focus:outline-none focus:border-indigo-400 focus-visible:ring-2 focus-visible:ring-indigo-400/60 transition-colors"
         />
         {search && (
-          <button onClick={() => setSearch('')} className="absolute right-3 top-2.5 text-slate-500 hover:text-slate-300 text-sm">✕</button>
+          <button type="button" aria-label="검색어 지우기" onClick={() => setSearch('')} className="absolute right-0 top-0 w-11 h-11 text-slate-300 hover:text-white text-sm">✕</button>
         )}
-      </div>
+      </form>
 
-      <div className="flex flex-wrap gap-1.5">
-        {REGIONS.map(r => (
-          <button
-            key={r}
-            data-u="region" data-v={REGION_KEYS[r]}
-            onClick={() => setRegion(r)}
-            className={`px-3 py-1 rounded-full text-xs font-medium transition-all ${
-              region === r
-                ? 'bg-indigo-600 text-white'
-                : 'bg-slate-700/50 text-slate-400 border border-slate-600 hover:border-slate-500 hover:text-slate-200'
-            }`}
-          >
-            {t.regionLabels[r as keyof typeof t.regionLabels] ?? r}
+      {!words && (
+        <div role="group" aria-label="지역" className="flex flex-wrap gap-1.5">
+          {REGIONS.map(r => (
+            <button
+              key={r} type="button" aria-pressed={region === r}
+              data-u="region" data-v={REGION_KEYS[r]}
+              onClick={() => onRegion(r)}
+              className={`px-3 h-8 rounded-full text-xs font-medium transition-colors border ${
+                region === r
+                  ? 'bg-indigo-600 text-white border-indigo-600'
+                  : 'bg-slate-700/50 text-slate-300 border-slate-600 hover:border-slate-500 hover:text-white'
+              }`}
+            >
+              {t.regionLabels[r as keyof typeof t.regionLabels] ?? r}
+            </button>
+          ))}
+        </div>
+      )}
+
+      <p role="status" className="sr-only">{list.length}곳</p>
+
+      {list.length > 0 ? (
+        <ul className={`grid grid-cols-2 gap-3 ${compact ? '' : 'sm:grid-cols-3'}`}>
+          {list.map(hit => (
+            <li key={hit.country.code} className="flex">
+              <PlaceCard hit={hit} conditions={conditions} isSelected={selectedCode === hit.country.code} onSelect={() => pick(hit)} />
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <div className="text-center py-8 space-y-3 text-sm text-slate-300">
+          <p>
+            {words
+              ? '아직 그 이름으로는 찾을 수 없어요. 나라 이름이나 큰 도시 이름으로 찾아보세요.'
+              : `${vibe ? `${vibe.label}에 어울리는 곳이 ` : ''}이 지역에는 없어요.`}
+          </p>
+          <button type="button" onClick={() => { setSearch(''); onRegion('전체'); }} className="h-10 px-4 rounded-xl border border-slate-600 text-xs text-slate-100 hover:border-slate-500">
+            {words ? '전체 목록 보기' : '모든 지역 보기'}
           </button>
-        ))}
-      </div>
-
-      <div className={`grid grid-cols-2 gap-3 ${compact ? '' : 'sm:grid-cols-3'}`}>
-        {filtered.map(country => {
-          // Same calculation as the detail card (CostSummaryCard), so the
-          // price on the card is the price shown after clicking it.
-          const { total } = countryTripCost(country, style, duration, departureDate, krwPerUsd);
-          const isSelected = selectedCode === country.code;
-          return (
-            <CountryCard
-              key={country.code}
-              country={country}
-              isSelected={isSelected}
-              nights={duration}
-              total={total}
-              onSelect={() => pick(country.code)}
-            />
-          );
-        })}
-      </div>
-
-      {filtered.length === 0 && (
-        <div className="text-center py-8 text-slate-500">
-          <p>{t.noSearchResults}</p>
         </div>
       )}
     </div>
   );
 }
 
-function CountryCard({
-  country,
-  isSelected,
-  nights,
-  total,
-  onSelect,
-}: {
-  country: Country;
-  isSelected: boolean;
-  nights: number;
-  total: number;
-  onSelect: () => void;
-}) {
+function PlaceCard({ hit, conditions, isSelected, onSelect }: { hit: PlaceHit; conditions: TripConditions; isSelected: boolean; onSelect: () => void }) {
   const { t } = useLang();
-
-  const costLabel = `${nights}${t.nightUnit} 약 ${formatKRWShort(total)}원`;
-  const photo = COUNTRY_PHOTOS[country.code];
-  const fallbackStyle = photo
-    ? { background: `linear-gradient(135deg, ${photo.fallbackFrom}, ${photo.fallbackTo})` }
-    : { background: 'linear-gradient(135deg, #312e81, #3730a3)' };
-
-  const [imgError, setImgError] = useState(false);
+  const { country, city, other } = hit;
+  const [noPhoto, setNoPhoto] = useState(false);
+  const photo = noPhoto ? undefined : COUNTRY_PHOTOS[country.code];
+  // Same calculation as the detail, so the price on the card is the price
+  // shown after opening it.
+  const cost = partyCost(country, conditions, city);
+  const region = t.regionLabels[country.region as keyof typeof t.regionLabels] ?? country.region;
 
   return (
     <button
+      type="button"
       data-u="country_open" data-v={country.code}
       onClick={onSelect}
-      className={`group flex flex-col rounded-2xl text-left transition-all duration-200 hover:scale-[1.02] overflow-hidden border ${
-        isSelected
-          ? 'border-indigo-500 shadow-lg shadow-indigo-900/40 ring-2 ring-indigo-500/30'
-          : 'border-slate-700/60 hover:border-slate-500'
+      aria-current={isSelected || undefined}
+      className={`group w-full flex flex-col rounded-2xl text-left transition-all duration-200 hover:scale-[1.02] overflow-hidden border ${
+        isSelected ? 'border-indigo-500 shadow-lg shadow-indigo-900/40 ring-2 ring-indigo-500/30' : 'border-slate-700/60 hover:border-slate-500'
       }`}
     >
-      {/* Photo header */}
-      <div className="h-28 flex-shrink-0 relative overflow-hidden" style={imgError || !photo ? fallbackStyle : {}}>
-        {photo && !imgError && (
-          <img
-            src={photo.url}
-            alt={country.nameKR}
-            loading="lazy"
-            decoding="async"
-            className="w-full h-full object-cover"
-            onError={() => setImgError(true)}
-          />
+      <span className="block h-28 shrink-0 relative overflow-hidden" style={photo ? undefined : { background: fallbackGradient(country.code) }}>
+        {photo && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={photoUrl(photo, 500)} alt="" loading="lazy" decoding="async" className="w-full h-full object-cover" onError={() => setNoPhoto(true)} />
         )}
-        {/* 상단 그라디언트 - 국기 가독성 */}
-        <div className="absolute inset-0 bg-gradient-to-b from-black/50 via-transparent to-transparent" />
-        {/* 하단 그라디언트 - 텍스트 가독성 */}
-        <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/10 to-transparent" />
-        {/* 상단 좌: 국기 */}
-        <span className="absolute top-2.5 left-3 text-2xl text-white" style={{ filter: 'drop-shadow(0 1px 3px rgba(0,0,0,0.7))' }}>
-          {country.flag}
+        {/* Two shades: the top one for the flag, the bottom one for the name. */}
+        <span className="absolute inset-0 bg-gradient-to-b from-black/50 via-transparent to-transparent" />
+        <span className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/10 to-transparent" />
+        <span aria-hidden className="absolute top-2.5 left-3 text-2xl text-white" style={{ filter: 'drop-shadow(0 1px 3px rgba(0,0,0,0.7))' }}>{country.flag}</span>
+        <span className="absolute bottom-0 inset-x-0 px-3 py-2.5" style={{ textShadow: '0 1px 4px rgba(0,0,0,0.8)' }}>
+          <span className="block font-bold text-white text-sm leading-tight">{city?.nameKR ?? other ?? country.nameKR}</span>
+          <span className="block text-white/85 text-[11px] mt-0.5">{city || other ? country.nameKR : region}</span>
         </span>
-        {/* 하단: 국가명 + 지역 */}
-        <div className="absolute bottom-0 left-0 right-0 px-3 py-2.5">
-          <p className="font-bold text-white text-sm leading-tight" style={{ textShadow: '0 1px 4px rgba(0,0,0,0.8)' }}>
-            {country.nameKR}
-          </p>
-          <p className="text-white/70 text-[10px] mt-0.5">{t.regionLabels[country.region as keyof typeof t.regionLabels] ?? country.region}</p>
-        </div>
         {isSelected && (
-          <span className="absolute top-2.5 right-2.5 w-5 h-5 rounded-full bg-indigo-500 flex items-center justify-center text-[10px] text-white font-bold shadow">✓</span>
+          <span aria-hidden className="absolute top-2.5 right-2.5 w-5 h-5 rounded-full bg-indigo-500 flex items-center justify-center text-[10px] text-white font-bold shadow">✓</span>
         )}
-      </div>
-
-      {/* Content */}
-      <div className="p-3 bg-slate-800 flex-1">
-        <p className="text-xs font-semibold text-indigo-400 mb-2">
-          {costLabel}
-        </p>
-        <div className="flex flex-wrap gap-1">
+      </span>
+      <span className="block p-3 bg-slate-800 flex-1">
+        <span className="block text-xs font-semibold text-indigo-300 mb-2">
+          {conditions.nights}{t.nightUnit}{conditions.people > 1 ? ` ${conditions.people}명` : ''} 약 {man(cost.total)}
+        </span>
+        <span className="flex flex-wrap gap-1">
           {country.tags.slice(0, 2).map(tag => (
-            <span key={tag} className="text-[10px] px-1.5 py-0.5 rounded-full bg-slate-700 text-slate-400">
-              #{tag}
-            </span>
+            <span key={tag} className="text-[11px] px-1.5 py-0.5 rounded-full bg-slate-700 text-slate-300">#{tag}</span>
           ))}
-        </div>
-      </div>
+        </span>
+      </span>
     </button>
   );
 }

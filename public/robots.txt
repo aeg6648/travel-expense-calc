@@ -1,59 +1,44 @@
+# /api/mcp and /api/v1/ are the public AI endpoints and /api/og/ draws preview
+# images. The rest of /api/ is internal (live price lookups). /go counts clicks
+# to booking sites, so crawlers must not follow it.
 User-agent: *
 Allow: /
 Allow: /api/mcp
 Allow: /api/v1/
+Allow: /api/og/
 Disallow: /api/
 Disallow: /go
+
+# Search engines. The simulator and the comparison tool are one page each; the
+# links to them carry the visitor's choices, thousands of addresses that all
+# show the same page. Link preview bots are not listed here: a shared
+# /plan?... link needs its preview.
+User-agent: Googlebot
+User-agent: Yeti
+User-agent: NaverBot
+User-agent: Bingbot
+User-agent: Daum
+Allow: /
+Allow: /api/mcp
+Allow: /api/v1/
+Allow: /api/og/
+Disallow: /api/
+Disallow: /go
+Disallow: /plan?
+Disallow: /compare?
 
 # AI assistants and AI search crawlers are welcome.
-# /api/mcp and /api/v1/ are the public AI endpoints; the rest of /api/ is
-# internal (live price lookups) and is not for crawling.
 User-agent: GPTBot
-Allow: /
-Allow: /api/mcp
-Allow: /api/v1/
-Disallow: /api/
-Disallow: /go
-
 User-agent: ChatGPT-User
-Allow: /
-Allow: /api/mcp
-Allow: /api/v1/
-Disallow: /api/
-Disallow: /go
-
 User-agent: OAI-SearchBot
-Allow: /
-Allow: /api/mcp
-Allow: /api/v1/
-Disallow: /api/
-Disallow: /go
-
 User-agent: ClaudeBot
-Allow: /
-Allow: /api/mcp
-Allow: /api/v1/
-Disallow: /api/
-Disallow: /go
-
 User-agent: Claude-User
-Allow: /
-Allow: /api/mcp
-Allow: /api/v1/
-Disallow: /api/
-Disallow: /go
-
 User-agent: PerplexityBot
-Allow: /
-Allow: /api/mcp
-Allow: /api/v1/
-Disallow: /api/
-Disallow: /go
-
 User-agent: Google-Extended
 Allow: /
 Allow: /api/mcp
 Allow: /api/v1/
+Allow: /api/og/
 Disallow: /api/
 Disallow: /go
 
@@ -63,17 +48,5 @@ Disallow: /go
 # are separate crawlers and stay allowed.
 User-agent: meta-externalagent
 Disallow: /
-
-User-agent: Yeti
-Allow: /
-Disallow: /api/
-
-User-agent: NaverBot
-Allow: /
-Disallow: /api/
-
-User-agent: Googlebot
-Allow: /
-Disallow: /api/
 
 Sitemap: https://www.tripbudget.my/sitemap.xml

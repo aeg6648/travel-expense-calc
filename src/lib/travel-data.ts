@@ -1,4 +1,4 @@
-import { Country } from '@/types/travel';
+import type { Country } from '@/types/travel';
 
 export const COUNTRIES: Country[] = [
   {
@@ -13,39 +13,13 @@ export const COUNTRIES: Country[] = [
     description: '가깝고 맛있는 여행지. 환율 변동에 민감한 편.',
     tags: ['맛집', '온천', '역사', '쇼핑'],
     cities: ['도쿄', '오사카', '교토', '후쿠오카', '홋카이도'],
-    costs: {
-      budget: {
-        min: 850000, avg: 1050000, max: 1300000,
-        breakdown: { flight: 380000, accommodation: 200000, food: 150000, localTransport: 120000, activities: 80000, shopping: 120000 },
-      },
-      standard: {
-        min: 1400000, avg: 1850000, max: 2400000,
-        breakdown: { flight: 500000, accommodation: 500000, food: 280000, localTransport: 180000, activities: 180000, shopping: 210000 },
-      },
-      luxury: {
-        min: 2800000, avg: 4200000, max: 6500000,
-        breakdown: { flight: 900000, accommodation: 1500000, food: 600000, localTransport: 350000, activities: 450000, shopping: 400000 },
-      },
-    },
-    flight: {
-      basePriceKRW: 380000,
-      monthlyMultipliers: [1.3, 1.1, 1.0, 1.0, 1.0, 1.1, 1.5, 1.6, 1.4, 1.2, 1.1, 1.5],
-      holidayMultiplier: 1.8,
-      airlineOptions: [
-        { name: '대한항공', priceMultiplier: 1.3 },
-        { name: '아시아나', priceMultiplier: 1.2 },
-        { name: '제주항공', priceMultiplier: 0.85 },
-        { name: '진에어', priceMultiplier: 0.82 },
-      ],
-    },
-    blogData: [],
     historicalRates: [
-      { year: 2020, krwPerUsd: 1180, krwPerLocal: 11.0, localInflationPct: 0 },
-      { year: 2021, krwPerUsd: 1145, krwPerLocal: 10.6, localInflationPct: -0.2 },
-      { year: 2022, krwPerUsd: 1300, krwPerLocal: 9.7, localInflationPct: 2.5 },
-      { year: 2023, krwPerUsd: 1320, krwPerLocal: 9.1, localInflationPct: 3.2 },
-      { year: 2024, krwPerUsd: 1380, krwPerLocal: 8.9, localInflationPct: 2.7 },
-      { year: 2025, krwPerUsd: 1450, krwPerLocal: 9.6, localInflationPct: 2.8 },
+      { year: 2020, krwPerUsd: 1180, krwPerLocal: 11.05, localInflationPct: 0 },
+      { year: 2021, krwPerUsd: 1145, krwPerLocal: 10.42, localInflationPct: -0.2 },
+      { year: 2022, krwPerUsd: 1292, krwPerLocal: 9.823, localInflationPct: 2.5 },
+      { year: 2023, krwPerUsd: 1307, krwPerLocal: 9.297, localInflationPct: 3.3 },
+      { year: 2024, krwPerUsd: 1364, krwPerLocal: 9.001, localInflationPct: 2.7 },
+      { year: 2025, krwPerUsd: 1422, krwPerLocal: 9.501, localInflationPct: 3.2 },
     ],
   },
   {
@@ -60,39 +34,13 @@ export const COUNTRIES: Country[] = [
     description: '저렴한 물가와 화려한 사원. 배낭여행의 성지.',
     tags: ['해변', '사원', '마사지', '야시장'],
     cities: ['방콕', '치앙마이', '푸켓', '파타야'],
-    costs: {
-      budget: {
-        min: 700000, avg: 870000, max: 1100000,
-        breakdown: { flight: 450000, accommodation: 100000, food: 80000, localTransport: 60000, activities: 60000, shopping: 120000 },
-      },
-      standard: {
-        min: 1100000, avg: 1500000, max: 2000000,
-        breakdown: { flight: 580000, accommodation: 280000, food: 180000, localTransport: 120000, activities: 140000, shopping: 200000 },
-      },
-      luxury: {
-        min: 2200000, avg: 3300000, max: 5000000,
-        breakdown: { flight: 1100000, accommodation: 900000, food: 350000, localTransport: 200000, activities: 350000, shopping: 400000 },
-      },
-    },
-    flight: {
-      basePriceKRW: 450000,
-      monthlyMultipliers: [1.3, 1.1, 0.9, 0.9, 0.9, 0.9, 1.0, 1.0, 0.9, 0.9, 1.1, 1.5],
-      holidayMultiplier: 1.9,
-      airlineOptions: [
-        { name: '대한항공', priceMultiplier: 1.3 },
-        { name: '타이항공', priceMultiplier: 1.15 },
-        { name: '에어아시아', priceMultiplier: 0.80 },
-        { name: '제주항공', priceMultiplier: 0.88 },
-      ],
-    },
-    blogData: [],
     historicalRates: [
-      { year: 2020, krwPerUsd: 1180, krwPerLocal: 36, localInflationPct: 0 },
-      { year: 2021, krwPerUsd: 1145, krwPerLocal: 35, localInflationPct: 1.2 },
-      { year: 2022, krwPerUsd: 1300, krwPerLocal: 36, localInflationPct: 6.1 },
-      { year: 2023, krwPerUsd: 1320, krwPerLocal: 38, localInflationPct: 1.2 },
-      { year: 2024, krwPerUsd: 1380, krwPerLocal: 39, localInflationPct: 0.9 },
-      { year: 2025, krwPerUsd: 1450, krwPerLocal: 40, localInflationPct: 1.0 },
+      { year: 2020, krwPerUsd: 1180, krwPerLocal: 37.7, localInflationPct: -0.8 },
+      { year: 2021, krwPerUsd: 1145, krwPerLocal: 35.79, localInflationPct: 1.2 },
+      { year: 2022, krwPerUsd: 1292, krwPerLocal: 36.85, localInflationPct: 6.1 },
+      { year: 2023, krwPerUsd: 1307, krwPerLocal: 37.55, localInflationPct: 1.2 },
+      { year: 2024, krwPerUsd: 1364, krwPerLocal: 38.65, localInflationPct: 0.4 },
+      { year: 2025, krwPerUsd: 1422, krwPerLocal: 43.25, localInflationPct: -0.1 },
     ],
   },
   {
@@ -107,39 +55,13 @@ export const COUNTRIES: Country[] = [
     description: '저렴하고 맛있는 쌀국수의 나라. 다낭·하노이·호이안.',
     tags: ['해변', '음식', '역사', '자연'],
     cities: ['하노이', '다낭', '호치민', '호이안'],
-    costs: {
-      budget: {
-        min: 600000, avg: 780000, max: 1000000,
-        breakdown: { flight: 400000, accommodation: 90000, food: 70000, localTransport: 60000, activities: 60000, shopping: 100000 },
-      },
-      standard: {
-        min: 950000, avg: 1250000, max: 1700000,
-        breakdown: { flight: 500000, accommodation: 250000, food: 150000, localTransport: 100000, activities: 120000, shopping: 130000 },
-      },
-      luxury: {
-        min: 1800000, avg: 2700000, max: 4200000,
-        breakdown: { flight: 900000, accommodation: 800000, food: 300000, localTransport: 180000, activities: 280000, shopping: 240000 },
-      },
-    },
-    flight: {
-      basePriceKRW: 400000,
-      monthlyMultipliers: [1.4, 1.1, 0.9, 0.8, 0.8, 0.9, 0.9, 1.0, 0.9, 0.9, 1.0, 1.4],
-      holidayMultiplier: 1.9,
-      airlineOptions: [
-        { name: '대한항공', priceMultiplier: 1.25 },
-        { name: '베트남항공', priceMultiplier: 1.1 },
-        { name: '제주항공', priceMultiplier: 0.82 },
-        { name: '비엣젯', priceMultiplier: 0.75 },
-      ],
-    },
-    blogData: [],
     historicalRates: [
-      { year: 2020, krwPerUsd: 1180, krwPerLocal: 0.051, localInflationPct: 0 },
-      { year: 2021, krwPerUsd: 1145, krwPerLocal: 0.050, localInflationPct: 1.8 },
-      { year: 2022, krwPerUsd: 1300, krwPerLocal: 0.054, localInflationPct: 3.2 },
-      { year: 2023, krwPerUsd: 1320, krwPerLocal: 0.056, localInflationPct: 3.5 },
-      { year: 2024, krwPerUsd: 1380, krwPerLocal: 0.057, localInflationPct: 4.0 },
-      { year: 2025, krwPerUsd: 1450, krwPerLocal: 0.058, localInflationPct: 3.8 },
+      { year: 2020, krwPerUsd: 1180, krwPerLocal: 0.05071, localInflationPct: 3.2 },
+      { year: 2021, krwPerUsd: 1145, krwPerLocal: 0.0498, localInflationPct: 1.8 },
+      { year: 2022, krwPerUsd: 1292, krwPerLocal: 0.05509, localInflationPct: 3.2 },
+      { year: 2023, krwPerUsd: 1307, krwPerLocal: 0.05481, localInflationPct: 3.3 },
+      { year: 2024, krwPerUsd: 1364, krwPerLocal: 0.05443, localInflationPct: 3.6 },
+      { year: 2025, krwPerUsd: 1422, krwPerLocal: 0.0548, localInflationPct: 3.3 },
     ],
   },
   {
@@ -154,39 +76,13 @@ export const COUNTRIES: Country[] = [
     description: '야시장과 버블티의 나라. 짧게 다녀오기 좋은 여행지.',
     tags: ['야시장', '음식', '온천', '자연'],
     cities: ['타이베이', '화롄', '타이중'],
-    costs: {
-      budget: {
-        min: 650000, avg: 820000, max: 1050000,
-        breakdown: { flight: 360000, accommodation: 160000, food: 100000, localTransport: 80000, activities: 60000, shopping: 60000 },
-      },
-      standard: {
-        min: 1000000, avg: 1350000, max: 1750000,
-        breakdown: { flight: 460000, accommodation: 380000, food: 200000, localTransport: 130000, activities: 100000, shopping: 80000 },
-      },
-      luxury: {
-        min: 2000000, avg: 2900000, max: 4500000,
-        breakdown: { flight: 850000, accommodation: 1000000, food: 380000, localTransport: 250000, activities: 220000, shopping: 200000 },
-      },
-    },
-    flight: {
-      basePriceKRW: 360000,
-      monthlyMultipliers: [1.2, 1.0, 0.9, 0.9, 0.9, 1.0, 1.1, 1.3, 1.1, 1.0, 1.0, 1.3],
-      holidayMultiplier: 1.7,
-      airlineOptions: [
-        { name: '대한항공', priceMultiplier: 1.3 },
-        { name: '에바항공', priceMultiplier: 1.1 },
-        { name: '제주항공', priceMultiplier: 0.85 },
-        { name: '타이거에어', priceMultiplier: 0.78 },
-      ],
-    },
-    blogData: [],
     historicalRates: [
-      { year: 2020, krwPerUsd: 1180, krwPerLocal: 40, localInflationPct: 0 },
-      { year: 2021, krwPerUsd: 1145, krwPerLocal: 40, localInflationPct: 2.0 },
-      { year: 2022, krwPerUsd: 1300, krwPerLocal: 43, localInflationPct: 3.0 },
-      { year: 2023, krwPerUsd: 1320, krwPerLocal: 43, localInflationPct: 2.5 },
-      { year: 2024, krwPerUsd: 1380, krwPerLocal: 44, localInflationPct: 2.0 },
-      { year: 2025, krwPerUsd: 1450, krwPerLocal: 46, localInflationPct: 2.2 },
+      { year: 2020, krwPerUsd: 1180, krwPerLocal: 40.01, localInflationPct: -0.2 },
+      { year: 2021, krwPerUsd: 1145, krwPerLocal: 40.94, localInflationPct: 2 },
+      { year: 2022, krwPerUsd: 1292, krwPerLocal: 43.35, localInflationPct: 2.9 },
+      { year: 2023, krwPerUsd: 1307, krwPerLocal: 41.97, localInflationPct: 2.5 },
+      { year: 2024, krwPerUsd: 1364, krwPerLocal: 42.5, localInflationPct: 2.2 },
+      { year: 2025, krwPerUsd: 1422, krwPerLocal: 45.64, localInflationPct: 1.7 },
     ],
   },
   {
@@ -200,39 +96,13 @@ export const COUNTRIES: Country[] = [
     defaultDuration: 4,
     description: '깨끗하고 안전한 도시국가. 물가는 높지만 관리가 잘 됨.',
     tags: ['야경', '쇼핑', '음식', '현대도시'],
-    costs: {
-      budget: {
-        min: 1100000, avg: 1400000, max: 1800000,
-        breakdown: { flight: 550000, accommodation: 350000, food: 200000, localTransport: 100000, activities: 100000, shopping: 100000 },
-      },
-      standard: {
-        min: 1800000, avg: 2500000, max: 3500000,
-        breakdown: { flight: 700000, accommodation: 800000, food: 400000, localTransport: 180000, activities: 220000, shopping: 200000 },
-      },
-      luxury: {
-        min: 3500000, avg: 5500000, max: 8000000,
-        breakdown: { flight: 1200000, accommodation: 2000000, food: 800000, localTransport: 300000, activities: 600000, shopping: 600000 },
-      },
-    },
-    flight: {
-      basePriceKRW: 550000,
-      monthlyMultipliers: [1.1, 1.0, 0.9, 0.9, 0.9, 1.0, 1.1, 1.2, 0.9, 0.9, 1.0, 1.3],
-      holidayMultiplier: 1.7,
-      airlineOptions: [
-        { name: '싱가포르항공', priceMultiplier: 1.4 },
-        { name: '대한항공', priceMultiplier: 1.2 },
-        { name: '스쿠트', priceMultiplier: 0.75 },
-        { name: '제주항공', priceMultiplier: 0.85 },
-      ],
-    },
-    blogData: [],
     historicalRates: [
-      { year: 2020, krwPerUsd: 1180, krwPerLocal: 870, localInflationPct: 0 },
-      { year: 2021, krwPerUsd: 1145, krwPerLocal: 845, localInflationPct: 2.3 },
-      { year: 2022, krwPerUsd: 1300, krwPerLocal: 940, localInflationPct: 6.1 },
-      { year: 2023, krwPerUsd: 1320, krwPerLocal: 980, localInflationPct: 4.8 },
-      { year: 2024, krwPerUsd: 1380, krwPerLocal: 1020, localInflationPct: 2.4 },
-      { year: 2025, krwPerUsd: 1450, krwPerLocal: 1070, localInflationPct: 2.0 },
+      { year: 2020, krwPerUsd: 1180, krwPerLocal: 855.2, localInflationPct: -0.2 },
+      { year: 2021, krwPerUsd: 1145, krwPerLocal: 851.8, localInflationPct: 2.3 },
+      { year: 2022, krwPerUsd: 1292, krwPerLocal: 936.8, localInflationPct: 6.1 },
+      { year: 2023, krwPerUsd: 1307, krwPerLocal: 972.8, localInflationPct: 4.8 },
+      { year: 2024, krwPerUsd: 1364, krwPerLocal: 1020, localInflationPct: 2.4 },
+      { year: 2025, krwPerUsd: 1422, krwPerLocal: 1088, localInflationPct: 0.9 },
     ],
   },
   {
@@ -247,39 +117,13 @@ export const COUNTRIES: Country[] = [
     description: '세상에서 가장 맑은 바다. 세부·보홀·팔라완.',
     tags: ['해변', '스쿠버다이빙', '리조트', '자연'],
     cities: ['세부', '보홀', '팔라완'],
-    costs: {
-      budget: {
-        min: 600000, avg: 780000, max: 1000000,
-        breakdown: { flight: 400000, accommodation: 120000, food: 80000, localTransport: 60000, activities: 70000, shopping: 50000 },
-      },
-      standard: {
-        min: 950000, avg: 1300000, max: 1800000,
-        breakdown: { flight: 520000, accommodation: 300000, food: 170000, localTransport: 100000, activities: 150000, shopping: 60000 },
-      },
-      luxury: {
-        min: 2000000, avg: 3200000, max: 5000000,
-        breakdown: { flight: 1000000, accommodation: 1000000, food: 350000, localTransport: 200000, activities: 450000, shopping: 200000 },
-      },
-    },
-    flight: {
-      basePriceKRW: 400000,
-      monthlyMultipliers: [1.2, 1.1, 0.9, 0.8, 0.8, 0.9, 1.0, 1.1, 1.0, 0.9, 1.0, 1.4],
-      holidayMultiplier: 1.8,
-      airlineOptions: [
-        { name: '대한항공', priceMultiplier: 1.3 },
-        { name: '필리핀항공', priceMultiplier: 1.1 },
-        { name: '세부퍼시픽', priceMultiplier: 0.80 },
-        { name: '제주항공', priceMultiplier: 0.88 },
-      ],
-    },
-    blogData: [],
     historicalRates: [
-      { year: 2020, krwPerUsd: 1180, krwPerLocal: 24, localInflationPct: 0 },
-      { year: 2021, krwPerUsd: 1145, krwPerLocal: 23, localInflationPct: 3.9 },
-      { year: 2022, krwPerUsd: 1300, krwPerLocal: 24, localInflationPct: 5.8 },
-      { year: 2023, krwPerUsd: 1320, krwPerLocal: 24, localInflationPct: 6.0 },
-      { year: 2024, krwPerUsd: 1380, krwPerLocal: 25, localInflationPct: 3.0 },
-      { year: 2025, krwPerUsd: 1450, krwPerLocal: 26, localInflationPct: 2.5 },
+      { year: 2020, krwPerUsd: 1180, krwPerLocal: 23.79, localInflationPct: 2.4 },
+      { year: 2021, krwPerUsd: 1145, krwPerLocal: 23.24, localInflationPct: 3.9 },
+      { year: 2022, krwPerUsd: 1292, krwPerLocal: 23.7, localInflationPct: 5.8 },
+      { year: 2023, krwPerUsd: 1307, krwPerLocal: 23.51, localInflationPct: 6 },
+      { year: 2024, krwPerUsd: 1364, krwPerLocal: 23.81, localInflationPct: 3.2 },
+      { year: 2025, krwPerUsd: 1422, krwPerLocal: 24.73, localInflationPct: 1.7 },
     ],
   },
   {
@@ -294,39 +138,13 @@ export const COUNTRIES: Country[] = [
     description: '신들의 섬 발리. 우붓·꾸따·스미냑·짱구.',
     tags: ['해변', '요가', '서핑', '자연'],
     cities: ['꾸따', '우붓', '스미냑', '짱구'],
-    costs: {
-      budget: {
-        min: 750000, avg: 970000, max: 1250000,
-        breakdown: { flight: 480000, accommodation: 130000, food: 90000, localTransport: 80000, activities: 80000, shopping: 110000 },
-      },
-      standard: {
-        min: 1200000, avg: 1700000, max: 2300000,
-        breakdown: { flight: 620000, accommodation: 400000, food: 200000, localTransport: 150000, activities: 180000, shopping: 150000 },
-      },
-      luxury: {
-        min: 2500000, avg: 3900000, max: 6500000,
-        breakdown: { flight: 1100000, accommodation: 1400000, food: 450000, localTransport: 280000, activities: 380000, shopping: 290000 },
-      },
-    },
-    flight: {
-      basePriceKRW: 480000,
-      monthlyMultipliers: [1.2, 1.0, 0.9, 0.8, 0.8, 0.9, 1.2, 1.3, 1.0, 0.9, 1.0, 1.5],
-      holidayMultiplier: 1.9,
-      airlineOptions: [
-        { name: '대한항공', priceMultiplier: 1.3 },
-        { name: '가루다인도네시아', priceMultiplier: 1.15 },
-        { name: '에어아시아', priceMultiplier: 0.80 },
-        { name: '제주항공', priceMultiplier: 0.88 },
-      ],
-    },
-    blogData: [],
     historicalRates: [
-      { year: 2020, krwPerUsd: 1180, krwPerLocal: 0.082, localInflationPct: 0 },
-      { year: 2021, krwPerUsd: 1145, krwPerLocal: 0.080, localInflationPct: 1.6 },
-      { year: 2022, krwPerUsd: 1300, krwPerLocal: 0.089, localInflationPct: 4.2 },
-      { year: 2023, krwPerUsd: 1320, krwPerLocal: 0.087, localInflationPct: 3.7 },
-      { year: 2024, krwPerUsd: 1380, krwPerLocal: 0.088, localInflationPct: 2.8 },
-      { year: 2025, krwPerUsd: 1450, krwPerLocal: 0.091, localInflationPct: 2.5 },
+      { year: 2020, krwPerUsd: 1180, krwPerLocal: 0.08111, localInflationPct: 1.9 },
+      { year: 2021, krwPerUsd: 1145, krwPerLocal: 0.08005, localInflationPct: 1.6 },
+      { year: 2022, krwPerUsd: 1292, krwPerLocal: 0.08697, localInflationPct: 4.2 },
+      { year: 2023, krwPerUsd: 1307, krwPerLocal: 0.08574, localInflationPct: 3.7 },
+      { year: 2024, krwPerUsd: 1364, krwPerLocal: 0.08601, localInflationPct: 2.2 },
+      { year: 2025, krwPerUsd: 1422, krwPerLocal: 0.08629, localInflationPct: 1.9 },
     ],
   },
   {
@@ -340,39 +158,13 @@ export const COUNTRIES: Country[] = [
     defaultDuration: 4,
     description: '야경이 아름다운 동양의 진주. 딤섬과 쇼핑.',
     tags: ['야경', '딤섬', '쇼핑', '트램'],
-    costs: {
-      budget: {
-        min: 950000, avg: 1200000, max: 1550000,
-        breakdown: { flight: 500000, accommodation: 300000, food: 180000, localTransport: 80000, activities: 60000, shopping: 80000 },
-      },
-      standard: {
-        min: 1500000, avg: 2100000, max: 2900000,
-        breakdown: { flight: 650000, accommodation: 700000, food: 350000, localTransport: 150000, activities: 120000, shopping: 130000 },
-      },
-      luxury: {
-        min: 3000000, avg: 4800000, max: 7500000,
-        breakdown: { flight: 1200000, accommodation: 1800000, food: 700000, localTransport: 250000, activities: 350000, shopping: 500000 },
-      },
-    },
-    flight: {
-      basePriceKRW: 500000,
-      monthlyMultipliers: [1.2, 1.1, 0.9, 0.9, 0.9, 1.0, 1.1, 1.2, 0.9, 0.9, 1.0, 1.4],
-      holidayMultiplier: 1.8,
-      airlineOptions: [
-        { name: '대한항공', priceMultiplier: 1.25 },
-        { name: '캐세이퍼시픽', priceMultiplier: 1.15 },
-        { name: '홍콩익스프레스', priceMultiplier: 0.78 },
-        { name: '제주항공', priceMultiplier: 0.87 },
-      ],
-    },
-    blogData: [],
     historicalRates: [
-      { year: 2020, krwPerUsd: 1180, krwPerLocal: 152, localInflationPct: 0 },
-      { year: 2021, krwPerUsd: 1145, krwPerLocal: 147, localInflationPct: 1.6 },
-      { year: 2022, krwPerUsd: 1300, krwPerLocal: 168, localInflationPct: 1.9 },
-      { year: 2023, krwPerUsd: 1320, krwPerLocal: 169, localInflationPct: 2.1 },
-      { year: 2024, krwPerUsd: 1380, krwPerLocal: 177, localInflationPct: 1.0 },
-      { year: 2025, krwPerUsd: 1450, krwPerLocal: 186, localInflationPct: 1.5 },
+      { year: 2020, krwPerUsd: 1180, krwPerLocal: 152, localInflationPct: 0.3 },
+      { year: 2021, krwPerUsd: 1145, krwPerLocal: 147.2, localInflationPct: 1.6 },
+      { year: 2022, krwPerUsd: 1292, krwPerLocal: 164.8, localInflationPct: 1.9 },
+      { year: 2023, krwPerUsd: 1307, krwPerLocal: 166.8, localInflationPct: 2.1 },
+      { year: 2024, krwPerUsd: 1364, krwPerLocal: 174.6, localInflationPct: 1.7 },
+      { year: 2025, krwPerUsd: 1422, krwPerLocal: 182.3, localInflationPct: 1.4 },
     ],
   },
   {
@@ -387,39 +179,13 @@ export const COUNTRIES: Country[] = [
     description: '에펠탑과 루브르. 낭만적인 파리지앵 라이프.',
     tags: ['문화', '미술관', '음식', '명품'],
     cities: ['파리', '니스', '리옹'],
-    costs: {
-      budget: {
-        min: 2400000, avg: 3200000, max: 4200000,
-        breakdown: { flight: 1200000, accommodation: 700000, food: 500000, localTransport: 250000, activities: 300000, shopping: 250000 },
-      },
-      standard: {
-        min: 3800000, avg: 5200000, max: 7000000,
-        breakdown: { flight: 1500000, accommodation: 1500000, food: 900000, localTransport: 400000, activities: 500000, shopping: 400000 },
-      },
-      luxury: {
-        min: 7000000, avg: 11000000, max: 18000000,
-        breakdown: { flight: 2500000, accommodation: 4000000, food: 1800000, localTransport: 700000, activities: 1000000, shopping: 1000000 },
-      },
-    },
-    flight: {
-      basePriceKRW: 1200000,
-      monthlyMultipliers: [0.9, 0.9, 1.0, 1.1, 1.2, 1.4, 1.6, 1.5, 1.2, 1.0, 0.9, 1.0],
-      holidayMultiplier: 1.7,
-      airlineOptions: [
-        { name: '대한항공', priceMultiplier: 1.1 },
-        { name: '에어프랑스', priceMultiplier: 1.15 },
-        { name: '핀에어', priceMultiplier: 0.90 },
-        { name: '터키항공', priceMultiplier: 0.85 },
-      ],
-    },
-    blogData: [],
     historicalRates: [
-      { year: 2020, krwPerUsd: 1180, krwPerLocal: 1320, localInflationPct: 0 },
-      { year: 2021, krwPerUsd: 1145, krwPerLocal: 1350, localInflationPct: 2.1 },
-      { year: 2022, krwPerUsd: 1300, krwPerLocal: 1280, localInflationPct: 5.9 },
-      { year: 2023, krwPerUsd: 1320, krwPerLocal: 1410, localInflationPct: 5.7 },
-      { year: 2024, krwPerUsd: 1380, krwPerLocal: 1490, localInflationPct: 2.3 },
-      { year: 2025, krwPerUsd: 1450, krwPerLocal: 1600, localInflationPct: 2.5 },
+      { year: 2020, krwPerUsd: 1180, krwPerLocal: 1344, localInflationPct: 0.5 },
+      { year: 2021, krwPerUsd: 1145, krwPerLocal: 1353, localInflationPct: 1.6 },
+      { year: 2022, krwPerUsd: 1292, krwPerLocal: 1358, localInflationPct: 5.2 },
+      { year: 2023, krwPerUsd: 1307, krwPerLocal: 1413, localInflationPct: 4.9 },
+      { year: 2024, krwPerUsd: 1364, krwPerLocal: 1475, localInflationPct: 2 },
+      { year: 2025, krwPerUsd: 1422, krwPerLocal: 1604, localInflationPct: 0.9 },
     ],
   },
   {
@@ -434,39 +200,13 @@ export const COUNTRIES: Country[] = [
     description: '바르셀로나와 가우디. 플라멩코와 파에야의 나라.',
     tags: ['건축', '해변', '음식', '축구'],
     cities: ['바르셀로나', '마드리드', '세비야'],
-    costs: {
-      budget: {
-        min: 2200000, avg: 2900000, max: 3800000,
-        breakdown: { flight: 1100000, accommodation: 600000, food: 450000, localTransport: 250000, activities: 280000, shopping: 220000 },
-      },
-      standard: {
-        min: 3500000, avg: 4800000, max: 6500000,
-        breakdown: { flight: 1400000, accommodation: 1300000, food: 800000, localTransport: 380000, activities: 450000, shopping: 470000 },
-      },
-      luxury: {
-        min: 6500000, avg: 10000000, max: 16000000,
-        breakdown: { flight: 2300000, accommodation: 3500000, food: 1700000, localTransport: 700000, activities: 900000, shopping: 900000 },
-      },
-    },
-    flight: {
-      basePriceKRW: 1100000,
-      monthlyMultipliers: [0.9, 0.9, 1.0, 1.1, 1.2, 1.4, 1.6, 1.5, 1.1, 1.0, 0.9, 1.0],
-      holidayMultiplier: 1.7,
-      airlineOptions: [
-        { name: '대한항공', priceMultiplier: 1.1 },
-        { name: '이베리아', priceMultiplier: 1.1 },
-        { name: '터키항공', priceMultiplier: 0.85 },
-        { name: '핀에어', priceMultiplier: 0.88 },
-      ],
-    },
-    blogData: [],
     historicalRates: [
-      { year: 2020, krwPerUsd: 1180, krwPerLocal: 1320, localInflationPct: 0 },
-      { year: 2021, krwPerUsd: 1145, krwPerLocal: 1350, localInflationPct: 3.1 },
-      { year: 2022, krwPerUsd: 1300, krwPerLocal: 1280, localInflationPct: 8.4 },
-      { year: 2023, krwPerUsd: 1320, krwPerLocal: 1410, localInflationPct: 3.5 },
-      { year: 2024, krwPerUsd: 1380, krwPerLocal: 1490, localInflationPct: 2.8 },
-      { year: 2025, krwPerUsd: 1450, krwPerLocal: 1600, localInflationPct: 2.5 },
+      { year: 2020, krwPerUsd: 1180, krwPerLocal: 1344, localInflationPct: -0.3 },
+      { year: 2021, krwPerUsd: 1145, krwPerLocal: 1353, localInflationPct: 3.1 },
+      { year: 2022, krwPerUsd: 1292, krwPerLocal: 1358, localInflationPct: 8.4 },
+      { year: 2023, krwPerUsd: 1307, krwPerLocal: 1413, localInflationPct: 3.5 },
+      { year: 2024, krwPerUsd: 1364, krwPerLocal: 1475, localInflationPct: 2.8 },
+      { year: 2025, krwPerUsd: 1422, krwPerLocal: 1604, localInflationPct: 2.7 },
     ],
   },
   {
@@ -481,39 +221,13 @@ export const COUNTRIES: Country[] = [
     description: '동서양이 만나는 이스탄불. 열기구와 카파도키아.',
     tags: ['열기구', '역사', '음식', '자연'],
     cities: ['이스탄불', '카파도키아'],
-    costs: {
-      budget: {
-        min: 1400000, avg: 1900000, max: 2500000,
-        breakdown: { flight: 900000, accommodation: 280000, food: 200000, localTransport: 150000, activities: 180000, shopping: 190000 },
-      },
-      standard: {
-        min: 2300000, avg: 3200000, max: 4500000,
-        breakdown: { flight: 1100000, accommodation: 700000, food: 400000, localTransport: 250000, activities: 350000, shopping: 400000 },
-      },
-      luxury: {
-        min: 4500000, avg: 7000000, max: 11000000,
-        breakdown: { flight: 1800000, accommodation: 2500000, food: 800000, localTransport: 500000, activities: 700000, shopping: 700000 },
-      },
-    },
-    flight: {
-      basePriceKRW: 900000,
-      monthlyMultipliers: [0.9, 0.9, 1.0, 1.1, 1.2, 1.3, 1.5, 1.4, 1.2, 1.0, 0.9, 0.9],
-      holidayMultiplier: 1.6,
-      airlineOptions: [
-        { name: '터키항공', priceMultiplier: 1.0 },
-        { name: '대한항공', priceMultiplier: 1.2 },
-        { name: '아시아나', priceMultiplier: 1.15 },
-        { name: '이지젯(경유)', priceMultiplier: 0.90 },
-      ],
-    },
-    blogData: [],
     historicalRates: [
-      { year: 2020, krwPerUsd: 1180, krwPerLocal: 148, localInflationPct: 0 },
-      { year: 2021, krwPerUsd: 1145, krwPerLocal: 105, localInflationPct: 19.6 },
-      { year: 2022, krwPerUsd: 1300, krwPerLocal: 72, localInflationPct: 72.3 },
-      { year: 2023, krwPerUsd: 1320, krwPerLocal: 46, localInflationPct: 64.3 },
-      { year: 2024, krwPerUsd: 1380, krwPerLocal: 43, localInflationPct: 47.8 },
-      { year: 2025, krwPerUsd: 1450, krwPerLocal: 40, localInflationPct: 35.0 },
+      { year: 2020, krwPerUsd: 1180, krwPerLocal: 168, localInflationPct: 12.3 },
+      { year: 2021, krwPerUsd: 1145, krwPerLocal: 128.9, localInflationPct: 19.6 },
+      { year: 2022, krwPerUsd: 1292, krwPerLocal: 77.91, localInflationPct: 72.3 },
+      { year: 2023, krwPerUsd: 1307, krwPerLocal: 54.91, localInflationPct: 53.9 },
+      { year: 2024, krwPerUsd: 1364, krwPerLocal: 41.49, localInflationPct: 58.5 },
+      { year: 2025, krwPerUsd: 1422, krwPerLocal: 35.95, localInflationPct: 34.9 },
     ],
   },
   {
@@ -528,39 +242,13 @@ export const COUNTRIES: Country[] = [
     description: '뉴욕·LA·라스베가스. 스케일이 다른 여행.',
     tags: ['쇼핑', '음식', '관광지', '자연'],
     cities: ['뉴욕', 'LA', '라스베가스', '샌프란시스코'],
-    costs: {
-      budget: {
-        min: 2500000, avg: 3400000, max: 4500000,
-        breakdown: { flight: 1100000, accommodation: 700000, food: 600000, localTransport: 400000, activities: 350000, shopping: 250000 },
-      },
-      standard: {
-        min: 4000000, avg: 5800000, max: 8000000,
-        breakdown: { flight: 1400000, accommodation: 1600000, food: 1000000, localTransport: 600000, activities: 700000, shopping: 500000 },
-      },
-      luxury: {
-        min: 8000000, avg: 13000000, max: 22000000,
-        breakdown: { flight: 2500000, accommodation: 4500000, food: 2000000, localTransport: 1200000, activities: 1500000, shopping: 1300000 },
-      },
-    },
-    flight: {
-      basePriceKRW: 1100000,
-      monthlyMultipliers: [0.9, 0.9, 1.0, 1.0, 1.1, 1.3, 1.5, 1.4, 1.1, 1.0, 0.9, 1.2],
-      holidayMultiplier: 1.8,
-      airlineOptions: [
-        { name: '대한항공', priceMultiplier: 1.1 },
-        { name: '아시아나', priceMultiplier: 1.1 },
-        { name: '델타', priceMultiplier: 1.0 },
-        { name: '유나이티드', priceMultiplier: 1.0 },
-      ],
-    },
-    blogData: [],
     historicalRates: [
-      { year: 2020, krwPerUsd: 1180, krwPerLocal: 1180, localInflationPct: 0 },
+      { year: 2020, krwPerUsd: 1180, krwPerLocal: 1180, localInflationPct: 1.2 },
       { year: 2021, krwPerUsd: 1145, krwPerLocal: 1145, localInflationPct: 4.7 },
-      { year: 2022, krwPerUsd: 1300, krwPerLocal: 1300, localInflationPct: 8.0 },
-      { year: 2023, krwPerUsd: 1320, krwPerLocal: 1320, localInflationPct: 4.1 },
-      { year: 2024, krwPerUsd: 1380, krwPerLocal: 1380, localInflationPct: 2.9 },
-      { year: 2025, krwPerUsd: 1450, krwPerLocal: 1450, localInflationPct: 3.2 },
+      { year: 2022, krwPerUsd: 1292, krwPerLocal: 1292, localInflationPct: 8 },
+      { year: 2023, krwPerUsd: 1307, krwPerLocal: 1307, localInflationPct: 4.1 },
+      { year: 2024, krwPerUsd: 1364, krwPerLocal: 1364, localInflationPct: 2.9 },
+      { year: 2025, krwPerUsd: 1422, krwPerLocal: 1422, localInflationPct: 2.7 },
     ],
   },
   {
@@ -575,39 +263,13 @@ export const COUNTRIES: Country[] = [
     description: '시드니·멜번·골드코스트. 드넓은 자연과 워홀의 나라.',
     tags: ['자연', '해변', '워킹홀리데이', '도시'],
     cities: ['시드니', '멜버른', '골드코스트'],
-    costs: {
-      budget: {
-        min: 2300000, avg: 3100000, max: 4200000,
-        breakdown: { flight: 1000000, accommodation: 700000, food: 600000, localTransport: 350000, activities: 250000, shopping: 200000 },
-      },
-      standard: {
-        min: 3700000, avg: 5300000, max: 7500000,
-        breakdown: { flight: 1300000, accommodation: 1600000, food: 1000000, localTransport: 600000, activities: 500000, shopping: 300000 },
-      },
-      luxury: {
-        min: 7000000, avg: 11000000, max: 18000000,
-        breakdown: { flight: 2200000, accommodation: 4000000, food: 2000000, localTransport: 1000000, activities: 1000000, shopping: 800000 },
-      },
-    },
-    flight: {
-      basePriceKRW: 1000000,
-      monthlyMultipliers: [1.4, 1.2, 1.0, 0.9, 0.9, 0.9, 1.0, 1.1, 1.0, 0.9, 0.9, 1.3],
-      holidayMultiplier: 1.7,
-      airlineOptions: [
-        { name: '대한항공', priceMultiplier: 1.1 },
-        { name: '콴타스', priceMultiplier: 1.15 },
-        { name: '진에어', priceMultiplier: 0.90 },
-        { name: '스쿠트', priceMultiplier: 0.85 },
-      ],
-    },
-    blogData: [],
     historicalRates: [
-      { year: 2020, krwPerUsd: 1180, krwPerLocal: 808, localInflationPct: 0 },
-      { year: 2021, krwPerUsd: 1145, krwPerLocal: 840, localInflationPct: 2.8 },
-      { year: 2022, krwPerUsd: 1300, krwPerLocal: 910, localInflationPct: 6.6 },
-      { year: 2023, krwPerUsd: 1320, krwPerLocal: 888, localInflationPct: 5.6 },
-      { year: 2024, krwPerUsd: 1380, krwPerLocal: 920, localInflationPct: 3.4 },
-      { year: 2025, krwPerUsd: 1450, krwPerLocal: 950, localInflationPct: 2.8 },
+      { year: 2020, krwPerUsd: 1180, krwPerLocal: 811.3, localInflationPct: 0.8 },
+      { year: 2021, krwPerUsd: 1145, krwPerLocal: 858.9, localInflationPct: 2.9 },
+      { year: 2022, krwPerUsd: 1292, krwPerLocal: 895.5, localInflationPct: 6.6 },
+      { year: 2023, krwPerUsd: 1307, krwPerLocal: 867, localInflationPct: 5.6 },
+      { year: 2024, krwPerUsd: 1364, krwPerLocal: 899.1, localInflationPct: 3.2 },
+      { year: 2025, krwPerUsd: 1422, krwPerLocal: 916, localInflationPct: 2.9 },
     ],
   },
   {
@@ -622,39 +284,13 @@ export const COUNTRIES: Country[] = [
     description: '로마·피렌체·베네치아. 역사와 미식의 나라.',
     tags: ['역사', '미술', '음식', '패션'],
     cities: ['로마', '피렌체', '베네치아', '나폴리'],
-    costs: {
-      budget: {
-        min: 2200000, avg: 3000000, max: 4000000,
-        breakdown: { flight: 1100000, accommodation: 650000, food: 500000, localTransport: 280000, activities: 270000, shopping: 200000 },
-      },
-      standard: {
-        min: 3600000, avg: 5000000, max: 6800000,
-        breakdown: { flight: 1450000, accommodation: 1400000, food: 900000, localTransport: 420000, activities: 450000, shopping: 380000 },
-      },
-      luxury: {
-        min: 6800000, avg: 11000000, max: 18000000,
-        breakdown: { flight: 2500000, accommodation: 4200000, food: 1800000, localTransport: 700000, activities: 1000000, shopping: 800000 },
-      },
-    },
-    flight: {
-      basePriceKRW: 1100000,
-      monthlyMultipliers: [0.9, 0.9, 1.0, 1.1, 1.2, 1.4, 1.6, 1.5, 1.2, 1.0, 0.9, 1.0],
-      holidayMultiplier: 1.7,
-      airlineOptions: [
-        { name: '대한항공', priceMultiplier: 1.1 },
-        { name: '알이탈리아나', priceMultiplier: 1.1 },
-        { name: '터키항공', priceMultiplier: 0.87 },
-        { name: '핀에어', priceMultiplier: 0.90 },
-      ],
-    },
-    blogData: [],
     historicalRates: [
-      { year: 2020, krwPerUsd: 1180, krwPerLocal: 1320, localInflationPct: 0 },
-      { year: 2021, krwPerUsd: 1145, krwPerLocal: 1350, localInflationPct: 1.9 },
-      { year: 2022, krwPerUsd: 1300, krwPerLocal: 1280, localInflationPct: 8.7 },
-      { year: 2023, krwPerUsd: 1320, krwPerLocal: 1410, localInflationPct: 5.9 },
-      { year: 2024, krwPerUsd: 1380, krwPerLocal: 1490, localInflationPct: 1.0 },
-      { year: 2025, krwPerUsd: 1450, krwPerLocal: 1600, localInflationPct: 1.8 },
+      { year: 2020, krwPerUsd: 1180, krwPerLocal: 1344, localInflationPct: -0.1 },
+      { year: 2021, krwPerUsd: 1145, krwPerLocal: 1353, localInflationPct: 1.9 },
+      { year: 2022, krwPerUsd: 1292, krwPerLocal: 1358, localInflationPct: 8.2 },
+      { year: 2023, krwPerUsd: 1307, krwPerLocal: 1413, localInflationPct: 5.6 },
+      { year: 2024, krwPerUsd: 1364, krwPerLocal: 1475, localInflationPct: 1 },
+      { year: 2025, krwPerUsd: 1422, krwPerLocal: 1604, localInflationPct: 1.5 },
     ],
   },
   {
@@ -669,39 +305,13 @@ export const COUNTRIES: Country[] = [
     description: '다채로운 역사 문명과 현대 도시가 공존하는 거대한 여행지.',
     tags: ['역사', '문화', '음식', '쇼핑', '자연'],
     cities: ['베이징', '상하이', '시안', '광저우', '청두'],
-    costs: {
-      budget: {
-        min: 800000, avg: 1000000, max: 1250000,
-        breakdown: { flight: 420000, accommodation: 180000, food: 130000, localTransport: 100000, activities: 90000, shopping: 80000 },
-      },
-      standard: {
-        min: 1400000, avg: 1800000, max: 2300000,
-        breakdown: { flight: 560000, accommodation: 420000, food: 260000, localTransport: 180000, activities: 180000, shopping: 200000 },
-      },
-      luxury: {
-        min: 2800000, avg: 4000000, max: 6000000,
-        breakdown: { flight: 950000, accommodation: 1400000, food: 550000, localTransport: 300000, activities: 400000, shopping: 400000 },
-      },
-    },
-    flight: {
-      basePriceKRW: 420000,
-      monthlyMultipliers: [1.4, 1.1, 1.0, 0.9, 0.9, 1.0, 1.2, 1.1, 1.0, 1.0, 1.1, 1.5],
-      holidayMultiplier: 1.9,
-      airlineOptions: [
-        { name: '대한항공', priceMultiplier: 1.3 },
-        { name: '아시아나', priceMultiplier: 1.2 },
-        { name: '중국국제항공', priceMultiplier: 1.0 },
-        { name: '에어서울', priceMultiplier: 0.85 },
-      ],
-    },
-    blogData: [],
     historicalRates: [
-      { year: 2020, krwPerUsd: 1180, krwPerLocal: 170, localInflationPct: 2.5 },
-      { year: 2021, krwPerUsd: 1145, krwPerLocal: 177, localInflationPct: 0.9 },
-      { year: 2022, krwPerUsd: 1300, krwPerLocal: 193, localInflationPct: 2.0 },
-      { year: 2023, krwPerUsd: 1320, krwPerLocal: 186, localInflationPct: 0.2 },
-      { year: 2024, krwPerUsd: 1380, krwPerLocal: 191, localInflationPct: 0.3 },
-      { year: 2025, krwPerUsd: 1450, krwPerLocal: 200, localInflationPct: 0.5 },
+      { year: 2020, krwPerUsd: 1180, krwPerLocal: 170.9, localInflationPct: 2.4 },
+      { year: 2021, krwPerUsd: 1145, krwPerLocal: 177.4, localInflationPct: 1 },
+      { year: 2022, krwPerUsd: 1292, krwPerLocal: 191.8, localInflationPct: 2 },
+      { year: 2023, krwPerUsd: 1307, krwPerLocal: 184.5, localInflationPct: 0.2 },
+      { year: 2024, krwPerUsd: 1364, krwPerLocal: 189.5, localInflationPct: 0.2 },
+      { year: 2025, krwPerUsd: 1422, krwPerLocal: 197.9, localInflationPct: 0.1 },
     ],
   },
   {
@@ -716,39 +326,13 @@ export const COUNTRIES: Country[] = [
     description: '다민족 문화가 어우러진 동남아의 숨은 보석, 저렴한 물가와 아름다운 자연.',
     tags: ['해변', '열대우림', '음식', '쇼핑', '문화'],
     cities: ['쿠알라룸푸르', '조호바루', '코타키나발루', '페낭', '랑카위'],
-    costs: {
-      budget: {
-        min: 800000, avg: 980000, max: 1200000,
-        breakdown: { flight: 430000, accommodation: 150000, food: 110000, localTransport: 90000, activities: 80000, shopping: 120000 },
-      },
-      standard: {
-        min: 1300000, avg: 1650000, max: 2100000,
-        breakdown: { flight: 560000, accommodation: 350000, food: 220000, localTransport: 150000, activities: 160000, shopping: 210000 },
-      },
-      luxury: {
-        min: 2500000, avg: 3500000, max: 5200000,
-        breakdown: { flight: 1000000, accommodation: 1100000, food: 420000, localTransport: 250000, activities: 380000, shopping: 350000 },
-      },
-    },
-    flight: {
-      basePriceKRW: 430000,
-      monthlyMultipliers: [1.2, 1.1, 0.9, 0.9, 1.0, 1.0, 1.1, 1.1, 0.9, 0.9, 1.0, 1.4],
-      holidayMultiplier: 1.8,
-      airlineOptions: [
-        { name: '대한항공', priceMultiplier: 1.3 },
-        { name: '말레이시아항공', priceMultiplier: 1.1 },
-        { name: '에어아시아', priceMultiplier: 0.78 },
-        { name: '제주항공', priceMultiplier: 0.88 },
-      ],
-    },
-    blogData: [],
     historicalRates: [
-      { year: 2020, krwPerUsd: 1180, krwPerLocal: 285, localInflationPct: -1.1 },
-      { year: 2021, krwPerUsd: 1145, krwPerLocal: 277, localInflationPct: 2.5 },
-      { year: 2022, krwPerUsd: 1300, krwPerLocal: 295, localInflationPct: 3.4 },
-      { year: 2023, krwPerUsd: 1320, krwPerLocal: 302, localInflationPct: 2.5 },
-      { year: 2024, krwPerUsd: 1380, krwPerLocal: 310, localInflationPct: 1.8 },
-      { year: 2025, krwPerUsd: 1450, krwPerLocal: 325, localInflationPct: 2.0 },
+      { year: 2020, krwPerUsd: 1180, krwPerLocal: 280.8, localInflationPct: -1.1 },
+      { year: 2021, krwPerUsd: 1145, krwPerLocal: 276.3, localInflationPct: 2.5 },
+      { year: 2022, krwPerUsd: 1292, krwPerLocal: 293.6, localInflationPct: 3.4 },
+      { year: 2023, krwPerUsd: 1307, krwPerLocal: 286.5, localInflationPct: 2.5 },
+      { year: 2024, krwPerUsd: 1364, krwPerLocal: 298, localInflationPct: 1.8 },
+      { year: 2025, krwPerUsd: 1422, krwPerLocal: 332, localInflationPct: 1.4 },
     ],
   },
   {
@@ -763,39 +347,13 @@ export const COUNTRIES: Country[] = [
     description: '수천 년 역사와 다채로운 문화, 강렬한 색채가 넘치는 신비로운 여행지.',
     tags: ['역사', '문화', '사원', '음식', '자연'],
     cities: ['델리', '뭄바이', '바라나시', '자이푸르', '아그라'],
-    costs: {
-      budget: {
-        min: 900000, avg: 1100000, max: 1400000,
-        breakdown: { flight: 500000, accommodation: 170000, food: 120000, localTransport: 100000, activities: 80000, shopping: 130000 },
-      },
-      standard: {
-        min: 1500000, avg: 1900000, max: 2500000,
-        breakdown: { flight: 650000, accommodation: 450000, food: 270000, localTransport: 180000, activities: 180000, shopping: 170000 },
-      },
-      luxury: {
-        min: 3000000, avg: 4500000, max: 6500000,
-        breakdown: { flight: 1100000, accommodation: 1600000, food: 580000, localTransport: 350000, activities: 450000, shopping: 420000 },
-      },
-    },
-    flight: {
-      basePriceKRW: 520000,
-      monthlyMultipliers: [1.2, 1.0, 1.0, 0.9, 0.9, 1.0, 1.1, 1.1, 0.9, 0.9, 1.2, 1.5],
-      holidayMultiplier: 1.7,
-      airlineOptions: [
-        { name: '대한항공', priceMultiplier: 1.3 },
-        { name: '아시아나', priceMultiplier: 1.2 },
-        { name: '에어인디아', priceMultiplier: 0.95 },
-        { name: '인디고', priceMultiplier: 0.82 },
-      ],
-    },
-    blogData: [],
     historicalRates: [
-      { year: 2020, krwPerUsd: 1180, krwPerLocal: 16.0, localInflationPct: 6.2 },
-      { year: 2021, krwPerUsd: 1145, krwPerLocal: 15.5, localInflationPct: 5.1 },
-      { year: 2022, krwPerUsd: 1300, krwPerLocal: 15.8, localInflationPct: 6.7 },
-      { year: 2023, krwPerUsd: 1320, krwPerLocal: 15.9, localInflationPct: 5.7 },
-      { year: 2024, krwPerUsd: 1380, krwPerLocal: 16.5, localInflationPct: 4.9 },
-      { year: 2025, krwPerUsd: 1450, krwPerLocal: 17.3, localInflationPct: 4.5 },
+      { year: 2020, krwPerUsd: 1180, krwPerLocal: 15.92, localInflationPct: 6.6 },
+      { year: 2021, krwPerUsd: 1145, krwPerLocal: 15.48, localInflationPct: 5.1 },
+      { year: 2022, krwPerUsd: 1292, krwPerLocal: 16.43, localInflationPct: 6.7 },
+      { year: 2023, krwPerUsd: 1307, krwPerLocal: 15.82, localInflationPct: 5.6 },
+      { year: 2024, krwPerUsd: 1364, krwPerLocal: 16.29, localInflationPct: 5 },
+      { year: 2025, krwPerUsd: 1422, krwPerLocal: 16.32, localInflationPct: 2.4 },
     ],
   },
   {
@@ -810,39 +368,13 @@ export const COUNTRIES: Country[] = [
     description: '광활한 초원과 별이 쏟아지는 밤하늘, 유목민 문화를 체험할 수 있는 특별한 여행지.',
     tags: ['초원', '자연', '별', '유목민', '승마'],
     cities: ['울란바토르', '테렐지', '고비'],
-    costs: {
-      budget: {
-        min: 850000, avg: 1050000, max: 1300000,
-        breakdown: { flight: 420000, accommodation: 180000, food: 120000, localTransport: 150000, activities: 130000, shopping: 50000 },
-      },
-      standard: {
-        min: 1400000, avg: 1750000, max: 2200000,
-        breakdown: { flight: 580000, accommodation: 380000, food: 220000, localTransport: 250000, activities: 230000, shopping: 90000 },
-      },
-      luxury: {
-        min: 2800000, avg: 3800000, max: 5500000,
-        breakdown: { flight: 1000000, accommodation: 1200000, food: 400000, localTransport: 450000, activities: 500000, shopping: 250000 },
-      },
-    },
-    flight: {
-      basePriceKRW: 420000,
-      monthlyMultipliers: [1.0, 1.0, 1.0, 1.0, 1.1, 1.3, 1.5, 1.5, 1.3, 1.0, 1.0, 1.0],
-      holidayMultiplier: 1.6,
-      airlineOptions: [
-        { name: '대한항공', priceMultiplier: 1.3 },
-        { name: '아시아나', priceMultiplier: 1.2 },
-        { name: '몽골리안항공', priceMultiplier: 1.0 },
-        { name: '이지플라이', priceMultiplier: 0.88 },
-      ],
-    },
-    blogData: [],
     historicalRates: [
-      { year: 2020, krwPerUsd: 1180, krwPerLocal: 3370, localInflationPct: 3.7 },
-      { year: 2021, krwPerUsd: 1145, krwPerLocal: 3280, localInflationPct: 7.1 },
-      { year: 2022, krwPerUsd: 1300, krwPerLocal: 3550, localInflationPct: 15.2 },
-      { year: 2023, krwPerUsd: 1320, krwPerLocal: 3620, localInflationPct: 10.3 },
-      { year: 2024, krwPerUsd: 1380, krwPerLocal: 3750, localInflationPct: 8.0 },
-      { year: 2025, krwPerUsd: 1450, krwPerLocal: 3920, localInflationPct: 6.5 },
+      { year: 2020, krwPerUsd: 1180, krwPerLocal: 0.4202, localInflationPct: 3.7 },
+      { year: 2021, krwPerUsd: 1145, krwPerLocal: 0.4016, localInflationPct: 7.4 },
+      { year: 2022, krwPerUsd: 1292, krwPerLocal: 0.4108, localInflationPct: 15.2 },
+      { year: 2023, krwPerUsd: 1307, krwPerLocal: 0.3762, localInflationPct: 10.3 },
+      { year: 2024, krwPerUsd: 1364, krwPerLocal: 0.4012, localInflationPct: 6.2 },
+      { year: 2025, krwPerUsd: 1422, krwPerLocal: 0.4011, localInflationPct: 8.6 },
     ],
   },
   {
@@ -857,39 +389,13 @@ export const COUNTRIES: Country[] = [
     description: '히말라야를 품은 트레킹의 천국, 세계의 지붕에서 만나는 감동적인 자연과 불교 문화.',
     tags: ['트레킹', '히말라야', '불교', '자연', '모험'],
     cities: ['카트만두', '포카라', '치트완'],
-    costs: {
-      budget: {
-        min: 850000, avg: 1050000, max: 1350000,
-        breakdown: { flight: 480000, accommodation: 160000, food: 110000, localTransport: 130000, activities: 120000, shopping: 50000 },
-      },
-      standard: {
-        min: 1400000, avg: 1800000, max: 2300000,
-        breakdown: { flight: 650000, accommodation: 380000, food: 240000, localTransport: 230000, activities: 230000, shopping: 70000 },
-      },
-      luxury: {
-        min: 2800000, avg: 4000000, max: 5800000,
-        breakdown: { flight: 1100000, accommodation: 1200000, food: 480000, localTransport: 450000, activities: 580000, shopping: 190000 },
-      },
-    },
-    flight: {
-      basePriceKRW: 480000,
-      monthlyMultipliers: [1.1, 1.0, 1.2, 1.3, 1.0, 0.9, 0.9, 0.9, 1.2, 1.5, 1.3, 1.1],
-      holidayMultiplier: 1.7,
-      airlineOptions: [
-        { name: '대한항공', priceMultiplier: 1.3 },
-        { name: '아시아나', priceMultiplier: 1.2 },
-        { name: '네팔항공', priceMultiplier: 0.95 },
-        { name: '히말라야항공', priceMultiplier: 0.88 },
-      ],
-    },
-    blogData: [],
     historicalRates: [
-      { year: 2020, krwPerUsd: 1180, krwPerLocal: 118, localInflationPct: 6.1 },
-      { year: 2021, krwPerUsd: 1145, krwPerLocal: 115, localInflationPct: 3.6 },
-      { year: 2022, krwPerUsd: 1300, krwPerLocal: 128, localInflationPct: 7.3 },
-      { year: 2023, krwPerUsd: 1320, krwPerLocal: 132, localInflationPct: 7.8 },
-      { year: 2024, krwPerUsd: 1380, krwPerLocal: 138, localInflationPct: 5.5 },
-      { year: 2025, krwPerUsd: 1450, krwPerLocal: 145, localInflationPct: 4.8 },
+      { year: 2020, krwPerUsd: 1180, krwPerLocal: 9.942, localInflationPct: 6.1 },
+      { year: 2021, krwPerUsd: 1145, krwPerLocal: 9.672, localInflationPct: 3.6 },
+      { year: 2022, krwPerUsd: 1292, krwPerLocal: 10.27, localInflationPct: 6.4 },
+      { year: 2023, krwPerUsd: 1307, krwPerLocal: 9.887, localInflationPct: 7.7 },
+      { year: 2024, krwPerUsd: 1364, krwPerLocal: 10.19, localInflationPct: 5.4 },
+      { year: 2025, krwPerUsd: 1422, krwPerLocal: 10.2, localInflationPct: 4.1 },
     ],
   },
   {
@@ -904,39 +410,13 @@ export const COUNTRIES: Country[] = [
     description: '역사적인 성과 맥주 문화, 세계적인 자동차 산업의 나라 독일.',
     tags: ['역사', '맥주', '성', '크리스마스마켓', '문화'],
     cities: ['베를린', '뮌헨', '프랑크푸르트', '함부르크'],
-    costs: {
-      budget: {
-        min: 1700000, avg: 2100000, max: 2600000,
-        breakdown: { flight: 920000, accommodation: 420000, food: 290000, localTransport: 180000, activities: 160000, shopping: 130000 },
-      },
-      standard: {
-        min: 2800000, avg: 3500000, max: 4500000,
-        breakdown: { flight: 1100000, accommodation: 900000, food: 580000, localTransport: 320000, activities: 340000, shopping: 260000 },
-      },
-      luxury: {
-        min: 5500000, avg: 7500000, max: 10000000,
-        breakdown: { flight: 1800000, accommodation: 2500000, food: 1100000, localTransport: 600000, activities: 900000, shopping: 600000 },
-      },
-    },
-    flight: {
-      basePriceKRW: 950000,
-      monthlyMultipliers: [1.0, 1.0, 1.1, 1.1, 1.2, 1.3, 1.4, 1.4, 1.2, 1.0, 0.9, 1.2],
-      holidayMultiplier: 1.7,
-      airlineOptions: [
-        { name: '대한항공', priceMultiplier: 1.3 },
-        { name: '아시아나', priceMultiplier: 1.2 },
-        { name: '루프트한자', priceMultiplier: 1.15 },
-        { name: '에어프랑스', priceMultiplier: 1.05 },
-      ],
-    },
-    blogData: [],
     historicalRates: [
-      { year: 2020, krwPerUsd: 1180, krwPerLocal: 1320, localInflationPct: 0.5 },
-      { year: 2021, krwPerUsd: 1145, krwPerLocal: 1350, localInflationPct: 3.1 },
-      { year: 2022, krwPerUsd: 1300, krwPerLocal: 1280, localInflationPct: 8.7 },
-      { year: 2023, krwPerUsd: 1320, krwPerLocal: 1410, localInflationPct: 5.9 },
-      { year: 2024, krwPerUsd: 1380, krwPerLocal: 1490, localInflationPct: 2.2 },
-      { year: 2025, krwPerUsd: 1450, krwPerLocal: 1600, localInflationPct: 2.0 },
+      { year: 2020, krwPerUsd: 1180, krwPerLocal: 1344, localInflationPct: 0.1 },
+      { year: 2021, krwPerUsd: 1145, krwPerLocal: 1353, localInflationPct: 3.1 },
+      { year: 2022, krwPerUsd: 1292, krwPerLocal: 1358, localInflationPct: 6.9 },
+      { year: 2023, krwPerUsd: 1307, krwPerLocal: 1413, localInflationPct: 5.9 },
+      { year: 2024, krwPerUsd: 1364, krwPerLocal: 1475, localInflationPct: 2.3 },
+      { year: 2025, krwPerUsd: 1422, krwPerLocal: 1604, localInflationPct: 2.2 },
     ],
   },
   {
@@ -951,39 +431,13 @@ export const COUNTRIES: Country[] = [
     description: '버킹엄 궁전과 빅벤, 에든버러 성까지 유럽의 전통과 현대가 공존하는 섬나라.',
     tags: ['역사', '왕실', '뮤지컬', '축구', '펍'],
     cities: ['런던', '에든버러', '맨체스터', '리버풀'],
-    costs: {
-      budget: {
-        min: 1800000, avg: 2200000, max: 2700000,
-        breakdown: { flight: 980000, accommodation: 480000, food: 310000, localTransport: 180000, activities: 140000, shopping: 110000 },
-      },
-      standard: {
-        min: 3000000, avg: 3800000, max: 4800000,
-        breakdown: { flight: 1150000, accommodation: 1100000, food: 650000, localTransport: 350000, activities: 350000, shopping: 200000 },
-      },
-      luxury: {
-        min: 6000000, avg: 8000000, max: 11000000,
-        breakdown: { flight: 1900000, accommodation: 2800000, food: 1200000, localTransport: 700000, activities: 800000, shopping: 600000 },
-      },
-    },
-    flight: {
-      basePriceKRW: 980000,
-      monthlyMultipliers: [1.0, 1.0, 1.1, 1.2, 1.2, 1.3, 1.5, 1.5, 1.2, 1.0, 0.9, 1.2],
-      holidayMultiplier: 1.8,
-      airlineOptions: [
-        { name: '대한항공', priceMultiplier: 1.3 },
-        { name: '아시아나', priceMultiplier: 1.2 },
-        { name: '영국항공', priceMultiplier: 1.15 },
-        { name: '핀에어', priceMultiplier: 1.0 },
-      ],
-    },
-    blogData: [],
     historicalRates: [
-      { year: 2020, krwPerUsd: 1180, krwPerLocal: 910, localInflationPct: 0.9 },
-      { year: 2021, krwPerUsd: 1145, krwPerLocal: 960, localInflationPct: 2.5 },
-      { year: 2022, krwPerUsd: 1300, krwPerLocal: 1030, localInflationPct: 9.1 },
-      { year: 2023, krwPerUsd: 1320, krwPerLocal: 1090, localInflationPct: 6.7 },
-      { year: 2024, krwPerUsd: 1380, krwPerLocal: 1140, localInflationPct: 2.5 },
-      { year: 2025, krwPerUsd: 1450, krwPerLocal: 1195, localInflationPct: 2.2 },
+      { year: 2020, krwPerUsd: 1180, krwPerLocal: 1513, localInflationPct: 1 },
+      { year: 2021, krwPerUsd: 1145, krwPerLocal: 1574, localInflationPct: 2.5 },
+      { year: 2022, krwPerUsd: 1292, krwPerLocal: 1592, localInflationPct: 7.9 },
+      { year: 2023, krwPerUsd: 1307, krwPerLocal: 1624, localInflationPct: 6.8 },
+      { year: 2024, krwPerUsd: 1364, krwPerLocal: 1743, localInflationPct: 3.3 },
+      { year: 2025, krwPerUsd: 1422, krwPerLocal: 1874, localInflationPct: 3.9 },
     ],
   },
   {
@@ -998,39 +452,13 @@ export const COUNTRIES: Country[] = [
     description: '알프스 설산과 맑은 호수, 초콜릿과 시계의 나라 스위스 — 유럽에서 가장 아름답고 비싼 여행지.',
     tags: ['알프스', '설산', '하이킹', '초콜릿', '럭셔리'],
     cities: ['취리히', '인터라켄', '루체른', '체르마트'],
-    costs: {
-      budget: {
-        min: 2200000, avg: 2700000, max: 3300000,
-        breakdown: { flight: 1000000, accommodation: 650000, food: 420000, localTransport: 300000, activities: 220000, shopping: 110000 },
-      },
-      standard: {
-        min: 3500000, avg: 4500000, max: 5800000,
-        breakdown: { flight: 1200000, accommodation: 1400000, food: 800000, localTransport: 500000, activities: 400000, shopping: 200000 },
-      },
-      luxury: {
-        min: 7000000, avg: 9500000, max: 13000000,
-        breakdown: { flight: 2000000, accommodation: 3500000, food: 1500000, localTransport: 900000, activities: 1000000, shopping: 600000 },
-      },
-    },
-    flight: {
-      basePriceKRW: 1050000,
-      monthlyMultipliers: [1.0, 1.0, 1.1, 1.2, 1.3, 1.4, 1.5, 1.5, 1.3, 1.0, 0.9, 1.2],
-      holidayMultiplier: 1.8,
-      airlineOptions: [
-        { name: '대한항공', priceMultiplier: 1.3 },
-        { name: '스위스항공', priceMultiplier: 1.2 },
-        { name: '루프트한자', priceMultiplier: 1.1 },
-        { name: '핀에어', priceMultiplier: 1.0 },
-      ],
-    },
-    blogData: [],
     historicalRates: [
-      { year: 2020, krwPerUsd: 1180, krwPerLocal: 1110, localInflationPct: -0.7 },
-      { year: 2021, krwPerUsd: 1145, krwPerLocal: 1250, localInflationPct: 0.6 },
-      { year: 2022, krwPerUsd: 1300, krwPerLocal: 1340, localInflationPct: 2.9 },
-      { year: 2023, krwPerUsd: 1320, krwPerLocal: 1490, localInflationPct: 2.1 },
-      { year: 2024, krwPerUsd: 1380, krwPerLocal: 1580, localInflationPct: 1.1 },
-      { year: 2025, krwPerUsd: 1450, krwPerLocal: 1650, localInflationPct: 0.9 },
+      { year: 2020, krwPerUsd: 1180, krwPerLocal: 1255, localInflationPct: -0.7 },
+      { year: 2021, krwPerUsd: 1145, krwPerLocal: 1251, localInflationPct: 0.6 },
+      { year: 2022, krwPerUsd: 1292, krwPerLocal: 1352, localInflationPct: 2.8 },
+      { year: 2023, krwPerUsd: 1307, krwPerLocal: 1453, localInflationPct: 2.1 },
+      { year: 2024, krwPerUsd: 1364, krwPerLocal: 1548, localInflationPct: 1.1 },
+      { year: 2025, krwPerUsd: 1422, krwPerLocal: 1711, localInflationPct: 0.2 },
     ],
   },
   {
@@ -1045,39 +473,13 @@ export const COUNTRIES: Country[] = [
     description: '동유럽의 보석 프라하와 동화 같은 체스키크룸로프, 세계 최고의 맥주 문화.',
     tags: ['역사', '건축', '맥주', '동화마을', '저렴한유럽'],
     cities: ['프라하', '체스키크룸로프', '카를로비바리'],
-    costs: {
-      budget: {
-        min: 1600000, avg: 1950000, max: 2400000,
-        breakdown: { flight: 920000, accommodation: 380000, food: 250000, localTransport: 140000, activities: 130000, shopping: 130000 },
-      },
-      standard: {
-        min: 2600000, avg: 3200000, max: 4000000,
-        breakdown: { flight: 1080000, accommodation: 800000, food: 520000, localTransport: 260000, activities: 280000, shopping: 260000 },
-      },
-      luxury: {
-        min: 5000000, avg: 6500000, max: 8500000,
-        breakdown: { flight: 1700000, accommodation: 2200000, food: 950000, localTransport: 500000, activities: 650000, shopping: 500000 },
-      },
-    },
-    flight: {
-      basePriceKRW: 940000,
-      monthlyMultipliers: [1.0, 1.0, 1.1, 1.2, 1.2, 1.3, 1.4, 1.4, 1.2, 1.0, 0.9, 1.1],
-      holidayMultiplier: 1.7,
-      airlineOptions: [
-        { name: '대한항공', priceMultiplier: 1.3 },
-        { name: '아시아나', priceMultiplier: 1.2 },
-        { name: '루프트한자', priceMultiplier: 1.05 },
-        { name: '체코항공', priceMultiplier: 0.95 },
-      ],
-    },
-    blogData: [],
     historicalRates: [
-      { year: 2020, krwPerUsd: 1180, krwPerLocal: 50, localInflationPct: 3.2 },
-      { year: 2021, krwPerUsd: 1145, krwPerLocal: 53, localInflationPct: 3.8 },
-      { year: 2022, krwPerUsd: 1300, krwPerLocal: 55, localInflationPct: 15.1 },
-      { year: 2023, krwPerUsd: 1320, krwPerLocal: 60, localInflationPct: 10.7 },
-      { year: 2024, krwPerUsd: 1380, krwPerLocal: 63, localInflationPct: 2.4 },
-      { year: 2025, krwPerUsd: 1450, krwPerLocal: 66, localInflationPct: 2.0 },
+      { year: 2020, krwPerUsd: 1180, krwPerLocal: 50.82, localInflationPct: 3.2 },
+      { year: 2021, krwPerUsd: 1145, krwPerLocal: 52.77, localInflationPct: 3.8 },
+      { year: 2022, krwPerUsd: 1292, krwPerLocal: 55.28, localInflationPct: 15.1 },
+      { year: 2023, krwPerUsd: 1307, krwPerLocal: 58.84, localInflationPct: 10.7 },
+      { year: 2024, krwPerUsd: 1364, krwPerLocal: 58.71, localInflationPct: 2.4 },
+      { year: 2025, krwPerUsd: 1422, krwPerLocal: 64.9, localInflationPct: 2.5 },
     ],
   },
   {
@@ -1092,39 +494,13 @@ export const COUNTRIES: Country[] = [
     description: '하얀 절벽 위 파란 지붕 교회, 고대 신전과 에게해의 보석 같은 섬들.',
     tags: ['해변', '섬', '고대유적', '에게해', '허니문'],
     cities: ['아테네', '산토리니', '미코노스', '크레타'],
-    costs: {
-      budget: {
-        min: 1700000, avg: 2100000, max: 2600000,
-        breakdown: { flight: 970000, accommodation: 420000, food: 290000, localTransport: 180000, activities: 140000, shopping: 100000 },
-      },
-      standard: {
-        min: 2800000, avg: 3600000, max: 4600000,
-        breakdown: { flight: 1150000, accommodation: 1050000, food: 580000, localTransport: 320000, activities: 300000, shopping: 200000 },
-      },
-      luxury: {
-        min: 5500000, avg: 7500000, max: 10000000,
-        breakdown: { flight: 1800000, accommodation: 2800000, food: 1050000, localTransport: 600000, activities: 700000, shopping: 550000 },
-      },
-    },
-    flight: {
-      basePriceKRW: 990000,
-      monthlyMultipliers: [1.0, 1.0, 1.1, 1.2, 1.3, 1.4, 1.6, 1.6, 1.4, 1.1, 0.9, 1.1],
-      holidayMultiplier: 1.8,
-      airlineOptions: [
-        { name: '대한항공', priceMultiplier: 1.3 },
-        { name: '아시아나', priceMultiplier: 1.2 },
-        { name: '에게항공', priceMultiplier: 1.0 },
-        { name: '터키항공', priceMultiplier: 0.95 },
-      ],
-    },
-    blogData: [],
     historicalRates: [
-      { year: 2020, krwPerUsd: 1180, krwPerLocal: 1320, localInflationPct: -1.3 },
-      { year: 2021, krwPerUsd: 1145, krwPerLocal: 1350, localInflationPct: 0.6 },
-      { year: 2022, krwPerUsd: 1300, krwPerLocal: 1280, localInflationPct: 9.6 },
-      { year: 2023, krwPerUsd: 1320, krwPerLocal: 1410, localInflationPct: 4.2 },
-      { year: 2024, krwPerUsd: 1380, krwPerLocal: 1490, localInflationPct: 2.9 },
-      { year: 2025, krwPerUsd: 1450, krwPerLocal: 1600, localInflationPct: 2.5 },
+      { year: 2020, krwPerUsd: 1180, krwPerLocal: 1344, localInflationPct: -1.2 },
+      { year: 2021, krwPerUsd: 1145, krwPerLocal: 1353, localInflationPct: 1.2 },
+      { year: 2022, krwPerUsd: 1292, krwPerLocal: 1358, localInflationPct: 9.6 },
+      { year: 2023, krwPerUsd: 1307, krwPerLocal: 1413, localInflationPct: 3.5 },
+      { year: 2024, krwPerUsd: 1364, krwPerLocal: 1475, localInflationPct: 2.7 },
+      { year: 2025, krwPerUsd: 1422, krwPerLocal: 1604, localInflationPct: 2.5 },
     ],
   },
   {
@@ -1139,39 +515,13 @@ export const COUNTRIES: Country[] = [
     description: '튤립과 풍차, 운하 위의 자전거 도시 암스테르담과 세계적인 항구 로테르담.',
     tags: ['운하', '자전거', '튤립', '미술관', '풍차'],
     cities: ['암스테르담', '로테르담', '헤이그', '위트레흐트'],
-    costs: {
-      budget: {
-        min: 1700000, avg: 2050000, max: 2550000,
-        breakdown: { flight: 950000, accommodation: 420000, food: 280000, localTransport: 160000, activities: 140000, shopping: 100000 },
-      },
-      standard: {
-        min: 2800000, avg: 3500000, max: 4400000,
-        breakdown: { flight: 1100000, accommodation: 950000, food: 560000, localTransport: 310000, activities: 330000, shopping: 250000 },
-      },
-      luxury: {
-        min: 5500000, avg: 7200000, max: 9500000,
-        breakdown: { flight: 1800000, accommodation: 2600000, food: 1050000, localTransport: 550000, activities: 750000, shopping: 450000 },
-      },
-    },
-    flight: {
-      basePriceKRW: 960000,
-      monthlyMultipliers: [1.0, 1.0, 1.1, 1.2, 1.3, 1.4, 1.5, 1.5, 1.2, 1.0, 0.9, 1.1],
-      holidayMultiplier: 1.7,
-      airlineOptions: [
-        { name: '대한항공', priceMultiplier: 1.3 },
-        { name: '아시아나', priceMultiplier: 1.2 },
-        { name: 'KLM', priceMultiplier: 1.1 },
-        { name: '핀에어', priceMultiplier: 1.0 },
-      ],
-    },
-    blogData: [],
     historicalRates: [
-      { year: 2020, krwPerUsd: 1180, krwPerLocal: 1320, localInflationPct: 1.1 },
-      { year: 2021, krwPerUsd: 1145, krwPerLocal: 1350, localInflationPct: 2.8 },
-      { year: 2022, krwPerUsd: 1300, krwPerLocal: 1280, localInflationPct: 11.6 },
-      { year: 2023, krwPerUsd: 1320, krwPerLocal: 1410, localInflationPct: 4.1 },
-      { year: 2024, krwPerUsd: 1380, krwPerLocal: 1490, localInflationPct: 2.7 },
-      { year: 2025, krwPerUsd: 1450, krwPerLocal: 1600, localInflationPct: 2.5 },
+      { year: 2020, krwPerUsd: 1180, krwPerLocal: 1344, localInflationPct: 1.3 },
+      { year: 2021, krwPerUsd: 1145, krwPerLocal: 1353, localInflationPct: 2.7 },
+      { year: 2022, krwPerUsd: 1292, krwPerLocal: 1358, localInflationPct: 10 },
+      { year: 2023, krwPerUsd: 1307, krwPerLocal: 1413, localInflationPct: 3.8 },
+      { year: 2024, krwPerUsd: 1364, krwPerLocal: 1475, localInflationPct: 3.3 },
+      { year: 2025, krwPerUsd: 1422, krwPerLocal: 1604, localInflationPct: 3.2 },
     ],
   },
   {
@@ -1186,39 +536,13 @@ export const COUNTRIES: Country[] = [
     description: '아드리아해의 에메랄드 빛 바다와 성벽 도시 두브로브니크, 폭포 트레킹의 천국 플리트비체.',
     tags: ['해변', '성벽도시', '아드리아해', '폭포', '역사'],
     cities: ['두브로브니크', '자그레브', '스플리트', '플리트비체'],
-    costs: {
-      budget: {
-        min: 1700000, avg: 2100000, max: 2600000,
-        breakdown: { flight: 980000, accommodation: 410000, food: 280000, localTransport: 170000, activities: 150000, shopping: 110000 },
-      },
-      standard: {
-        min: 2800000, avg: 3500000, max: 4500000,
-        breakdown: { flight: 1150000, accommodation: 980000, food: 560000, localTransport: 310000, activities: 300000, shopping: 200000 },
-      },
-      luxury: {
-        min: 5500000, avg: 7000000, max: 9500000,
-        breakdown: { flight: 1800000, accommodation: 2500000, food: 1000000, localTransport: 600000, activities: 650000, shopping: 450000 },
-      },
-    },
-    flight: {
-      basePriceKRW: 990000,
-      monthlyMultipliers: [1.0, 1.0, 1.1, 1.2, 1.3, 1.4, 1.6, 1.6, 1.4, 1.1, 0.9, 1.0],
-      holidayMultiplier: 1.8,
-      airlineOptions: [
-        { name: '대한항공', priceMultiplier: 1.3 },
-        { name: '아시아나', priceMultiplier: 1.2 },
-        { name: '루프트한자', priceMultiplier: 1.05 },
-        { name: '터키항공', priceMultiplier: 0.95 },
-      ],
-    },
-    blogData: [],
     historicalRates: [
-      { year: 2020, krwPerUsd: 1180, krwPerLocal: 890, localInflationPct: 0.1 },
-      { year: 2021, krwPerUsd: 1145, krwPerLocal: 942, localInflationPct: 2.7 },
-      { year: 2022, krwPerUsd: 1300, krwPerLocal: 1280, localInflationPct: 10.8 },
-      { year: 2023, krwPerUsd: 1320, krwPerLocal: 1410, localInflationPct: 8.4 },
-      { year: 2024, krwPerUsd: 1380, krwPerLocal: 1490, localInflationPct: 4.0 },
-      { year: 2025, krwPerUsd: 1450, krwPerLocal: 1600, localInflationPct: 3.0 },
+      { year: 2020, krwPerUsd: 1180, krwPerLocal: 1344, localInflationPct: 0.2 },
+      { year: 2021, krwPerUsd: 1145, krwPerLocal: 1353, localInflationPct: 2.6 },
+      { year: 2022, krwPerUsd: 1292, krwPerLocal: 1358, localInflationPct: 10.8 },
+      { year: 2023, krwPerUsd: 1307, krwPerLocal: 1413, localInflationPct: 7.9 },
+      { year: 2024, krwPerUsd: 1364, krwPerLocal: 1475, localInflationPct: 3 },
+      { year: 2025, krwPerUsd: 1422, krwPerLocal: 1604, localInflationPct: 3.7 },
     ],
   },
   {
@@ -1233,39 +557,13 @@ export const COUNTRIES: Country[] = [
     description: '세계 최고층 빌딩과 사막 체험, 럭셔리 쇼핑과 화려한 야경이 공존하는 미래 도시.',
     tags: ['쇼핑', '사막', '럭셔리', '현대건축', '음식'],
     cities: ['두바이', '아부다비'],
-    costs: {
-      budget: {
-        min: 1400000, avg: 1750000, max: 2200000,
-        breakdown: { flight: 720000, accommodation: 380000, food: 270000, localTransport: 150000, activities: 150000, shopping: 80000 },
-      },
-      standard: {
-        min: 2400000, avg: 3200000, max: 4200000,
-        breakdown: { flight: 900000, accommodation: 900000, food: 550000, localTransport: 280000, activities: 320000, shopping: 250000 },
-      },
-      luxury: {
-        min: 5000000, avg: 7000000, max: 10000000,
-        breakdown: { flight: 1500000, accommodation: 2800000, food: 1000000, localTransport: 500000, activities: 700000, shopping: 500000 },
-      },
-    },
-    flight: {
-      basePriceKRW: 750000,
-      monthlyMultipliers: [1.2, 1.1, 1.1, 1.0, 0.9, 0.9, 0.9, 0.9, 1.0, 1.0, 1.1, 1.4],
-      holidayMultiplier: 1.7,
-      airlineOptions: [
-        { name: '대한항공', priceMultiplier: 1.3 },
-        { name: '에미레이트항공', priceMultiplier: 1.2 },
-        { name: '에티하드항공', priceMultiplier: 1.1 },
-        { name: '플라이두바이', priceMultiplier: 0.88 },
-      ],
-    },
-    blogData: [],
     historicalRates: [
-      { year: 2020, krwPerUsd: 1180, krwPerLocal: 320, localInflationPct: -2.1 },
-      { year: 2021, krwPerUsd: 1145, krwPerLocal: 312, localInflationPct: 0.2 },
-      { year: 2022, krwPerUsd: 1300, krwPerLocal: 354, localInflationPct: 4.8 },
-      { year: 2023, krwPerUsd: 1320, krwPerLocal: 360, localInflationPct: 3.4 },
-      { year: 2024, krwPerUsd: 1380, krwPerLocal: 376, localInflationPct: 2.3 },
-      { year: 2025, krwPerUsd: 1450, krwPerLocal: 395, localInflationPct: 2.0 },
+      { year: 2020, krwPerUsd: 1180, krwPerLocal: 321.3, localInflationPct: -2.1 },
+      { year: 2021, krwPerUsd: 1145, krwPerLocal: 311.7, localInflationPct: 0.2 },
+      { year: 2022, krwPerUsd: 1292, krwPerLocal: 351.7, localInflationPct: 5.3 },
+      { year: 2023, krwPerUsd: 1307, krwPerLocal: 355.8, localInflationPct: 1.6 },
+      { year: 2024, krwPerUsd: 1364, krwPerLocal: 371.3, localInflationPct: 1.7 },
+      { year: 2025, krwPerUsd: 1422, krwPerLocal: 387.2, localInflationPct: 1.3 },
     ],
   },
   {
@@ -1280,39 +578,13 @@ export const COUNTRIES: Country[] = [
     description: '피라미드와 스핑크스, 나일강 크루즈와 왕들의 계곡 — 고대 문명의 신비를 품은 아프리카의 보석.',
     tags: ['피라미드', '고대유적', '나일강', '사막', '역사'],
     cities: ['카이로', '룩소르', '아스완', '후르가다'],
-    costs: {
-      budget: {
-        min: 1100000, avg: 1400000, max: 1800000,
-        breakdown: { flight: 580000, accommodation: 280000, food: 180000, localTransport: 160000, activities: 140000, shopping: 60000 },
-      },
-      standard: {
-        min: 1900000, avg: 2500000, max: 3300000,
-        breakdown: { flight: 780000, accommodation: 650000, food: 380000, localTransport: 300000, activities: 280000, shopping: 110000 },
-      },
-      luxury: {
-        min: 4000000, avg: 5500000, max: 7500000,
-        breakdown: { flight: 1300000, accommodation: 1900000, food: 800000, localTransport: 600000, activities: 650000, shopping: 250000 },
-      },
-    },
-    flight: {
-      basePriceKRW: 620000,
-      monthlyMultipliers: [1.2, 1.1, 1.1, 1.0, 0.9, 0.9, 0.9, 0.9, 1.0, 1.1, 1.1, 1.4],
-      holidayMultiplier: 1.7,
-      airlineOptions: [
-        { name: '대한항공', priceMultiplier: 1.3 },
-        { name: '에미레이트항공', priceMultiplier: 1.1 },
-        { name: '이집트항공', priceMultiplier: 1.0 },
-        { name: '터키항공', priceMultiplier: 0.92 },
-      ],
-    },
-    blogData: [],
     historicalRates: [
-      { year: 2020, krwPerUsd: 1180, krwPerLocal: 19, localInflationPct: 5.0 },
-      { year: 2021, krwPerUsd: 1145, krwPerLocal: 18, localInflationPct: 5.2 },
-      { year: 2022, krwPerUsd: 1300, krwPerLocal: 16, localInflationPct: 13.9 },
-      { year: 2023, krwPerUsd: 1320, krwPerLocal: 11, localInflationPct: 33.9 },
-      { year: 2024, krwPerUsd: 1380, krwPerLocal: 9, localInflationPct: 29.5 },
-      { year: 2025, krwPerUsd: 1450, krwPerLocal: 10, localInflationPct: 18.0 },
+      { year: 2020, krwPerUsd: 1180, krwPerLocal: 74.6, localInflationPct: 5 },
+      { year: 2021, krwPerUsd: 1145, krwPerLocal: 72.92, localInflationPct: 5.2 },
+      { year: 2022, krwPerUsd: 1292, krwPerLocal: 67.29, localInflationPct: 13.9 },
+      { year: 2023, krwPerUsd: 1307, krwPerLocal: 42.61, localInflationPct: 33.9 },
+      { year: 2024, krwPerUsd: 1364, krwPerLocal: 30.09, localInflationPct: 28.3 },
+      { year: 2025, krwPerUsd: 1422, krwPerLocal: 28.86, localInflationPct: 14.1 },
     ],
   },
   {
@@ -1327,39 +599,13 @@ export const COUNTRIES: Country[] = [
     description: '붉은 도시 마라케시와 미로 같은 페즈 메디나, 사하라 사막의 별빛이 눈부신 북아프리카의 보석.',
     tags: ['사막', '메디나', '문화', '건축', '스파'],
     cities: ['마라케시', '페즈', '카사블랑카', '쉐프샤우엔'],
-    costs: {
-      budget: {
-        min: 1200000, avg: 1550000, max: 2000000,
-        breakdown: { flight: 680000, accommodation: 300000, food: 200000, localTransport: 150000, activities: 130000, shopping: 90000 },
-      },
-      standard: {
-        min: 2100000, avg: 2800000, max: 3600000,
-        breakdown: { flight: 880000, accommodation: 750000, food: 420000, localTransport: 280000, activities: 280000, shopping: 190000 },
-      },
-      luxury: {
-        min: 4200000, avg: 5800000, max: 8000000,
-        breakdown: { flight: 1400000, accommodation: 2200000, food: 800000, localTransport: 500000, activities: 550000, shopping: 350000 },
-      },
-    },
-    flight: {
-      basePriceKRW: 700000,
-      monthlyMultipliers: [1.1, 1.0, 1.1, 1.2, 1.2, 1.1, 1.1, 1.1, 1.0, 1.0, 1.0, 1.3],
-      holidayMultiplier: 1.7,
-      airlineOptions: [
-        { name: '대한항공', priceMultiplier: 1.3 },
-        { name: '에미레이트항공', priceMultiplier: 1.1 },
-        { name: '에어프랑스', priceMultiplier: 1.05 },
-        { name: '로얄에어모로코', priceMultiplier: 0.95 },
-      ],
-    },
-    blogData: [],
     historicalRates: [
-      { year: 2020, krwPerUsd: 1180, krwPerLocal: 108, localInflationPct: 0.7 },
-      { year: 2021, krwPerUsd: 1145, krwPerLocal: 105, localInflationPct: 1.4 },
-      { year: 2022, krwPerUsd: 1300, krwPerLocal: 118, localInflationPct: 6.6 },
-      { year: 2023, krwPerUsd: 1320, krwPerLocal: 122, localInflationPct: 6.1 },
-      { year: 2024, krwPerUsd: 1380, krwPerLocal: 128, localInflationPct: 2.9 },
-      { year: 2025, krwPerUsd: 1450, krwPerLocal: 135, localInflationPct: 2.5 },
+      { year: 2020, krwPerUsd: 1180, krwPerLocal: 124.2, localInflationPct: 0.7 },
+      { year: 2021, krwPerUsd: 1145, krwPerLocal: 127.3, localInflationPct: 1.4 },
+      { year: 2022, krwPerUsd: 1292, krwPerLocal: 127.1, localInflationPct: 6.7 },
+      { year: 2023, krwPerUsd: 1307, krwPerLocal: 128.9, localInflationPct: 6.1 },
+      { year: 2024, krwPerUsd: 1364, krwPerLocal: 137.1, localInflationPct: 1 },
+      { year: 2025, krwPerUsd: 1422, krwPerLocal: 152.1, localInflationPct: 0.7 },
     ],
   },
   {
@@ -1374,39 +620,13 @@ export const COUNTRIES: Country[] = [
     description: '광활한 대자연과 다문화 도시, 나이아가라 폭포와 로키산맥이 기다리는 북미의 대자연.',
     tags: ['자연', '로키', '나이아가라', '도시', '단풍'],
     cities: ['토론토', '밴쿠버', '몬트리올', '퀘벡'],
-    costs: {
-      budget: {
-        min: 2100000, avg: 2600000, max: 3200000,
-        breakdown: { flight: 1000000, accommodation: 580000, food: 380000, localTransport: 230000, activities: 220000, shopping: 190000 },
-      },
-      standard: {
-        min: 3500000, avg: 4500000, max: 5800000,
-        breakdown: { flight: 1200000, accommodation: 1300000, food: 680000, localTransport: 400000, activities: 450000, shopping: 470000 },
-      },
-      luxury: {
-        min: 7000000, avg: 9500000, max: 13000000,
-        breakdown: { flight: 2000000, accommodation: 3200000, food: 1300000, localTransport: 800000, activities: 1100000, shopping: 1100000 },
-      },
-    },
-    flight: {
-      basePriceKRW: 1050000,
-      monthlyMultipliers: [1.0, 1.0, 1.1, 1.1, 1.2, 1.3, 1.5, 1.5, 1.3, 1.3, 1.0, 1.2],
-      holidayMultiplier: 1.7,
-      airlineOptions: [
-        { name: '대한항공', priceMultiplier: 1.3 },
-        { name: '아시아나', priceMultiplier: 1.2 },
-        { name: '에어캐나다', priceMultiplier: 1.1 },
-        { name: '에어차이나', priceMultiplier: 0.92 },
-      ],
-    },
-    blogData: [],
     historicalRates: [
-      { year: 2020, krwPerUsd: 1180, krwPerLocal: 880, localInflationPct: 0.7 },
-      { year: 2021, krwPerUsd: 1145, krwPerLocal: 910, localInflationPct: 3.4 },
-      { year: 2022, krwPerUsd: 1300, krwPerLocal: 1010, localInflationPct: 6.8 },
-      { year: 2023, krwPerUsd: 1320, krwPerLocal: 980, localInflationPct: 3.9 },
-      { year: 2024, krwPerUsd: 1380, krwPerLocal: 1015, localInflationPct: 2.7 },
-      { year: 2025, krwPerUsd: 1450, krwPerLocal: 1065, localInflationPct: 2.2 },
+      { year: 2020, krwPerUsd: 1180, krwPerLocal: 879.9, localInflationPct: 0.7 },
+      { year: 2021, krwPerUsd: 1145, krwPerLocal: 913.2, localInflationPct: 3.4 },
+      { year: 2022, krwPerUsd: 1292, krwPerLocal: 992.5, localInflationPct: 6.8 },
+      { year: 2023, krwPerUsd: 1307, krwPerLocal: 968.2, localInflationPct: 3.9 },
+      { year: 2024, krwPerUsd: 1364, krwPerLocal: 995.8, localInflationPct: 2.4 },
+      { year: 2025, krwPerUsd: 1422, krwPerLocal: 1018, localInflationPct: 2.1 },
     ],
   },
   {
@@ -1421,39 +641,13 @@ export const COUNTRIES: Country[] = [
     description: '마야 문명의 유적지와 카리브해의 에메랄드 바다, 타코와 마리아치가 있는 열정의 나라.',
     tags: ['유적', '해변', '음식', '문화', '파티'],
     cities: ['멕시코시티', '칸쿤', '과달라하라'],
-    costs: {
-      budget: {
-        min: 1600000, avg: 2000000, max: 2500000,
-        breakdown: { flight: 950000, accommodation: 390000, food: 260000, localTransport: 180000, activities: 160000, shopping: 60000 },
-      },
-      standard: {
-        min: 2800000, avg: 3600000, max: 4600000,
-        breakdown: { flight: 1150000, accommodation: 950000, food: 520000, localTransport: 320000, activities: 360000, shopping: 300000 },
-      },
-      luxury: {
-        min: 5000000, avg: 7000000, max: 10000000,
-        breakdown: { flight: 1800000, accommodation: 2500000, food: 1000000, localTransport: 600000, activities: 700000, shopping: 400000 },
-      },
-    },
-    flight: {
-      basePriceKRW: 980000,
-      monthlyMultipliers: [1.2, 1.0, 1.0, 0.9, 0.9, 1.0, 1.1, 1.1, 1.0, 1.0, 1.0, 1.5],
-      holidayMultiplier: 1.8,
-      airlineOptions: [
-        { name: '대한항공', priceMultiplier: 1.3 },
-        { name: '아에로멕시코', priceMultiplier: 1.1 },
-        { name: '유나이티드항공', priceMultiplier: 1.05 },
-        { name: '아메리칸항공', priceMultiplier: 1.0 },
-      ],
-    },
-    blogData: [],
     historicalRates: [
-      { year: 2020, krwPerUsd: 1180, krwPerLocal: 57, localInflationPct: 3.4 },
-      { year: 2021, krwPerUsd: 1145, krwPerLocal: 58, localInflationPct: 5.7 },
-      { year: 2022, krwPerUsd: 1300, krwPerLocal: 67, localInflationPct: 7.9 },
-      { year: 2023, krwPerUsd: 1320, krwPerLocal: 77, localInflationPct: 5.5 },
-      { year: 2024, krwPerUsd: 1380, krwPerLocal: 82, localInflationPct: 4.7 },
-      { year: 2025, krwPerUsd: 1450, krwPerLocal: 86, localInflationPct: 3.9 },
+      { year: 2020, krwPerUsd: 1180, krwPerLocal: 54.87, localInflationPct: 3.4 },
+      { year: 2021, krwPerUsd: 1145, krwPerLocal: 56.42, localInflationPct: 5.7 },
+      { year: 2022, krwPerUsd: 1292, krwPerLocal: 64.21, localInflationPct: 7.9 },
+      { year: 2023, krwPerUsd: 1307, krwPerLocal: 73.6, localInflationPct: 5.5 },
+      { year: 2024, krwPerUsd: 1364, krwPerLocal: 74.45, localInflationPct: 4.7 },
+      { year: 2025, krwPerUsd: 1422, krwPerLocal: 73.99, localInflationPct: 3.8 },
     ],
   },
   {
@@ -1468,39 +662,13 @@ export const COUNTRIES: Country[] = [
     description: '반지의 제왕 촬영지와 피오르드 절경, 번지점프의 발상지 뉴질랜드의 압도적인 대자연.',
     tags: ['자연', '피오르드', '번지점프', '양', '모험'],
     cities: ['오클랜드', '퀸스타운', '웰링턴', '로토루아'],
-    costs: {
-      budget: {
-        min: 2500000, avg: 3000000, max: 3700000,
-        breakdown: { flight: 1150000, accommodation: 650000, food: 450000, localTransport: 280000, activities: 300000, shopping: 170000 },
-      },
-      standard: {
-        min: 4000000, avg: 5000000, max: 6500000,
-        breakdown: { flight: 1400000, accommodation: 1500000, food: 800000, localTransport: 500000, activities: 600000, shopping: 200000 },
-      },
-      luxury: {
-        min: 7000000, avg: 9500000, max: 13000000,
-        breakdown: { flight: 2200000, accommodation: 3500000, food: 1400000, localTransport: 900000, activities: 1100000, shopping: 400000 },
-      },
-    },
-    flight: {
-      basePriceKRW: 1150000,
-      monthlyMultipliers: [1.4, 1.4, 1.2, 1.0, 0.9, 0.9, 0.9, 0.9, 1.0, 1.1, 1.2, 1.4],
-      holidayMultiplier: 1.8,
-      airlineOptions: [
-        { name: '대한항공', priceMultiplier: 1.3 },
-        { name: '아시아나', priceMultiplier: 1.2 },
-        { name: '에어뉴질랜드', priceMultiplier: 1.15 },
-        { name: '제주항공', priceMultiplier: 0.92 },
-      ],
-    },
-    blogData: [],
     historicalRates: [
-      { year: 2020, krwPerUsd: 1180, krwPerLocal: 780, localInflationPct: 1.7 },
-      { year: 2021, krwPerUsd: 1145, krwPerLocal: 810, localInflationPct: 3.9 },
-      { year: 2022, krwPerUsd: 1300, krwPerLocal: 840, localInflationPct: 7.2 },
-      { year: 2023, krwPerUsd: 1320, krwPerLocal: 825, localInflationPct: 5.7 },
-      { year: 2024, krwPerUsd: 1380, krwPerLocal: 860, localInflationPct: 3.3 },
-      { year: 2025, krwPerUsd: 1450, krwPerLocal: 900, localInflationPct: 2.5 },
+      { year: 2020, krwPerUsd: 1180, krwPerLocal: 765.6, localInflationPct: 1.7 },
+      { year: 2021, krwPerUsd: 1145, krwPerLocal: 809.5, localInflationPct: 3.9 },
+      { year: 2022, krwPerUsd: 1292, krwPerLocal: 819.1, localInflationPct: 7.2 },
+      { year: 2023, krwPerUsd: 1307, krwPerLocal: 802.1, localInflationPct: 5.7 },
+      { year: 2024, krwPerUsd: 1364, krwPerLocal: 824.9, localInflationPct: 2.9 },
+      { year: 2025, krwPerUsd: 1422, krwPerLocal: 827.2, localInflationPct: 2.8 },
     ],
   },
 ];
@@ -1509,23 +677,4 @@ export const REGIONS = ['전체', '아시아', '동남아', '유럽', '유럽/�
 
 export function getCountryByCode(code: string): Country | undefined {
   return COUNTRIES.find(c => c.code === code);
-}
-
-export function calculateAdjustedCost(
-  country: Country,
-  style: 'budget' | 'standard' | 'luxury',
-  duration: number,
-  currentKrwPerUsd: number
-): number {
-  const baseCost = country.costs[style].avg;
-  const defaultDuration = country.defaultDuration;
-  const scaledCost = baseCost * (duration / defaultDuration);
-
-  const latestRate = country.historicalRates[country.historicalRates.length - 1];
-  const ratioChange = currentKrwPerUsd / latestRate.krwPerUsd;
-
-  const flightCost = country.costs[style].breakdown.flight;
-  const nonFlightCost = scaledCost - flightCost * (duration / defaultDuration);
-
-  return Math.round(flightCost + nonFlightCost * ratioChange);
 }

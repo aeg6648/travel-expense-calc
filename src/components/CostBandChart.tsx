@@ -1,161 +1,98 @@
 'use client';
 
-import { Country, TravelStyle } from '@/types/travel';
-import { formatKRWShort, CATEGORY_COLORS, CATEGORY_LABELS, STYLE_LABELS, STYLE_COLORS } from '@/lib/utils';
-import { countryTripCost } from '@/lib/estimate';
+import { useLang } from '@/context/LangContext';
+import { man, type PartyCost } from '@/lib/home/cost';
+import { STYLES } from '@/lib/home/state';
+import { CATEGORY_COLORS, STYLE_COLORS } from '@/lib/utils';
+import type { TravelStyle } from '@/types/travel';
 
 interface Props {
-  country: Country;
-  style: TravelStyle;
-  duration: number;
-  departureDate: string;
-  currentKrwPerUsd: number;
-  selectedCity?: string | null;
+  nights: number;
+  people: number;
+  /** The amounts of the summary above. */
+  costs: Record<TravelStyle, PartyCost>;
+  /** The same trip in the cheapest and in the dearest month. */
+  ranges: Record<TravelStyle, { min: number; max: number }>;
+  /** No city is chosen: the ranges also cover the cities of the country. */
+  anyCity: boolean;
 }
 
-interface BarEntry {
-  name: string;
-  style: string;
-  flight: number;
-  accommodation: number;
-  food: number;
-  localTransport: number;
-  activities: number;
-  shopping: number;
-  total: number;
-}
+const CATEGORIES = [
+  ['flight', '항공'], ['accommodation', '숙박'], ['food', '식비'],
+  ['localTransport', '교통'], ['activities', '액티비티'], ['shopping', '쇼핑'],
+] as const;
 
-const CATEGORIES = ['flight', 'accommodation', 'food', 'localTransport', 'activities', 'shopping'] as const;
+export default function CostBandChart({ nights, people, costs, ranges, anyCity }: Props) {
+  const { t } = useLang();
+  const widest = Math.max(...STYLES.map(s => costs[s].total));
 
-export default function CostBandChart({ country, style, duration, departureDate, currentKrwPerUsd, selectedCity }: Props) {
-  const styles: TravelStyle[] = ['budget', 'standard', 'luxury'];
-
-  // Same numbers as the summary card above this chart.
-  const barData: BarEntry[] = styles.map(s => {
-    const { breakdown, total } = countryTripCost(country, s, duration, departureDate, currentKrwPerUsd);
-    return { name: STYLE_LABELS[s], style: s, ...breakdown, total };
-  });
-
-  const maxTotal = Math.max(...barData.map(d => d.total));
-
-  const bandData = styles.map(s => {
-    const k = country.costs[s as keyof typeof country.costs];
-    // The dataset's min/avg/max are totals for the default trip length. Convert
-    // them the way the summary does: the flight is paid once and follows the
-    // departure date, the rest scales with the nights and the exchange rate.
-    // (Scaling the whole amount tripled the flight at 14 nights.)
-    const model = countryTripCost(country, s, duration, departureDate, currentKrwPerUsd);
-    const flight = k.breakdown.flight;
-    const groundScale = k.avg > flight ? (model.total - model.breakdown.flight) / (k.avg - flight) : 0;
-    const forNights = (v: number) => Math.round(model.breakdown.flight + Math.max(0, v - flight) * groundScale);
-    return {
-      style: s,
-      name: STYLE_LABELS[s],
-      min: forNights(k.min),
-      avg: forNights(k.avg),
-      max: forNights(k.max),
-    };
-  }).filter(Boolean) as { style: string; name: string; min: number; avg: number; max: number }[];
-
-  const bandMax = bandData.length ? Math.max(...bandData.map(b => b.max)) : 1;
+  const bands = STYLES.map(s => ({ style: s, ...ranges[s], avg: costs[s].total }));
+  const top = Math.max(...bands.map(b => b.max));
+  const basis = `${nights}박 ${people}명`;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <div className="bg-slate-800 rounded-2xl p-4 border border-slate-700/60">
-        <h3 className="text-sm font-semibold text-slate-100 mb-1">여행 스타일별 예상 경비</h3>
-        <p className="text-xs text-slate-400 mb-5">{duration}박 기준 · 환율 반영 추정치</p>
-
-        <div className="space-y-4">
-          {barData.map(row => {
-            const widthPct = (row.total / maxTotal) * 100;
-            return (
-              <div key={row.style}>
-                <div className="flex justify-between items-center mb-1.5">
-                  <span
-                    className="text-xs font-semibold px-2 py-0.5 rounded-full"
-                    style={{ backgroundColor: STYLE_COLORS[row.style] + '33', color: STYLE_COLORS[row.style] }}
-                  >
-                    {row.name}
-                  </span>
-                  <span className="text-sm font-bold text-slate-100">{formatKRWShort(row.total)}원</span>
-                </div>
-                <div className="relative h-8 w-full bg-slate-700/50 rounded-xl overflow-hidden">
-                  <div className="absolute inset-y-0 left-0 flex h-full" style={{ width: `${widthPct}%` }}>
-                    {CATEGORIES.map(cat => {
-                      const val = row[cat];
-                      const pct = (val / row.total) * 100;
-                      return (
-                        <div
-                          key={cat}
-                          className="h-full flex-shrink-0 relative group"
-                          style={{ width: `${pct}%`, backgroundColor: CATEGORY_COLORS[cat] }}
-                        >
-                          <div className="absolute inset-0 opacity-0 group-hover:opacity-100 bg-white/10 transition-opacity" />
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-                <div className="flex flex-wrap gap-x-3 gap-y-0.5 mt-1.5">
-                  {CATEGORIES.map(cat => (
-                    <span key={cat} className="text-[10px] text-slate-500">
-                      <span style={{ color: CATEGORY_COLORS[cat] }}>■</span>{' '}
-                      {CATEGORY_LABELS[cat]} {formatKRWShort(row[cat])}
-                    </span>
+        <h3 className="text-sm font-semibold text-slate-100 mb-1">무엇에 얼마나 쓰나</h3>
+        <p className="text-xs text-slate-400 mb-4">{basis} 기준 예상 금액이에요.</p>
+        <div className="space-y-3">
+          {STYLES.map(s => (
+            <div key={s}>
+              <div className="flex justify-between items-center mb-1.5 text-sm">
+                <span className="text-slate-200">{t.styleLabels[s]}</span>
+                <span className="font-bold text-slate-100">{man(costs[s].total)}</span>
+              </div>
+              <div className="h-7 w-full bg-slate-700/50 rounded-lg overflow-hidden" aria-hidden>
+                <div className="flex h-full" style={{ width: `${(costs[s].total / widest) * 100}%` }}>
+                  {CATEGORIES.map(([key]) => (
+                    <span key={key} className="h-full" style={{ width: `${(costs[s].breakdown[key] / costs[s].total) * 100}%`, backgroundColor: CATEGORY_COLORS[key] }} />
                   ))}
                 </div>
               </div>
-            );
-          })}
+            </div>
+          ))}
         </div>
+        <div className="mt-4 pt-3 border-t border-slate-700/50 overflow-x-auto">
+          <table className="w-full text-xs text-right tabular-nums">
+            <thead className="text-slate-400">
+              <tr>
+                <th scope="col" className="font-normal text-left py-1">항목</th>
+                {STYLES.map(s => <th key={s} scope="col" className="font-normal py-1 pl-2">{t.styleLabels[s]}</th>)}
+              </tr>
+            </thead>
+            <tbody className="text-slate-200">
+              {CATEGORIES.map(([key, label]) => (
+                <tr key={key}>
+                  <th scope="row" className="font-normal text-left py-1 whitespace-nowrap">
+                    <span aria-hidden className="inline-block w-2.5 h-2.5 rounded-sm mr-1.5 align-middle" style={{ backgroundColor: CATEGORY_COLORS[key] }} />
+                    {label}
+                  </th>
+                  {STYLES.map(s => <td key={s} className="py-1 pl-2">{man(costs[s].breakdown[key])}</td>)}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
 
-        <div className="flex flex-wrap gap-3 mt-4 pt-3 border-t border-slate-700/50">
-          {CATEGORIES.map(cat => (
-            <div key={cat} className="flex items-center gap-1.5">
-              <span className="w-2.5 h-2.5 rounded-sm flex-shrink-0" style={{ backgroundColor: CATEGORY_COLORS[cat] }} />
-              <span className="text-xs text-slate-400">{CATEGORY_LABELS[cat]}</span>
+      <div className="bg-slate-800 rounded-2xl p-4 border border-slate-700/60">
+        <h3 className="text-sm font-semibold text-slate-100 mb-1">언제{anyCity ? '·어디로' : ''} 가느냐에 따라</h3>
+        <p className="text-xs text-slate-400 mb-4">{basis}, {anyCity ? '가장 싼 도시의 가장 싼 달부터 가장 비싼 도시의 가장 비싼 달까지예요.' : '항공권이 가장 싼 달부터 가장 비싼 달까지예요.'} 점은 지금 조건이에요.</p>
+        <div className="space-y-4">
+          {bands.map(b => (
+            <div key={b.style}>
+              <div className="flex justify-between items-baseline gap-2 text-sm mb-1.5">
+                <span className="text-slate-200">{t.styleLabels[b.style]}</span>
+                <span className="text-xs text-slate-300">{man(b.min)} ~ {man(b.max)}</span>
+              </div>
+              <div className="relative h-4 bg-slate-700/50 rounded-full" aria-hidden>
+                <span className="absolute h-full rounded-full opacity-40" style={{ left: `${(b.min / top) * 100}%`, width: `${((b.max - b.min) / top) * 100}%`, backgroundColor: STYLE_COLORS[b.style] }} />
+                <span className="absolute w-3.5 h-3.5 rounded-full border-2 border-slate-800 top-1/2 -translate-y-1/2 -translate-x-1/2" style={{ left: `${(b.avg / top) * 100}%`, backgroundColor: STYLE_COLORS[b.style] }} />
+              </div>
             </div>
           ))}
         </div>
       </div>
-
-      {bandData.length > 0 && (
-        <div className="bg-slate-800 rounded-2xl p-4 border border-slate-700/60">
-          <h3 className="text-sm font-semibold text-slate-100 mb-1">스타일별 경비 범위 (추정)</h3>
-          <p className="text-xs text-slate-400 mb-4">기간 환산 최소~최대 추정치 · 실제 가격은 실시간 최저가에서 확인하세요</p>
-          <div className="space-y-4">
-            {bandData.map(d => {
-              const minPct = (d.min / bandMax) * 100;
-              const maxPct = (d.max / bandMax) * 100;
-              const avgPct = (d.avg / bandMax) * 100;
-              const barColor = STYLE_COLORS[d.style] || '#6366f1';
-              return (
-                <div key={d.style} className="space-y-1.5">
-                  <div className="flex justify-between items-center">
-                    <span className="text-sm font-medium text-slate-200">{d.name}</span>
-                    <span className="text-xs text-slate-400">
-                      {formatKRWShort(d.min)} ~ {formatKRWShort(d.max)}원
-                    </span>
-                  </div>
-                  <div className="relative h-6 bg-slate-700/50 rounded-full overflow-visible">
-                    <div
-                      className="absolute h-full rounded-full opacity-30"
-                      style={{ left: `${minPct}%`, width: `${maxPct - minPct}%`, backgroundColor: barColor }}
-                    />
-                    <div
-                      className="absolute w-3 h-3 rounded-full border-2 border-slate-800 shadow-md"
-                      style={{ left: `calc(${avgPct}% - 6px)`, top: '50%', transform: 'translateY(-50%)', backgroundColor: barColor }}
-                    />
-                    <span className="absolute right-2 top-1/2 -translate-y-1/2 text-[10px] text-slate-400">
-                      평균 {formatKRWShort(d.avg)}원
-                    </span>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      )}
     </div>
   );
 }

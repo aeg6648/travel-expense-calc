@@ -76,7 +76,7 @@ export const CELEB_TRIPS: CelebTrip[] = [
     place: '구채구, 중국 쓰촨성',
     countryCode: 'CN',
     spots: ['구채구 (해발 약 3,000m 세계자연유산)', '장해 (구채구에서 가장 넓은 호수)'],
-    note: '천우희가 "중국 오면 꼭 한 번 가 보고 싶었던 곳"이라고 꼽은 구채구. 호수를 보다가 갑자기 몰려든 인파에 갇히는 상황도 격었다.',
+    note: '천우희가 "중국 오면 꼭 한 번 가 보고 싶었던 곳"이라고 꼽은 구채구. 호수를 보다가 갑자기 몰려든 인파에 갇히는 상황도 겪었다.',
     searchKeyword: '구채구',
     sources: [
       { label: '스타뉴스', url: 'https://www.starnewskorea.com/broadcast-show/2026/11/20/2026112010282326789', date: '2026-11-20' },

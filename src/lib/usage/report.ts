@@ -2,7 +2,7 @@
 // the clock or the network, so it can be run on made-up visits.
 
 import { AREAS, EVENTS, isEventName, type AreaId, type Batch, type EventName } from '@/lib/usage/events';
-import { appName, deviceName, pageGroup, pageName, regionName, siteName, toolName, valueName } from '@/lib/usage/labels';
+import { appName, deviceName, failureName, pageGroup, pageName, regionName, serviceName, siteName, toolName, valueName } from '@/lib/usage/labels';
 import type { Loaded, Storage } from '@/lib/usage/store';
 import { koreaDay } from '@/lib/usage/values';
 
@@ -97,7 +97,7 @@ const did = (...names: EventName[]): Test => v => v.steps.some(s => names.includ
 const got = (name: EventName, ...values: string[]): Test => v => v.steps.some(s => s.name === name && values.includes(s.value));
 const saw = (page: string): Test => v => v.stays.some(s => s.page === page);
 const signedIn: Test = v => v.signedIn || did('login_ok')(v);
-const INFO_PAGE = /^\/(cost|country|budget|season|guides|course|trending)(\/|$)/;
+const INFO_PAGE = /^\/(cost|country|budget|season|holiday|guides|course|trending)(\/|$)/;
 
 const PATHS: { title: string; steps: [label: string, test: Test][] }[] = [
   {
@@ -169,9 +169,9 @@ const PATHS: { title: string; steps: [label: string, test: Test][] }[] = [
   },
 ];
 
-// Things that went wrong or led nowhere.
-const TROUBLE: [label: string, name: EventName, test: Test][] = [
-  ['앱 안 브라우저로 들어와 로그인할 수 없음', 'login_blocked', did('login_blocked')],
+// Things that went wrong or led nowhere. `kinds`: its values say more than the label.
+const TROUBLE: [label: string, name: EventName, test: Test, kinds?: true][] = [
+  ['앱 안 브라우저로 들어와 로그인할 수 없음', 'login_blocked', did('login_blocked'), true],
   ['실시간 최저가를 불러오지 못함', 'deals', got('deals', 'error')],
   ['실시간 최저가에 항공도 숙소도 없음', 'deals', got('deals', 'none')],
   ['나라 검색 결과 없음', 'country_search', got('country_search', 'none')],
@@ -179,7 +179,7 @@ const TROUBLE: [label: string, name: EventName, test: Test][] = [
   ['AI 코스를 받지 못함', 'ai_result', got('ai_result', 'error')],
   ['AI 대신 기본 코스를 보여 줌', 'ai_result', got('ai_result', 'basic')],
   ['일정 공유 실패', 'trip_share_fail', did('trip_share_fail')],
-  ['화면 오류', 'js_error', did('js_error')],
+  ['화면 오류', 'js_error', did('js_error'), true],
 ];
 
 // ── Counting ──
@@ -249,6 +249,13 @@ export interface Feature extends Row {
   where: Row[];
 }
 
+export interface Trouble extends Row {
+  /** Pages where it happened, most affected first. */
+  where: Row[];
+  /** Kinds of it (type of script error, in-app browser), if they are recorded. */
+  kinds: Row[];
+}
+
 export interface Report {
   days: string[];
   totals: { visits: number; used: number; booked: number; again: number; signedIn: number; leftAtOnce: number; seconds: number };
@@ -257,7 +264,9 @@ export interface Report {
   areas: { id: AreaId; label: string; visits: number; features: Feature[] }[];
   unused: { area: string; features: string[] }[];
   paths: { title: string; steps: { label: string; visits: number }[] }[];
-  trouble: Row[];
+  trouble: Trouble[];
+  /** Outside services that gave no usable answer. `last` is a day. */
+  services: { label: string; why: string; count: number; last: string }[];
   sources: { label: string; visits: number; used: number; booked: number; seconds: number }[];
   devices: Row[];
   browsers: Row[];
@@ -305,6 +314,17 @@ function timeline(v: Visit): Report['recent'][number]['steps'] {
     lines.push({ after: step.at - v.start, page: step.name === 'pv', text, times: 1 });
   }
   return lines;
+}
+
+function outages(failed: Loaded['failed']): Report['services'] {
+  const rows = new Map<string, Report['services'][number]>();
+  for (const { day, service, why, count } of failed) {
+    const row = rows.get(`${service}:${why}`) ?? { label: serviceName(service), why: failureName(why), count: 0, last: day };
+    row.count += count;
+    if (day > row.last) row.last = day;
+    rows.set(`${service}:${why}`, row);
+  }
+  return [...rows.values()].sort((a, b) => b.count - a.count);
 }
 
 export function buildReport(loaded: Loaded, filter: Filter): Report {
@@ -379,14 +399,25 @@ export function buildReport(loaded: Loaded, filter: Filter): Report {
       return { title, steps: steps.map(([label, test]) => ({ label, visits: (left = left.filter(test)).length })) };
     }),
     trouble: TROUBLE
-      .map(([label, name, test]) => {
+      .map(([label, name, test, byKind]) => {
         const hit = visits.filter(test);
-        // Count only the steps that make this test true on their own.
-        const count = hit.reduce((n, v) => n + v.steps.filter(s => s.name === name && test({ ...v, steps: [s] })).length, 0);
-        return { label, visits: hit.length, count };
+        const where = new Counter();
+        const kinds = new Counter();
+        let count = 0;
+        for (const v of hit) {
+          for (const s of v.steps) {
+            // Only the steps that make this test true on their own.
+            if (s.name !== name || !test({ ...v, steps: [s] })) continue;
+            count += 1;
+            where.add(s.page ? pageName(s.page) : '알 수 없음', v);
+            if (byKind) kinds.add(valueName(name, s.value) || '알 수 없음', v);
+          }
+        }
+        return { label, visits: hit.length, count, where: where.list(asIs, 4), kinds: kinds.list(asIs, 4) };
       })
       .filter(row => row.visits > 0)
       .sort((a, b) => b.visits - a.visits),
+    services: outages(loaded.failed),
     sources: tally(visits, v => v.source).map(({ label: key, visits: n }) => {
       const those = visits.filter(v => v.source === key);
       return { label: siteName(key), visits: n, used: share(those, usedFeature), booked: share(those, did('book')), seconds: usualTime(those) };

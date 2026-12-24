@@ -3,6 +3,7 @@
 // To post one, add it at the top. The bell then shows its dot again to everyone
 // until they open the list.
 
+import Link from 'next/link';
 import type { ReactNode } from 'react';
 
 export interface Notice {
@@ -15,6 +16,15 @@ export interface Notice {
 const LINK = 'text-indigo-300 underline';
 
 export const NOTICES: Notice[] = [
+  {
+    date: '2026-12-25',
+    title: '여행 경비를 실제로 조회한 요금으로 다시 계산했어요',
+    lines: [
+      <>항공권은 노선과 달마다, 숙소는 도시와 등급마다 조회한 요금을 써요. 식비·교통·쇼핑은 각 나라의 여행자 지출 조사로 계산해요.</>,
+      <>그래서 전에 본 금액과 다를 수 있어요. 특히 혼자 묵는 숙소비는 실제 방값대로 잡아 전보다 높게 나와요.</>,
+      <>도시마다 가장 싼 달은 <Link href="/season" className={LINK}>언제 갈까</Link>, 두세 도시의 경비는 <Link href="/compare" className={LINK}>도시 비교</Link>, 설·추석 항공권은 <Link href="/holiday" className={LINK}>연휴 항공권</Link>에서 볼 수 있어요.</>,
+    ],
+  },
   {
     date: '2026-12-24',
     title: '개인정보처리방침이 바뀌었어요',

@@ -5,8 +5,13 @@
 // Monetisation: when MYREALTRIP_API_KEY (marketing-partner Open API key) is
 // set, outbound links are converted to the partner's MyLink so bookings are
 // attributed. Without a key the site still shows live prices.
+//
+// These functions always ask MyRealTrip. Pages and routes go through
+// lib/live/deals.ts, which keeps the answers.
 
-import { blockUpstream, upstreamBlocked } from '@/lib/live/cache';
+import { isDay } from '@/lib/days';
+import { isLowCost, type FareDay } from '@/lib/fare-calendar';
+import { LiveError, callFailed, callWorked, pauseCalls, takeSlot } from '@/lib/live/limit';
 
 const MCP_URL = process.env.MYREALTRIP_MCP_URL || 'https://mcp-servers.myrealtrip.com/mcp';
 const PARTNER_API = 'https://partner-ext-api.myrealtrip.com';
@@ -40,39 +45,57 @@ interface ToolResult {
   text?: string;
 }
 
-export async function callTool(name: string, args: Json, timeoutMs = 15000): Promise<ToolResult> {
-  if (upstreamBlocked()) throw new Error('upstream rate limited');
-  return withTimeout(async signal => {
-    const res = await fetch(MCP_URL, {
-      method: 'POST',
-      headers: {
-        'content-type': 'application/json',
-        accept: 'application/json, text/event-stream',
-      },
-      body: JSON.stringify({
-        jsonrpc: '2.0',
-        id: Date.now(),
-        method: 'tools/call',
-        params: { name, arguments: args },
-      }),
-      signal,
-      cache: 'no-store',
-    });
-    const raw = await res.text();
-    if (res.status === 429 || raw.includes('RATE_LIMITED')) {
-      blockUpstream(65_000);
-      throw new Error('upstream rate limited');
-    }
-    if (!res.ok) throw new Error(`mcp ${name} http ${res.status}`);
-    const body = parseRpcBody(raw);
-    const result = body.result as Json | undefined;
-    if (!result) throw new Error(`mcp ${name} no result`);
-    const content = (result.content as { type: string; text?: string }[] | undefined) ?? [];
-    return {
-      structured: result.structuredContent as Json | undefined,
-      text: content.find(c => c.type === 'text')?.text,
-    };
-  }, timeoutMs);
+const RETRY_AFTER = 20;
+
+/** Seconds to wait, from the header or from {"retryAfter": 60} in the answer. */
+function retryAfterOf(res: Response, raw: string): number {
+  const n = Number(res.headers.get('retry-after') ?? /retry_?after\D{0,4}(\d+)/i.exec(raw)?.[1]);
+  return n > 0 ? n : 60;
+}
+
+/**
+ * One call to MyRealTrip. Every failure is a LiveError, so callers can tell
+ * "nothing found" from "could not ask". `keepFree`: see takeSlot().
+ */
+export async function callTool(name: string, args: Json, timeoutMs = 15000, keepFree = 0): Promise<ToolResult> {
+  await takeSlot(keepFree);
+  try {
+    const out = await withTimeout(async signal => {
+      const res = await fetch(MCP_URL, {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          accept: 'application/json, text/event-stream',
+        },
+        body: JSON.stringify({
+          jsonrpc: '2.0',
+          id: Date.now(),
+          method: 'tools/call',
+          params: { name, arguments: args },
+        }),
+        signal,
+        cache: 'no-store',
+      });
+      const raw = await res.text();
+      if (res.status === 429 || raw.includes('RATE_LIMITED')) {
+        throw new LiveError('busy', await pauseCalls(retryAfterOf(res, raw)), 'rate limited by the service');
+      }
+      if (!res.ok) throw new Error(`http ${res.status}`);
+      const result = parseRpcBody(raw).result as Json | undefined;
+      if (!result) throw new Error('no result');
+      const content = (result.content as { type: string; text?: string }[] | undefined) ?? [];
+      const text = content.find(c => c.type === 'text')?.text;
+      return { structured: result.structuredContent as Json | undefined, text, failed: result.isError === true };
+    }, timeoutMs);
+    callWorked();
+    // The service works but could not answer this question.
+    if (out.failed) throw new LiveError('down', RETRY_AFTER, `${name}: ${out.text?.slice(0, 200) ?? 'tool error'}`);
+    return { structured: out.structured, text: out.text };
+  } catch (e) {
+    if (e instanceof LiveError) throw e;
+    callFailed();
+    throw new LiveError('down', RETRY_AFTER, `${name}: ${(e as Error).message}`);
+  }
 }
 
 // ── Widget parsing (searchTnas / searchStays return a ListView widget) ──
@@ -166,9 +189,17 @@ interface RawFlight {
   reservationUrl?: string;
 }
 
+export interface FlightList {
+  /** cheapest first */
+  items: LiveFlight[];
+  candidates: number;
+  /** cheapest flight of a full-service airline, for travellers who want bags and meals included */
+  full?: LiveFlight | null;
+}
+
 export async function searchFlights(opts: {
   dest: string; depart: string; ret: string; adults: number; max?: number; origin?: string;
-}): Promise<{ items: LiveFlight[]; candidates: number }> {
+}): Promise<FlightList> {
   const { dest, depart, ret, adults, max = 6, origin = 'ICN' } = opts;
   const r = await callTool('searchInternationalFlights', {
     tripType: 'ROUND_TRIP',
@@ -181,13 +212,13 @@ export async function searchFlights(opts: {
     maxResults: Math.min(Math.max(max * 3, 10), 30),
   }, 20000);
   const res = (r.structured?.result ?? {}) as { items?: RawFlight[]; summary?: { totalCandidates?: number } };
-  const raw = res.items ?? [];
+  const raw = (res.items ?? []).filter(f => f.price?.total > 0 && f.legs?.[0] && f.airline?.code);
   const seen = new Set<string>();
   const items: LiveFlight[] = [];
   for (const f of [...raw].sort((a, b) => a.price.total - b.price.total)) {
     const o = f.legs[0];
     const b = f.legs[1];
-    const key = `${f.airline.code}-${o?.departTime}-${b?.departTime}-${f.price.total}`;
+    const key = `${f.airline.code}-${o.departTime}-${b?.departTime}-${f.price.total}`;
     if (seen.has(key)) continue;
     seen.add(key);
     items.push({
@@ -202,25 +233,37 @@ export async function searchFlights(opts: {
       back: b ? { depart: b.departTime, arrive: b.arriveTime, date: b.departDate, arriveDate: b.arriveDate, minutes: b.durationMinutes } : undefined,
       url: f.searchUrl || f.reservationUrl || '',
     });
-    if (items.length >= max) break;
   }
-  return { items, candidates: res.summary?.totalCandidates ?? raw.length };
+  return {
+    items: items.slice(0, max),
+    candidates: res.summary?.totalCandidates ?? raw.length,
+    full: items.find(f => !isLowCost(f.airlineCode)) ?? null,
+  };
 }
 
-export interface CalendarFare { departureDate: string; returnDate: string; airline: string; totalPrice: number }
+interface RawFare { departureDate: string; totalPrice: number; airline?: string; cardCode?: string | null }
 
-export async function fareCalendar(opts: { dest: string; from: string; period: number; max?: number }): Promise<CalendarFare[]> {
+/**
+ * The lowest round trip of every departure day for 180 days from `from`, in one
+ * call. These are fares the service collected earlier, not a live search.
+ * `transfer: 1` asks for direct and connecting flights together; the answer does
+ * not tell them apart, so nothing may be called "direct" here.
+ */
+export async function fareCalendar(opts: { dest: string; from: string; nights: number }): Promise<FareDay[]> {
   const r = await callTool('flightsFareCalendar', {
     from: 'ICN',
     to: opts.dest,
     departureDate: opts.from,
     airlines: ['*'],
-    period: opts.period,
+    period: opts.nights + 1, // counts both the day of departure and of return
     international: true,
-    maxResults: opts.max ?? 5,
-  }, 8000);
-  const res = (r.structured?.result ?? {}) as { items?: CalendarFare[] };
-  return res.items ?? [];
+    transfer: 1,
+    maxResults: 180,
+  }, 12000);
+  const res = (r.structured?.result ?? {}) as { items?: RawFare[] };
+  return (res.items ?? [])
+    .filter(f => isDay(f.departureDate) && f.totalPrice > 0)
+    .map(f => ({ date: f.departureDate, price: Math.round(f.totalPrice), airline: f.airline ?? '', card: f.cardCode || null }));
 }
 
 // ── Stays ──
@@ -229,8 +272,8 @@ export interface LiveStay {
   gid: number;
   name: string;
   description: string;
-  nightly: number;          // before tax
-  nightlyWithTax: number;
+  nightly: number;          // one room, before tax
+  nightlyWithTax: number;   // one room; the same as `nightly` when the service gives no price with tax
   rating: number | null;
   reviews: number | null;
   image?: string;
@@ -243,9 +286,10 @@ interface RawStay {
   rating?: number; reviewCount?: string; tags?: string[]; thumbnailUrl?: string;
 }
 
+/** Cheapest first. Places without a price are left out: they are sold out or cannot be booked for these days. */
 export async function searchStays(opts: {
   keyword: string; checkIn: string; checkOut: string; adults: number; maxNightly?: number; size?: number; domestic?: boolean;
-}): Promise<LiveStay[]> {
+}, keepFree = 0): Promise<LiveStay[]> {
   const args: Json = {
     keyword: opts.keyword,
     checkIn: opts.checkIn,
@@ -256,8 +300,8 @@ export async function searchStays(opts: {
     minReviewRating: 4.0,
   };
   if (opts.maxNightly && opts.maxNightly > 0) args.maxPrice = Math.round(opts.maxNightly);
-  const r = await callTool('searchStays', args, 15000);
-  const raw = ((r.structured as { stays?: RawStay[] } | undefined)?.stays) ?? [];
+  const r = await callTool('searchStays', args, 15000, keepFree);
+  const raw = ((r.structured as { stays?: RawStay[] } | undefined)?.stays ?? []).filter(s => s?.gid && s.name);
   const links = new Map<string, string>();
   for (const w of parseWidgetList(r.text)) {
     const m = w.url?.match(/products\/(\d+)/);
@@ -300,8 +344,8 @@ export interface LiveTour {
   badges: string[];
 }
 
-export async function searchTours(keyword: string, max = 6): Promise<LiveTour[]> {
-  const r = await callTool('searchTnas', { query: keyword, perPage: 20, sort: 'selling_count_desc' }, 10000);
+export async function searchTours(keyword: string, max = 6, keepFree = 0): Promise<LiveTour[]> {
+  const r = await callTool('searchTnas', { query: keyword, perPage: 20, sort: 'selling_count_desc' }, 10000, keepFree);
   return parseWidgetList(r.text)
     .filter(w => w.url && w.title)
     .slice(0, max)
@@ -319,6 +363,7 @@ export async function searchTours(keyword: string, max = 6): Promise<LiveTour[]>
 // ── MyLink (affiliate) ──
 
 const mylinkCache = new Map<string, { url: string; at: number }>();
+const MYLINKS_MAX = 500;
 
 export function hasPartnerKey(): boolean {
   return Boolean(process.env.MYREALTRIP_API_KEY);
@@ -347,46 +392,10 @@ export async function toMyLink(targetUrl: string): Promise<string> {
       return m[0];
     }, 5000);
     mylinkCache.set(targetUrl, { url: out, at: Date.now() });
+    if (mylinkCache.size > MYLINKS_MAX) mylinkCache.delete(mylinkCache.keys().next().value as string);
     return out;
   } catch (e) {
     console.warn('[mylink] fallback', (e as Error).message);
     return targetUrl;
-  }
-}
-
-// ── Weather (Open-Meteo, free, no key) ──
-
-export interface LiveWeather {
-  current?: { temp: number; code: number };
-  daily: { date: string; max: number; min: number; rain: number | null; code: number }[];
-}
-
-export async function getWeather(lat: number, lon: number): Promise<LiveWeather | null> {
-  try {
-    return await withTimeout(async signal => {
-      const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}`
-        + '&current=temperature_2m,weather_code'
-        + '&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,weather_code'
-        + '&timezone=auto&forecast_days=7';
-      const res = await fetch(url, { signal, next: { revalidate: 3600 } });
-      if (!res.ok) return null;
-      const j = await res.json() as {
-        current?: { temperature_2m: number; weather_code: number };
-        daily?: { time: string[]; temperature_2m_max: number[]; temperature_2m_min: number[]; precipitation_probability_max?: (number | null)[]; weather_code: number[] };
-      };
-      const d = j.daily;
-      return {
-        current: j.current ? { temp: j.current.temperature_2m, code: j.current.weather_code } : undefined,
-        daily: d ? d.time.map((t, i) => ({
-          date: t,
-          max: d.temperature_2m_max[i],
-          min: d.temperature_2m_min[i],
-          rain: d.precipitation_probability_max?.[i] ?? null,
-          code: d.weather_code[i],
-        })) : [],
-      };
-    }, 5000);
-  } catch {
-    return null;
   }
 }

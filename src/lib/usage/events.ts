@@ -15,12 +15,13 @@
 // The privacy page describes all of this; keep the two in step.
 
 export type AreaId =
-  | 'country' | 'budget' | 'live' | 'plan' | 'trip' | 'ai'
+  | 'country' | 'budget' | 'compare' | 'live' | 'plan' | 'trip' | 'ai'
   | 'login' | 'home' | 'share' | 'app' | 'korea' | 'nav';
 
 export const AREAS: Record<AreaId, string> = {
   country: '국가로 찾기',
   budget: '예산으로 찾기',
+  compare: '도시 비교',
   live: '실시간 최저가·예약',
   plan: '예산 시뮬레이터',
   trip: '내 여행 일정',
@@ -70,14 +71,29 @@ const defs = {
   budget_live: { area: 'budget', label: '카드에서 실시간 최저가 누르기' },
   budget_sim: { area: 'budget', label: '카드에서 시뮬레이터 누르기' },
   live_city: { area: 'budget', label: '최저가 도시 바꾸기' },
+  budget_more: { area: 'budget', label: '예산을 넘는 곳 보기' },
+
+  // 도시 비교
+  compare_set: { area: 'compare', label: '비교 조건 바꾸기' },
+  compare_open: { area: 'compare', label: '비교에서 이어 보기' },
 
   // 실시간 최저가
   deals: { area: 'live', label: '실시간 최저가 표시', kind: 'result' },
   book: { area: 'live', label: '예약 사이트로 이동' },
   deals_sim: { area: 'live', label: '이 가격으로 시뮬레이션' },
+  live_retry: { area: 'live', label: '실시간 가격 다시 시도' },
+  fares: { area: 'live', label: '날짜별 최저가 표시', kind: 'result' },
+  fare_open: { area: 'live', label: '날짜별 최저가 펼치기·접기' },
+  fare_month: { area: 'live', label: '날짜별 최저가에서 달 넘기기' },
+  fare_more: { area: 'live', label: '날짜별 최저가 여섯 달 더 보기' },
+  fare_day: { area: 'live', label: '날짜별 최저가에서 날짜 누르기' },
+  fare_plan: { area: 'live', label: '고른 날짜로 이어 가기' },
 
   // 예산 시뮬레이터
   plan_set: { area: 'plan', label: '시뮬레이터 값 바꾸기' },
+  plan_use: { area: 'plan', label: '실시간 가격으로 계산' },
+  plan_hint: { area: 'plan', label: '추천대로 바꾸기' },
+  plan_undo: { area: 'plan', label: '시뮬레이터 되돌리기' },
   plan_share: { area: 'plan', label: '시뮬레이터 공유·내보내기' },
 
   // 로그인
@@ -110,6 +126,19 @@ const defs = {
   trip_share: { area: 'trip', label: '일정 공유 링크 만들기' },
   trip_share_fail: { area: 'trip', label: '일정 공유 실패', kind: 'result' },
   trip_link: { area: 'trip', label: '일정 공유 링크 쓰기' },
+  trip_edit: { area: 'trip', label: '여행 정보 수정' },
+  trip_plans: { area: 'trip', label: '완성 일정 고르기 열기' },
+  trip_take: { area: 'trip', label: '일정 가져오기' },
+  trip_update: { area: 'trip', label: '공유한 일정 업데이트' },
+  trip_unshare: { area: 'trip', label: '일정 공유 중지' },
+  trip_export: { area: 'trip', label: '일정 내보내기' },
+  trip_restore: { area: 'trip', label: '백업에서 복원' },
+  trip_undo: { area: 'trip', label: '되돌리기' },
+  trip_check: { area: 'trip', label: '이 날짜에 알아 둘 것 펼치기·접기' },
+  trip_moved: { area: 'trip', label: '로그인 전 여행이 계정으로 옮겨짐', kind: 'result' },
+  trip_unsaved: { area: 'trip', label: '브라우저가 일정을 저장하지 못함', kind: 'result' },
+  act_find: { area: 'trip', label: '장소 위치 찾기' },
+  act_found: { area: 'trip', label: '장소 위치 찾기 결과', kind: 'result' },
 
   // AI 코스
   ai_open: { area: 'ai', label: 'AI 코스 열기' },
@@ -123,6 +152,8 @@ const defs = {
   side_panel: { area: 'home', label: '왼쪽 추천 패널(PC)' },
   tab_info: { area: 'home', label: '탭 설명(i) 보기' },
   notice: { area: 'home', label: '공지사항 열기' },
+  compare_pick: { area: 'compare', label: '비교에 담기' },
+  compare_start: { area: 'compare', label: '홈에서 비교 열기' },
 
   // 공유
   share: { area: 'share', label: '친구에게 공유' },
@@ -145,6 +176,8 @@ const defs = {
   link: { area: 'nav', label: '본문 링크' },
   out: { area: 'nav', label: '외부 링크(출처 등)' },
   faq: { area: 'nav', label: '자주 묻는 질문 펼치기' },
+  place_find: { area: 'nav', label: '도시 검색에서 고르기' },
+  missing: { area: 'nav', label: '없는 주소로 들어옴', kind: 'result' },
 
   js_error: { area: 'nav', label: '화면 오류', kind: 'result' },
 } satisfies Record<string, EventDef>;

@@ -3,12 +3,22 @@ import { OG_IMAGES } from '@/lib/og';
 import Link from 'next/link';
 import SeoShell from '@/components/SeoShell';
 import LiveDeals from '@/components/LiveDeals';
+import CompareLinks from '@/components/CompareLinks';
+import CostSources from '@/components/CostSources';
+import MonthTable from '@/components/MonthTable';
+import TripDates from '@/components/TripDates';
 import {
-  SITE, NIGHT_VARIANTS, STYLES, STYLE_KR, MONTH_KR, BUDGET_AMOUNTS,
-  costSlug, estimatesFor, countryFor, nightsLabel, budgetSlug,
+  SITE, NIGHT_VARIANTS, STYLES, STYLE_KR, MONTH_KR, BUDGET_AMOUNTS, COST_DATA_DATE, TITLE_YEAR,
+  costSlug, estimatesFor, countryFor, nightsLabel, budgetPath,
 } from '@/lib/seo';
 import { citiesOfCountry, type City } from '@/lib/destinations';
-import { monthRanking, manwon, won } from '@/lib/estimate';
+import { manwon, won } from '@/lib/estimate';
+import { cityAvoidNotes, fareMonths, fareSentence, goodMonths, noteText, tripMonths, tripSentence } from '@/lib/month-facts';
+import { koDate, koMonth, monthsText } from '@/lib/ko';
+import { FARES_CHECKED_AT } from '@/lib/fares';
+import { koreaToday } from '@/lib/days';
+import { eventsOfCity } from '@/lib/events';
+import { natureOfYear } from '@/lib/nature';
 import { koreaMonth } from '@/lib/season';
 import { simulatorHref } from '@/lib/plan';
 import { planForCity } from '@/lib/trip-plans';
@@ -29,8 +39,8 @@ export function cityOverviewMetadata(city: City): Metadata {
   const url = `${SITE}/cost/${city.slug}`;
   const first = rows[0];
   const last = rows[rows.length - 1];
-  const title = `${city.nameKR} 여행 경비·비용 총정리 · ${first.nights}박${first.nights + 1}일~${last.nights}박${last.nights + 1}일 1인 ${manwon(first.est.budget.total)}~ (2027) | 트립비`;
-  const description = `${city.nameKR} 여행 비용 얼마? 1인 알뜰 기준 ${rows.slice(0, 3).map(r => `${nightsLabel(r.nights)} ${manwon(r.est.budget.total)}`).join(' · ')}(왕복 항공 포함). 기간별·항목별 경비 표, 항공 제외 하루 경비, 항공권 싼 달, 오늘 기준 실시간 항공권·숙소 최저가.`;
+  const title = `${city.nameKR} 여행 경비·비용 총정리 · ${first.nights}박${first.nights + 1}일~${last.nights}박${last.nights + 1}일 1인 ${manwon(first.est.budget.total)}~ (${TITLE_YEAR}) | 트립비`;
+  const description = `${city.nameKR} 여행 비용 얼마? 1인 알뜰 기준 ${rows.slice(0, 3).map(r => `${nightsLabel(r.nights)} ${manwon(r.est.budget.total)}`).join(' · ')}(왕복 항공 포함). 기간별·항목별 경비 표, 월별 경비와 날씨, 오늘 기준 실시간 항공권·숙소 최저가.`;
   return {
     title,
     description,
@@ -49,8 +59,15 @@ export default function CityCostOverview({ city }: { city: City }) {
   const base = rows.find(r => r.nights === BASE_NIGHTS) ?? rows[0];
   const baseDays = base.nights + 1;
   const couple = estimatesFor(city, base.nights, 2);
-  const ranking = monthRanking(country);
+  const ranking = fareMonths(country, city);
+  const fareWords = fareSentence(ranking);
+  const yearRound = tripMonths(country, city, base.nights);
+  const tripWords = tripSentence(yearRound);
+  const good = goodMonths(city);
+  const avoid = cityAvoidNotes(city, country);
   const month = koreaMonth();
+  const events = eventsOfCity(city.slug, koreaToday());
+  const nature = natureOfYear(city.slug);
   const siblings = citiesOfCountry(country.code).filter(c => c.slug !== city.slug);
   const readyPlan = planForCity(city.slug);
   const fitBudget = BUDGET_AMOUNTS.find(a => a * 10000 >= base.est.budget.perPerson);
@@ -70,32 +87,24 @@ export default function CityCostOverview({ city }: { city: City }) {
       q: `${city.nameKR} 여행 비용에서 항공권을 빼면 하루에 얼마 드나요?`,
       a: `${nightsLabel(base.nights)} 기준으로 숙소·식비·교통·입장료·쇼핑을 합쳐 1인 하루 알뜰 ${won(perDay('budget'))}, 표준 ${won(perDay('standard'))} 정도예요. 표준 기준 전체 경비의 약 ${flightShare}%가 항공권이에요.`,
     },
-    {
+    ...(fareWords ? [{
       q: `${city.nameKR} 항공권은 언제가 가장 싼가요?`,
-      a: `트립비 월별 운임 모델로는 ${ranking.cheapest.map(m => MONTH_KR[m]).join('·')}이 가장 싸고 ${ranking.priciest.map(m => MONTH_KR[m]).join('·')}이 가장 비싸요. 설·추석·연말 연휴 출발은 더 올라요. 오늘 기준 실제 가격은 이 페이지의 실시간 최저가에서 확인하세요.`,
-    },
+      a: `${fareWords} 인천 출발 1인 왕복, ${koDate(FARES_CHECKED_AT)} 조회 기준이고 설·추석 같은 연휴 출발은 더 비싸요. 오늘 가격은 이 페이지의 실시간 최저가에서 확인하세요.`,
+    }] : []),
     {
       q: `${city.nameKR} 2인 여행 경비는 얼마인가요?`,
       a: `${nightsLabel(base.nights)} 2인 합계로 알뜰 ${manwon(couple.budget.total)}, 표준 ${manwon(couple.standard.total)} 정도예요. 방을 같이 써서 1인당 표준 ${manwon(couple.standard.perPerson)}으로, 혼자 갈 때(${manwon(base.est.standard.total)})보다 적게 들어요.`,
     },
+    ...(good.length > 0 ? [{
+      q: `${city.nameKR} 여행은 언제 가는 게 좋은가요?`,
+      a: `날씨로 보면 ${monthsText(good)}을 추천해요.${avoid.length > 0 ? ` 피하면 좋은 때도 있어요. ${avoid.map(n => `${n.month + 1}월: ${noteText(n)}.`).join(' ')}` : ''}`,
+    }] : []),
   ];
 
   const jsonLd = {
     '@context': 'https://schema.org',
-    '@graph': [
-      {
-        '@type': 'BreadcrumbList',
-        itemListElement: [
-          { '@type': 'ListItem', position: 1, name: '트립비', item: SITE },
-          { '@type': 'ListItem', position: 2, name: '도시별 여행 경비', item: `${SITE}/cost` },
-          { '@type': 'ListItem', position: 3, name: `${city.nameKR} 여행 경비`, item: `${SITE}/cost/${city.slug}` },
-        ],
-      },
-      {
-        '@type': 'FAQPage',
-        mainEntity: faq.map(f => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
-      },
-    ],
+    '@type': 'FAQPage',
+    mainEntity: faq.map(f => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
   };
 
   const breakdown: { key: 'flight' | 'accommodation' | 'food' | 'localTransport' | 'activities' | 'shopping'; label: string }[] = [
@@ -112,12 +121,13 @@ export default function CityCostOverview({ city }: { city: City }) {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
       <article className="space-y-8">
         <header className="space-y-3">
-          <p className="text-xs text-indigo-300 font-semibold">{country.flag} {country.nameKR} · {city.nameKR} · 2026년 기준</p>
+          <p className="text-xs text-indigo-300 font-semibold">{country.flag} {country.nameKR} · {city.nameKR} · {koMonth(COST_DATA_DATE)} 기준 추정</p>
           <h1 className="text-3xl sm:text-4xl font-black leading-tight break-keep">{h1}</h1>
           <p className="text-slate-300 leading-relaxed break-keep">
             {city.nameKR} 여행 비용은 1인 {nightsLabel(base.nights)} 기준 알뜰하게 <strong className="text-emerald-300">{manwon(base.est.budget.total)}</strong>,
             보통 <strong className="text-indigo-300">{manwon(base.est.standard.total)}</strong>, 여유 있게 <strong className="text-amber-300">{manwon(base.est.luxury.total)}</strong> 정도예요.
             왕복 항공권을 포함한 금액이고, 항공권을 빼면 하루 {manwon(perDay('budget'))}~{manwon(perDay('standard'))}쯤 써요.
+            {' '}둘이 가면 방을 나눠 써서 1인당 표준 <strong className="text-white">{manwon(couple.standard.perPerson)}</strong>으로 줄어요.
           </p>
         </header>
 
@@ -141,16 +151,17 @@ export default function CityCostOverview({ city }: { city: City }) {
                 <tr>
                   <td className="p-3 break-keep">
                     <Link href={`/cost/${costSlug(city.slug, undefined, true)}`} className="text-indigo-300 underline hover:text-indigo-200">{city.nameKR} 2인 예산</Link>
-                    <span className="text-[11px] text-slate-500"> · {nightsLabel(base.nights)} 2인 합계</span>
+                    <span className="text-[11px] text-slate-400"> · {nightsLabel(base.nights)} 2인 합계</span>
                   </td>
                   {STYLES.map(st => <td key={st} className="px-2 sm:px-3 py-3 text-right tabular-nums whitespace-nowrap">{manwon(couple[st].total)}</td>)}
                 </tr>
               </tbody>
             </table>
           </div>
-          <p className="text-[11px] text-slate-500 mt-2 break-keep">
-            국가별 여행 경비 추정치를 {city.nameKR} 물가 지수로 환산한 트립비 추정치예요. 항공권은 기간과 상관없이 한 번, 나머지는 일수에 비례해 계산했어요. 성수기·환율에 따라 달라져요.
+          <p className="text-[11px] text-slate-400 mt-2 break-keep">
+            1인은 방 하나를 혼자 쓰는 기준이에요. 항공권은 기간과 상관없이 한 번, 숙소와 현지 비용은 밤 수만큼 계산했어요.
           </p>
+          <div className="mt-3"><CostSources country={country.code} city={city} /></div>
         </section>
 
         {readyPlan && (
@@ -172,12 +183,12 @@ export default function CityCostOverview({ city }: { city: City }) {
                 {breakdown.map(row => (
                   <tr key={row.key}>
                     <td className="p-3 text-slate-300">{row.label}</td>
-                    {STYLES.map(st => <td key={st} className="px-2 sm:px-3 py-3 text-right tabular-nums whitespace-nowrap">{won(base.est[st][row.key])}</td>)}
+                    {STYLES.map(st => <td key={st} className="px-2 sm:px-3 py-3 text-right tabular-nums whitespace-nowrap">{manwon(base.est[st][row.key])}</td>)}
                   </tr>
                 ))}
                 <tr className="font-bold bg-slate-800/40">
                   <td className="p-3 break-keep">합계</td>
-                  {STYLES.map(st => <td key={st} className="px-2 sm:px-3 py-3 text-right tabular-nums whitespace-nowrap">{won(base.est[st].total)}</td>)}
+                  {STYLES.map(st => <td key={st} className="px-2 sm:px-3 py-3 text-right tabular-nums whitespace-nowrap">{manwon(base.est[st].total)}</td>)}
                 </tr>
               </tbody>
             </table>
@@ -190,27 +201,26 @@ export default function CityCostOverview({ city }: { city: City }) {
         {/* Live */}
         <section className="space-y-2">
           <h2 className="text-xl font-bold">오늘 기준 {city.nameKR} 항공권·숙소 실시간 최저가</h2>
-          <p className="text-sm text-slate-400">3주 뒤 출발, {nightsLabel(base.nights)} 기준으로 지금 예약 가능한 최저가를 불러와요.</p>
+          <p className="text-sm text-slate-400">3주 뒤 출발, {nightsLabel(base.nights)} 기준으로 마이리얼트립에서 조회한 최저가예요.</p>
           <LiveDeals city={city.slug} nights={base.nights} adults={1} budget={base.est.standard.total} placement={`seo-${city.slug}`} />
         </section>
 
         {/* When */}
-        <section>
-          <h2 className="text-xl font-bold mb-3">{city.nameKR} 항공권 싼 달 · 비싼 달</h2>
-          <div className="grid grid-cols-6 sm:grid-cols-12 gap-1.5">
-            {country.flight.monthlyMultipliers.map((m, i) => {
-              const cheap = ranking.cheapest.includes(i);
-              const pricey = ranking.priciest.includes(i);
-              return (
-                <div key={i} className={`rounded-lg p-2 text-center border ${cheap ? 'border-emerald-600 bg-emerald-900/30' : pricey ? 'border-rose-700 bg-rose-900/20' : 'border-slate-800 bg-slate-800/40'} ${i === month - 1 ? 'ring-1 ring-indigo-400' : ''}`}>
-                  <p className="text-[11px] text-slate-400">{MONTH_KR[i]}</p>
-                  <p className="text-xs font-semibold tabular-nums">{manwon(Math.round(base.est.budget.flight / Math.max(1, base.est.budget.flightMultiplier) * m))}</p>
-                </div>
-              );
-            })}
-          </div>
-          <p className="text-[11px] text-slate-500 mt-2">1인 알뜰 왕복 기준 월별 예상 항공권(트립비 운임 모델). 초록은 가장 싼 달, 빨강은 가장 비싼 달이에요.</p>
+        <section id="when" className="scroll-mt-20">
+          <h2 className="text-xl font-bold mb-3">{city.nameKR} 월별 여행 경비와 날씨</h2>
+          <p className="text-sm text-slate-300 mb-3 leading-relaxed break-keep">
+            {good.length > 0 && <>날씨로 보면 <strong className="text-emerald-300">{monthsText(good)}</strong>이 좋아요. </>}{fareWords}{tripWords && ` ${tripWords}`}
+          </p>
+          <MonthTable city={city} fares={ranking} trip={yearRound} month={month - 1} />
+          <p className="mt-2 text-sm"><Link href="/season" className="inline-block py-1 text-indigo-300 hover:text-indigo-200">다른 도시의 싼 달과 견주기 →</Link></p>
         </section>
+
+        {(events.length > 0 || nature.length > 0) && (
+          <section>
+            <h2 className="text-xl font-bold mb-3">{city.nameKR} 여행 전에 알아 둘 날짜</h2>
+            <TripDates events={events} nature={nature} />
+          </section>
+        )}
 
         {/* FAQ */}
         <section>
@@ -227,6 +237,7 @@ export default function CityCostOverview({ city }: { city: City }) {
 
         {/* Internal links */}
         <section className="space-y-4 text-sm">
+          <CompareLinks city={city} />
           {siblings.length > 0 && (
             <div>
               <h2 className="text-base font-bold mb-2">{country.nameKR} 다른 도시 여행 경비</h2>
@@ -239,7 +250,7 @@ export default function CityCostOverview({ city }: { city: City }) {
           )}
           <div className="flex flex-wrap gap-3 text-xs">
             <Link href={`/country/${country.code.toLowerCase()}`} className="text-indigo-300 hover:text-indigo-200">{country.nameKR} 여행 경비 →</Link>
-            {fitBudget && <Link href={`/budget/${budgetSlug(fitBudget)}`} className="text-indigo-300 hover:text-indigo-200">{fitBudget}만원으로 갈 수 있는 해외여행 →</Link>}
+            {fitBudget && <Link href={budgetPath(fitBudget)} className="text-indigo-300 hover:text-indigo-200">{fitBudget}만원으로 갈 수 있는 해외여행 →</Link>}
             <Link href={`/season/${month}`} className="text-indigo-300 hover:text-indigo-200">{MONTH_KR[month - 1]} 해외여행 추천 →</Link>
           </div>
         </section>

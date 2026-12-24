@@ -3,8 +3,22 @@
 //   1) Google Gemini API      — GEMINI_API_KEY (free tier, used by default)
 //   2) Vercel AI Gateway      — AI_GATEWAY_API_KEY or the deployment OIDC token
 //                               (needs a card on file in Vercel to unlock credits)
+// Each model has its own free quota, so the next one is tried when one is
+// used up, broken or silent. Callers only ever see an AiError, never the
+// provider's own message.
 
-interface Provider { name: string; endpoint: string; token: string; models: string[] }
+import { noteFailure, type Failure, type Service } from '@/lib/usage/store';
+
+interface Provider { name: Service & ('gemini' | 'vercel-gateway'); endpoint: string; token: string; models: string[] }
+
+export type AiFailure = 'none' | 'quota' | 'timeout' | 'bad' | 'down';
+
+export class AiError extends Error {
+  /** `retryAfter`: seconds the provider asked for, 0 when it did not say. */
+  constructor(readonly kind: AiFailure, readonly retryAfter = 0) {
+    super(`ai ${kind}`);
+  }
+}
 
 export function providers(req?: Request): Provider[] {
   const out: Provider[] = [];
@@ -28,38 +42,87 @@ export function providers(req?: Request): Provider[] {
   return out;
 }
 
-function parseLoose(content: string): unknown {
-  let c = content.trim().replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/, '').trim();
-  try {
-    const v = JSON.parse(c);
-    return Array.isArray(v) ? { options: v } : v;
-  } catch { /* fall through */ }
-  const s = c.indexOf('{');
-  const e = c.lastIndexOf('}');
-  const sa = c.indexOf('[');
-  const ea = c.lastIndexOf(']');
-  if (sa >= 0 && (s < 0 || sa < s) && ea > sa) {
-    c = c.slice(sa, ea + 1);
-    return { options: JSON.parse(c) };
+// ── Reading the answer ──────────────────────────────────────────
+
+/** Closes what a cut-off answer left open, after its last complete object or list. */
+function closeCut(s: string): { v: unknown; cut: boolean } {
+  const open: string[] = [];
+  let quoted = false;
+  let safe = -1;
+  let rest: string[] = [];
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i];
+    if (quoted) {
+      if (c === '\\') i++;
+      else if (c === '"') quoted = false;
+    } else if (c === '"') quoted = true;
+    else if (c === '{' || c === '[') open.push(c === '{' ? '}' : ']');
+    else if (c === '}' || c === ']') {
+      if (open.pop() !== c) throw new Error('unbalanced');
+      safe = i + 1;
+      if (!open.length) return { v: JSON.parse(s.slice(0, safe)), cut: false };
+      rest = [...open].reverse();
+    }
   }
-  if (s < 0 || e < 0) throw new Error('no JSON in model output');
-  return JSON.parse(c.slice(s, e + 1));
+  if (safe < 0) throw new Error('nothing complete');
+  return { v: JSON.parse(s.slice(0, safe) + rest.join('')), cut: true };
 }
 
+/** The JSON in a model's answer, whether or not it added words, code fences or stopped halfway. */
+export function readAnswer(content: string): { v: unknown; cut: boolean } {
+  const start = content.search(/[{[]/);
+  if (start < 0) throw new AiError('bad');
+  const s = content.slice(start);
+  let out: { v: unknown; cut: boolean };
+  try {
+    out = { v: JSON.parse(s), cut: false };
+  } catch {
+    try {
+      out = closeCut(s);
+    } catch {
+      try {
+        out = closeCut(s.replace(/,(\s*[}\]])/g, '$1'));
+      } catch {
+        throw new AiError('bad');
+      }
+    }
+  }
+  return Array.isArray(out.v) ? { ...out, v: { options: out.v } } : out;
+}
+
+// ── Asking ──────────────────────────────────────────────────────
+
+const RANK: Record<AiFailure, number> = { none: 0, down: 1, bad: 2, timeout: 3, quota: 4 };
+/** How /usage counts them. */
+const COUNTED: Record<AiFailure, Failure> = { none: 'down', down: 'down', bad: 'bad', timeout: 'timeout', quota: 'busy' };
+
+// After a silent provider the next visitors get a shorter wait before the fallback.
+let slowUntil = 0;
+
+/**
+ * Asks for JSON until `until` (a time in ms). `cut`: the answer was cut off and
+ * its complete part is returned. Throws an AiError.
+ */
 export async function chatJSON<T>(opts: {
   req?: Request;
   system: string;
   user: string;
   maxTokens?: number;
   timeoutMs?: number;
-}): Promise<{ data: T; model: string }> {
+  until?: number;
+}): Promise<{ data: T; model: string; cut: boolean }> {
   const list = providers(opts.req);
-  if (!list.length) throw new Error('no AI provider configured');
-  let lastErr: unknown = null;
+  if (!list.length) throw new AiError('none');
+  const until = opts.until ?? Date.now() + 55_000;
+  const each = Math.min(opts.timeoutMs ?? 40_000, Date.now() < slowUntil ? 20_000 : 60_000);
+  let failed = null as AiError | null;
+  const note = (e: AiError) => { if (!failed || RANK[e.kind] > RANK[failed.kind]) failed = e; };
+
   for (const p of list) {
     for (const model of p.models) {
-      const ctrl = new AbortController();
-      const timer = setTimeout(() => ctrl.abort(), opts.timeoutMs ?? 40_000);
+      const left = until - Date.now();
+      // A second model needs a real chance, otherwise the visitor only waits longer.
+      if (left < (failed ? 8000 : 1500)) break;
       try {
         const res = await fetch(p.endpoint, {
           method: 'POST',
@@ -74,20 +137,33 @@ export async function chatJSON<T>(opts: {
             max_tokens: opts.maxTokens ?? 6000,
             response_format: { type: 'json_object' },
           }),
-          signal: ctrl.signal,
+          cache: 'no-store',
+          signal: AbortSignal.timeout(Math.min(each, left)),
         });
-        const text = await res.text();
-        if (!res.ok) throw new Error(`${p.name}/${model} ${res.status}: ${text.slice(0, 200)}`);
-        const j = JSON.parse(text) as { choices?: { message?: { content?: string } }[] };
-        const content = j.choices?.[0]?.message?.content ?? '';
-        return { data: parseLoose(content) as T, model: `${p.name}/${model}` };
+        const text = (await res.text()).slice(0, 400_000);
+        if (!res.ok) {
+          // The log is for the owner; visitors only get the kind.
+          console.warn('[ai]', p.name, model, res.status, text.replace(/\s+/g, ' ').slice(0, 160));
+          const wait = Number(/"retryDelay":\s*"(\d+)/.exec(text)?.[1] ?? res.headers.get('retry-after') ?? 0);
+          throw new AiError(res.status === 429 || res.status === 402 ? 'quota' : 'down', Number.isFinite(wait) ? Math.min(wait, 86_400) : 0);
+        }
+        let choice: { message?: { content?: unknown }; finish_reason?: unknown } | undefined;
+        try {
+          choice = (JSON.parse(text) as { choices?: (typeof choice)[] })?.choices?.[0];
+        } catch { /* not the API's own answer */ }
+        const content = choice?.message?.content;
+        if (typeof content !== 'string' || !content.trim()) throw new AiError('bad');
+        const { v, cut } = readAnswer(content);
+        return { data: v as T, model: `${p.name}/${model}`, cut: cut || choice?.finish_reason === 'length' };
       } catch (e) {
-        lastErr = e;
-        console.warn('[ai] failed', p.name, model, (e as Error).message);
-      } finally {
-        clearTimeout(timer);
+        const err = e instanceof AiError ? e : new AiError((e as Error)?.name === 'TimeoutError' ? 'timeout' : 'down');
+        if (err.kind === 'timeout') slowUntil = Date.now() + 2 * 60_000;
+        if (!(e instanceof AiError)) console.warn('[ai]', p.name, model, (e as Error)?.name, (e as Error)?.message?.slice(0, 120));
+        else if (e.kind === 'bad') console.warn('[ai]', p.name, model, 'unreadable answer');
+        note(err);
+        noteFailure(p.name, COUNTED[err.kind]);
       }
     }
   }
-  throw lastErr instanceof Error ? lastErr : new Error('AI unavailable');
+  throw failed ?? new AiError('timeout');
 }

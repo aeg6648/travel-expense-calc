@@ -4,13 +4,16 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import SeoShell from '@/components/SeoShell';
 import LiveDeals from '@/components/LiveDeals';
+import RateCredit from '@/components/RateCredit';
+import TakeTripButton from '@/components/trip/TakeTripButton';
 import { SITE, costSlug, estimatesFor, nightsLabel } from '@/lib/seo';
 import { getCity } from '@/lib/destinations';
 import { manwon, won } from '@/lib/estimate';
 import { simulatorHref } from '@/lib/plan';
+import { koDate, koMonth } from '@/lib/ko';
 import { goLink, mrtStaySearchUrl, mrtTourSearchUrl } from '@/lib/affiliate';
 import {
-  TRIP_PLANS, PLAN_CHECKED_AT, PLAN_FX,
+  TRIP_PLANS, PLAN_CHECKED_AT, PLAN_FX, PLAN_NOTICES_UNTIL,
   getPlan, confirmedTotal, planSources, formatLocal, toKRW,
   type PlanStop,
 } from '@/lib/trip-plans';
@@ -34,11 +37,6 @@ function resolve(slug: string) {
   const city = getCity(plan.citySlug);
   if (!city) return null;
   return { plan, city };
-}
-
-function koDate(iso: string): string {
-  const [y, m, d] = iso.split('-').map(Number);
-  return `${y}년 ${m}월 ${d}일`;
 }
 
 function costLabel(stop: PlanStop): string | null {
@@ -83,27 +81,15 @@ export default async function CoursePage({ params }: Props) {
 
   const jsonLd = {
     '@context': 'https://schema.org',
-    '@graph': [
-      {
-        '@type': 'BreadcrumbList',
-        itemListElement: [
-          { '@type': 'ListItem', position: 1, name: '트립비', item: SITE },
-          { '@type': 'ListItem', position: 2, name: '완성 일정', item: `${SITE}/course` },
-          { '@type': 'ListItem', position: 3, name: h1, item: `${SITE}/course/${plan.slug}` },
-        ],
-      },
-      {
-        '@type': 'Article',
-        headline: h1,
-        description: plan.summary,
-        inLanguage: 'ko-KR',
-        datePublished: PLAN_CHECKED_AT,
-        dateModified: PLAN_CHECKED_AT,
-        mainEntityOfPage: `${SITE}/course/${plan.slug}`,
-        author: { '@type': 'Organization', name: 'TRIP-B', url: SITE },
-        publisher: { '@type': 'Organization', name: 'TRIP-B', url: SITE },
-      },
-    ],
+    '@type': 'Article',
+    headline: h1,
+    description: plan.summary,
+    inLanguage: 'ko-KR',
+    datePublished: PLAN_CHECKED_AT,
+    dateModified: PLAN_CHECKED_AT,
+    mainEntityOfPage: `${SITE}/course/${plan.slug}`,
+    author: { '@type': 'Organization', name: 'TRIP-B', url: SITE },
+    publisher: { '@type': 'Organization', name: 'TRIP-B', url: SITE },
   };
 
   return (
@@ -118,6 +104,8 @@ export default async function CoursePage({ params }: Props) {
             입장료와 교통비는 운영사·관공서 페이지에서 직접 읽은 금액이고, 항목마다 출처를 달았어요.
             공식 페이지에 적혀 있지 않은 것은 적혀 있지 않다고 썼어요. 숙소는 {plan.base}에 잡는 것을 기준으로 짰어요.
           </p>
+          <TakeTripButton planSlug={plan.slug} />
+          <p className="text-xs text-slate-400 break-keep">담으면 날짜를 정하고 활동을 더하거나 뺄 수 있어요. 로그인 없이 이 브라우저에 저장돼요.</p>
         </header>
 
         {/* Cost summary */}
@@ -129,11 +117,11 @@ export default async function CoursePage({ params }: Props) {
               <dd className="font-bold text-white">{formatLocal(total, plan.cur)} <span className="font-normal text-slate-400">· 약 {won(toKRW(total, plan.cur))}</span></dd>
             </div>
             <div className="py-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-              <dt className="text-slate-300">숙소 {plan.nights}박 <span className="text-[11px] text-slate-500">추정</span></dt>
+              <dt className="text-slate-300">숙소 {plan.nights}박 <span className="text-[11px] text-slate-400">추정</span></dt>
               <dd className="text-slate-200">알뜰 {manwon(est.budget.accommodation)} ~ 표준 {manwon(est.standard.accommodation)}</dd>
             </div>
             <div className="py-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-              <dt className="text-slate-300">식비 {days}일 <span className="text-[11px] text-slate-500">추정</span></dt>
+              <dt className="text-slate-300">식비 {days}일 <span className="text-[11px] text-slate-400">추정</span></dt>
               <dd className="text-slate-200">알뜰 {manwon(est.budget.food)} ~ 표준 {manwon(est.standard.food)}</dd>
             </div>
             <div className="py-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
@@ -141,9 +129,9 @@ export default async function CoursePage({ params }: Props) {
               <dd><a href="#live" className="text-indigo-300 underline">오늘 기준 실시간 최저가 보기 ↓</a></dd>
             </div>
           </dl>
-          <p className="text-[11px] text-slate-500 mt-3 leading-relaxed break-keep">
+          <p className="text-[11px] text-slate-400 mt-3 leading-relaxed break-keep">
             교통·입장료 합계에 넣지 않은 것: {plan.notIncluded.join(', ')}.
-            환율은 {PLAN_FX.date} open.er-api.com 기준이에요. 숙소와 식비는 트립비 물가 모델 추정치라 실제와 다를 수 있어요.
+            환율은 {koDate(PLAN_FX.date)} 기준이에요(<RateCredit />). 숙소와 식비는 트립비 추정치라 실제와 다를 수 있어요.
           </p>
         </section>
 
@@ -172,7 +160,7 @@ export default async function CoursePage({ params }: Props) {
                       {stop.hours && <p className="text-xs text-slate-400 mt-1">🕘 {stop.hours}</p>}
                       {stop.caution && <p className="text-xs text-amber-300 mt-1 break-keep">⚠️ {stop.caution}</p>}
                       {stop.src && (
-                        <p className="text-[11px] text-slate-500 mt-1">
+                        <p className="text-[11px] text-slate-400 mt-1">
                           출처: <a href={stop.src.url} target="_blank" rel="noopener nofollow" className="underline hover:text-slate-300">{stop.src.label}</a>
                           {!stop.src.official && <span className="ml-1 text-amber-400/80">(비공식)</span>}
                         </p>
@@ -187,8 +175,8 @@ export default async function CoursePage({ params }: Props) {
 
         {/* Notices */}
         <section className="rounded-2xl border border-amber-800/50 bg-amber-950/20 p-5">
-          <h2 className="text-lg font-bold mb-3">가기 전에 확인할 것 (2027년 3월까지)</h2>
-          <ul className="space-y-2 text-sm text-slate-200 list-disc list-inside">
+          <h2 className="text-lg font-bold mb-3">가기 전에 확인할 것 ({koMonth(PLAN_NOTICES_UNTIL)}까지)</h2>
+          <ul className="space-y-2 text-sm text-slate-200 list-disc pl-5 leading-relaxed break-keep">
             {plan.notices.map(n => <li key={n} className="break-keep">{n}</li>)}
           </ul>
         </section>
@@ -201,7 +189,7 @@ export default async function CoursePage({ params }: Props) {
               {plan.extras.map(e => (
                 <li key={e.text} className="break-keep">
                   {e.text}{' '}
-                  <a href={e.src.url} target="_blank" rel="noopener nofollow" className="text-[11px] text-slate-500 underline hover:text-slate-300">{e.src.label}</a>
+                  <a href={e.src.url} target="_blank" rel="noopener nofollow" className="text-[11px] text-slate-400 underline hover:text-slate-300">{e.src.label}</a>
                 </li>
               ))}
             </ul>
@@ -231,7 +219,7 @@ export default async function CoursePage({ params }: Props) {
         {/* Sources */}
         <section>
           <h2 className="text-sm font-bold text-slate-400 mb-2">출처 ({koDate(PLAN_CHECKED_AT)} 확인)</h2>
-          <ul className="text-[11px] text-slate-500 space-y-1">
+          <ul className="text-[11px] text-slate-400 space-y-1">
             {sources.map(s => (
               <li key={s.url} className="break-all">
                 <a href={s.url} target="_blank" rel="noopener nofollow" className="underline hover:text-slate-300">{s.label}</a>
@@ -239,7 +227,7 @@ export default async function CoursePage({ params }: Props) {
               </li>
             ))}
           </ul>
-          <p className="text-[11px] text-slate-600 mt-2 break-keep">요금과 운영 시간은 예고 없이 바뀔 수 있어요. 가기 전에 각 공식 페이지에서 다시 확인하세요.</p>
+          <p className="text-[11px] text-slate-400 mt-2 break-keep">요금과 운영 시간은 예고 없이 바뀔 수 있어요. 가기 전에 각 공식 페이지에서 다시 확인하세요.</p>
         </section>
       </article>
     </SeoShell>

@@ -1,7 +1,12 @@
+// Cost of a trip. Every amount on the site comes from estimateTrip: the home
+// page, the city, country and budget pages, the simulator, the AI connection.
+// The figures behind it are measured, see lib/model.ts.
+
 import { COUNTRIES, getCountryByCode } from '@/lib/travel-data';
-import { getFlightMultiplier } from '@/lib/holidays';
-import type { Country, TravelStyle } from '@/types/travel';
-import type { City } from '@/lib/destinations';
+import { typicalFare } from '@/lib/fares';
+import { fareByMonth, tripParts } from '@/lib/model';
+import type { CostBreakdown, Country, TravelStyle } from '@/types/travel';
+import { mainCities, type City } from '@/lib/destinations';
 
 export interface TripEstimate {
   /** group totals in KRW */
@@ -13,112 +18,80 @@ export interface TripEstimate {
   shopping: number;
   total: number;
   perPerson: number;
+  /** Fare of the departure compared with the middle of the year, 1 = the same. */
   flightMultiplier: number;
 }
 
 export interface EstimateInput {
   country: Country;
+  /** Without one: the middle of the country's cities. */
   city?: City;
   nights: number;
   adults?: number;
   style: TravelStyle;
-  /** YYYY-MM-DD; if omitted we use the average month */
+  /** YYYY-MM-DD; if omitted we use `month`, or the middle of the year */
   departDate?: string;
   /** month index 0-11 to use instead of departDate */
   month?: number;
+  /** Today's rates per US dollar (/api/exchange-rates). Without them the rates of the day the data was made apply. */
+  rates?: Record<string, number>;
 }
 
-/** Number of rooms × room-size premium for a party of `adults`. */
-export function roomFactor(adults: number): number {
-  if (adults <= 1) return 1;
-  const rooms = Math.ceil(adults / 2);
-  return rooms * 1.15;
-}
+/** Two adults share a room; an odd one has a room of their own. */
+export function estimateTrip({ country, city, nights, adults = 1, style, departDate, month, rates }: EstimateInput): TripEstimate {
+  const where = { country: country.code, city, nights, style, rates };
+  const when = { date: departDate || undefined, month };
+  const shared = tripParts({ ...where, when, alone: false });
+  const single = adults % 2 === 1 ? tripParts({ ...where, when, alone: true }).room : 0;
 
-/**
- * Estimates a trip from the blog-review based country dataset.
- * Country breakdowns are per traveller for `defaultDuration` nights.
- */
-export function estimateTrip({ country, city, nights, adults = 1, style, departDate, month }: EstimateInput): TripEstimate {
-  const costs = country.costs[style];
-  const b = costs.breakdown;
-  const ratio = nights / country.defaultDuration;
-  const ci = city?.costIndex ?? 1;
-  const fi = city?.flightIndex ?? 1;
-
-  let flightMulti = 1;
-  if (departDate) {
-    flightMulti = getFlightMultiplier(departDate, country.flight.monthlyMultipliers, country.flight.holidayMultiplier);
-  } else if (typeof month === 'number') {
-    flightMulti = country.flight.monthlyMultipliers[month] ?? 1;
-  }
-
-  const flight = Math.round(b.flight * flightMulti * fi) * adults;
-  const accommodation = Math.round(b.accommodation * ratio * ci * roomFactor(adults));
-  const food = Math.round(b.food * ratio * ci) * adults;
-  const localTransport = Math.round(b.localTransport * ratio * ci * (adults >= 3 ? 0.85 : 1)) * adults;
-  const activities = Math.round(b.activities * ratio * ci) * adults;
-  const shopping = Math.round(b.shopping * ratio) * adults;
+  const flight = Math.round(shared.flight) * adults;
+  const accommodation = Math.round(shared.room * Math.floor(adults / 2) + single);
+  const food = Math.round(shared.ground.food) * adults;
+  const localTransport = Math.round(shared.ground.localTransport) * adults;
+  const activities = Math.round(shared.ground.activities) * adults;
+  const shopping = Math.round(shared.ground.shopping) * adults;
   const total = flight + accommodation + food + localTransport + activities + shopping;
+  const usual = tripParts({ ...where, when: {}, alone: false }).flight;
   return {
     flight, accommodation, food, localTransport, activities, shopping, total,
     perPerson: Math.round(total / adults),
-    flightMultiplier: flightMulti,
+    flightMultiplier: usual ? Math.round((shared.flight / usual) * 100) / 100 : 1,
   };
 }
 
-/** KRW per USD that the country cost dataset was priced at. */
-const DATASET_KRW_PER_USD = 1380;
-
-export interface CountryTripCost {
-  breakdown: {
-    flight: number;
-    accommodation: number;
-    food: number;
-    localTransport: number;
-    activities: number;
-    shopping: number;
-  };
-  total: number;
+export interface StyleCosts {
+  /** Cheapest city in its cheapest month. */
+  min: number;
+  avg: number;
+  /** Dearest city in its dearest month. */
+  max: number;
+  breakdown: CostBreakdown;
 }
 
-/**
- * One traveller's cost for `nights` in a country, as shown in "국가로 찾기"
- * (both the country cards and the detail view, so the two always agree).
- * The flight is paid once and follows the departure date. Everything else
- * scales with the number of nights and the current exchange rate.
- */
-export function countryTripCost(
-  country: Country,
-  style: TravelStyle,
-  nights: number,
-  departureDate: string,
-  krwPerUsd: number,
-): CountryTripCost {
-  const b = country.costs[style].breakdown;
-  const onTheGround = (nights / country.defaultDuration) * (krwPerUsd / DATASET_KRW_PER_USD);
-  const flightMulti = getFlightMultiplier(departureDate, country.flight.monthlyMultipliers, country.flight.holidayMultiplier);
-  const breakdown = {
-    flight: Math.round(b.flight * flightMulti),
-    accommodation: Math.round(b.accommodation * onTheGround),
-    food: Math.round(b.food * onTheGround),
-    localTransport: Math.round(b.localTransport * onTheGround),
-    activities: Math.round(b.activities * onTheGround),
-    shopping: Math.round(b.shopping * onTheGround),
+const known = new Map<string, Record<TravelStyle, StyleCosts>>();
+
+/** One traveller, `defaultDuration` nights: the figures of the country pages and the feed. */
+export function countryCosts(country: Country): Record<TravelStyle, StyleCosts> {
+  const hit = known.get(country.code);
+  if (hit) return hit;
+  const nights = country.defaultDuration;
+  const of = (style: TravelStyle): StyleCosts => {
+    const { flight, accommodation, food, localTransport, activities, shopping, total } = estimateTrip({ country, nights, style });
+    const all = mainCities(country.code).flatMap(city => Array.from({ length: 12 }, (_, month) => estimateTrip({ country, city, nights, style, month }).total));
+    return { min: Math.min(total, ...all), avg: total, max: Math.max(total, ...all), breakdown: { flight, accommodation, food, localTransport, activities, shopping } };
   };
-  const total = Object.values(breakdown).reduce((sum, v) => sum + v, 0);
-  return { breakdown, total };
+  const costs = { budget: of('budget'), standard: of('standard'), luxury: of('luxury') };
+  known.set(country.code, costs);
+  return costs;
 }
 
-/** Cheapest / priciest months to fly based on the monthly multiplier table. */
-export function monthRanking(country: Country): { cheapest: number[]; priciest: number[] } {
-  const idx = country.flight.monthlyMultipliers.map((m, i) => ({ m, i }));
-  const sorted = [...idx].sort((a, b) => a.m - b.m);
-  return {
-    cheapest: sorted.slice(0, 3).map(x => x.i),
-    priciest: sorted.slice(-3).reverse().map(x => x.i),
-  };
+/** Fare of each month for one adult, null where nothing is on sale yet. */
+export function flightMonths(country: Country, city?: City, style: TravelStyle = 'budget'): (number | null)[] {
+  return fareByMonth(country.code, city, style).map(v => (v === null ? null : Math.round(v)));
 }
+
+/** The city is reached with fares we have measured. */
+export const hasFares = (city: City): boolean => typicalFare(city.iata) !== null;
 
 export function countryOf(city: City): Country {
   const c = getCountryByCode(city.countryCode);
@@ -127,6 +100,9 @@ export function countryOf(city: City): Country {
 }
 
 export { COUNTRIES };
+
+/** Amounts per night and day, to the nearest 1,000 won: 66,667원 would look like a price somebody quoted. */
+export const roughWon = (n: number): string => won(Math.round(n / 1000) * 1000);
 
 export function won(n: number): string {
   return `${Math.round(n).toLocaleString('ko-KR')}원`;

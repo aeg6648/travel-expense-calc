@@ -1,7 +1,11 @@
 'use client';
 
-import { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import { createContext, useCallback, useContext, useEffect, useSyncExternalStore } from 'react';
 import { track } from '@/lib/usage/client';
+
+// Signing in with Google happens in the browser only. There is no account on
+// our server: the name and picture are kept in this browser, and the account
+// number decides which list of trips is shown (lib/trips/store.ts).
 
 export interface GoogleUser {
   sub: string;
@@ -48,45 +52,86 @@ declare global {
 const STORAGE_KEY = 'trip-b-user';
 export const CLIENT_ID = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID ?? '';
 
-export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const [user, setUser] = useState<GoogleUser | null>(null);
-  const [loading, setLoading] = useState(true);
+// ── The person signed in on this browser ──
 
-  // Restore session from localStorage
-  // If name contains garbled chars (old Latin-1 decoded entry), discard it so user re-logs in cleanly
-  useEffect(() => {
-    try {
-      const stored = localStorage.getItem(STORAGE_KEY);
-      if (stored) {
-        const parsed = JSON.parse(stored) as GoogleUser;
-        // Detect Latin-1 garbling: Korean chars in proper UTF-8 are >= U+AC00
-        // Garbled text uses characters like ë, ª, © (U+00EB, U+00AA, etc.)
-        const hasGarbled = /[\u0080-\u00FF]/.test(parsed.name ?? '');
-        if (hasGarbled) {
-          localStorage.removeItem(STORAGE_KEY);
-        } else {
-          setUser(parsed);
-        }
-      }
-    } catch {}
-    setLoading(false);
-  }, []);
+/**
+ * An early version read the UTF-8 name as Latin-1, so Korean names were stored
+ * as "ê¹€…". Those bytes are read again here. A name that is not made of UTF-8
+ * bytes, such as José or Müller, is left as it is.
+ */
+export function repairName(name: string): string {
+  if (!/[\u0080-\u00ff]/.test(name) || /[^\u0000-\u00ff]/.test(name)) return name;
+  try {
+    return new TextDecoder('utf-8', { fatal: true }).decode(Uint8Array.from(name, c => c.charCodeAt(0)));
+  } catch {
+    return name;
+  }
+}
+
+function parseUser(text: string | null): GoogleUser | null {
+  if (!text) return null;
+  try {
+    const u = JSON.parse(text) as Partial<GoogleUser> | null;
+    if (!u || typeof u.sub !== 'string' || u.sub === '') return null;
+    const say = (x: unknown) => (typeof x === 'string' ? x : '');
+    return { sub: u.sub, email: say(u.email), name: repairName(say(u.name)) || say(u.email).split('@')[0] || '여행자', picture: say(u.picture) };
+  } catch {
+    return null;
+  }
+}
+
+let text: string | null = null;
+let current: GoogleUser | null = null;
+let storable = true;
+const listeners = new Set<() => void>();
+
+function readUser(): GoogleUser | null {
+  // When the browser refuses to store anything, signing in lasts for this page.
+  if (!storable) return current;
+  let stored: string | null;
+  try { stored = localStorage.getItem(STORAGE_KEY); } catch { return current; }
+  if (stored !== text) {
+    text = stored;
+    current = parseUser(stored);
+  }
+  return current;
+}
+
+function writeUser(user: GoogleUser | null): void {
+  try {
+    if (user) localStorage.setItem(STORAGE_KEY, JSON.stringify(user));
+    else localStorage.removeItem(STORAGE_KEY);
+    storable = true;
+  } catch {
+    storable = false;
+    current = user;
+  }
+  listeners.forEach(tell => tell());
+}
+
+function subscribe(tell: () => void): () => void {
+  // Signing in or out in one tab counts for all of them.
+  const onStorage = (e: StorageEvent) => { if (e.key === null || e.key === STORAGE_KEY) tell(); };
+  listeners.add(tell);
+  window.addEventListener('storage', onStorage);
+  return () => { listeners.delete(tell); window.removeEventListener('storage', onStorage); };
+}
+
+const never = () => () => {};
+
+export function AuthProvider({ children }: { children: React.ReactNode }) {
+  const user = useSyncExternalStore(subscribe, readUser, () => null);
+  const loading = useSyncExternalStore(never, () => false, () => true);
 
   const handleCredential = useCallback((response: { credential: string }) => {
     try {
-      // JWT payload is base64url-encoded UTF-8 JSON
-      // atob() returns Latin-1 bytes, so we need TextDecoder for non-ASCII (e.g. Korean names)
+      // The token's middle part is base64url-encoded UTF-8 JSON. atob() gives
+      // one character per byte, so names need decoding as UTF-8 on top.
       const base64 = response.credential.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
       const bytes = Uint8Array.from(atob(base64), c => c.charCodeAt(0));
-      const payload = JSON.parse(new TextDecoder('utf-8').decode(bytes)) as GoogleUser;
-      const u: GoogleUser = {
-        sub: payload.sub,
-        email: payload.email,
-        name: payload.name,
-        picture: payload.picture,
-      };
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(u));
-      setUser(u);
+      const signedIn = parseUser(new TextDecoder('utf-8').decode(bytes));
+      if (!signedIn) throw new Error('no account number');
+      writeUser(signedIn);
       track('login_ok');
     } catch (e) {
       console.error('[AuthContext] credential parse failed', e);
@@ -132,12 +177,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const signOut = useCallback(() => {
     window.google?.accounts.id.disableAutoSelect();
-    if (user) {
-      window.google?.accounts.id.revoke(user.email, () => {});
-    }
-    localStorage.removeItem(STORAGE_KEY);
-    setUser(null);
-  }, [user]);
+    const { email } = readUser() ?? { email: '' };
+    if (email) window.google?.accounts.id.revoke(email, () => {});
+    writeUser(null);
+  }, []);
 
   return (
     <AuthContext.Provider value={{ user, loading, signOut }}>

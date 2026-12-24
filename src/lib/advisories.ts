@@ -32,6 +32,6 @@ export const TRAVEL_ADVISORIES: TravelAdvisory[] = [
     kind: 'recommend',
     emoji: '🧾',
     title: '무료취소 숙소로 먼저 잡기',
-    body: '가격이 자주 바뀌는 시즌엔 무료취소 숙소로 먼저 잡아두고, 출발 2~3주 전 실시간 최저가를 다시 확인해 갈아타는 게 가장 안전해요.',
+    body: '무료 취소가 되는 숙소로 먼저 잡고, 취소 마감 전에 같은 날짜 가격을 한 번 더 확인해 보세요. 내렸으면 바꿔 잡을 수 있어요.',
   },
 ];

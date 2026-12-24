@@ -29,6 +29,12 @@ export default function manifest(): MetadataRoute.Manifest {
     ],
     shortcuts: [
       {
+        name: '내 여행 일정',
+        short_name: '내 일정',
+        url: '/?t=trip&source=pwa-shortcut',
+        icons: [{ src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' }],
+      },
+      {
         name: '예산 시뮬레이터',
         short_name: '시뮬레이터',
         url: '/plan?source=pwa-shortcut',

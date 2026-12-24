@@ -16,14 +16,20 @@ const ALLOWED_HOSTS = [
   'skyscanner.net',
 ];
 
-export function isAllowedOutbound(url: string): boolean {
-  try {
-    const u = new URL(url);
-    if (u.protocol !== 'https:') return false;
-    return ALLOWED_HOSTS.some(h => u.hostname === h || u.hostname.endsWith(`.${h}`));
-  } catch {
-    return false;
-  }
+const MAX_URL = 2000;
+
+/**
+ * The partner page behind an address, or null for anything else, so that /go
+ * cannot be used to send people to a site we do not know.
+ */
+export function outboundUrl(url: string): URL | null {
+  // Browsers read "\" as "/" and drop line breaks: an address with either is
+  // not where it seems to lead.
+  if (url.length > MAX_URL || /[\\\s\u0000-\u001f]/.test(url)) return null;
+  let u: URL;
+  try { u = new URL(url); } catch { return null; }
+  if (u.protocol !== 'https:' || u.username || u.password || u.port) return null;
+  return ALLOWED_HOSTS.some(h => u.hostname === h || u.hostname.endsWith(`.${h}`)) ? u : null;
 }
 
 export function partnerOf(url: string): Partner | null {

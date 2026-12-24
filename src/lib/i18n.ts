@@ -4,27 +4,27 @@ export type T = typeof translations.ko;
 
 const translations = {
   ko: {
-    siteTitle: '트립비',
     heroTitle: '어디로 떠나볼까?',
-    heroSubtitle: '일정·경험·동선까지 당신만의 트립을 만들어드릴게요',
+    heroSubtitle: '예산만 넣으면 갈 수 있는 곳을 찾아드려요',
 
     modeBudget: '예산으로 찾기',
     modeCountry: '국가로 찾기',
     modeItinerary: '내 여행 일정',
 
-    backToList: '← 국가 목록으로',
-    travelConditions: '여행 조건',
-    travelStyle: '여행 스타일',
+    // Trip conditions
+    totalBudget: '총 여행 예산',
     duration: '여행 기간',
+    people: '인원',
+    travelStyle: '여행 스타일',
     departureDate: '출발 예정일',
     citySelect: '도시 선택',
     allCitiesLabel: '전체',
-    allCitiesHint: '전체 = 국가 평균',
     nightUnit: '박',
-    dayUnit: '일',
     nightsDay: (n: number) => `${n}박 ${n + 1}일`,
+    holidayWarning: (name: string) => `${name}: 항공료가 평소보다 비싼 때예요.`,
+    monthLabels: ['1월','2월','3월','4월','5월','6월','7월','8월','9월','10월','11월','12월'],
 
-    styleLabels: { budget: '알뜰', standard: '일반', luxury: '프리미엄' },
+    styleLabels: { budget: '알뜰', standard: '표준', luxury: '프리미엄' },
     regionLabels: {
       '전체': '전체',
       '아시아': '아시아',
@@ -43,87 +43,11 @@ const translations = {
       shopping: '쇼핑',
     },
 
-    // BudgetFinder
-    totalBudget: '총 여행 예산',
-    budgetPlaceholder: '예산 입력...',
-    originCountry: '출발 국가',
-    resultsTitle: '예산 내 여행지',
-    destinations: '곳',
-    noResults: '예산 내 여행지가 없어요',
-    noResultsHint: '예산을 늘리거나 기간·스타일을 조정해보세요',
-    overBudgetLabel: '예산 초과',
-    overBudgetSuffix: '초과',
-    budgetBreakdownShow: '▼ 예산 분배 보기',
-    budgetBreakdownHide: '▲ 예산 분배 닫기',
-    peakSeasonWarning: (pct: number) => `성수기 항공 ${pct}%↑`,
-    originNote: (name: string) => `${name} 출발 기준 항공비 추정 (실제 가격과 차이가 있을 수 있음)`,
-    holidayWarning: (name: string, pct: number) => `${name} — 항공권 최대 ${pct}% 상승 적용`,
-    estimatedCost: '예상',
-    approxKRW: '만원',
-
-    catFlight: '✈️ 항공',
-    catAccommodation: '🏨 숙박',
-    catFood: '🍽️ 식비',
-    catTransport: '🚌 교통',
-    catActivities: '🎯 액티비티',
-    catShopping: '🛍️ 쇼핑',
-
-    currencyNames: {
-      KRW: '한국 원', USD: '미국 달러', EUR: '유로', JPY: '일본 엔',
-      GBP: '영국 파운드', AUD: '호주 달러', CAD: '캐나다 달러', CNY: '중국 위안',
-      SGD: '싱가포르 달러', THB: '태국 바트', HKD: '홍콩 달러', TWD: '대만 달러',
-    },
-    originCountryNames: {
-      KR: '한국', US: '미국', JP: '일본', CN: '중국', AU: '호주',
-      GB: '영국', DE: '독일', FR: '프랑스', CA: '캐나다', SG: '싱가포르',
-      TW: '대만', HK: '홍콩',
-    },
-
-    // BlogPanel
-    travelerReviews: '블로그·장소 (실시간 검색)',
-    nightAdjusted: '박 환산 · 지출액 기준 분류',
-    styleClassHint: '1박 지출 하위33% → 알뜰, 중간 → 일반, 상위33% → 프리미엄',
-    styleAvg: '평균',
-    naverBlogsHeader: '최신 네이버 블로그',
-    googlePlacesHeader: 'Google 인기 장소',
-    loadingBlogs: '최신 블로그 로딩 중...',
-    naverApiHint: '실시간 블로그 연동: .env.local에 NAVER_CLIENT_ID, NAVER_CLIENT_SECRET 설정',
-    originalEntry: '원본',
-    arrowTo: '→',
-    perNightRate: '1박',
-    blogReviewAvg: (_n: number) => '추정치 · 시즌·환율 보정',
+    // Country list and detail
+    searchPlaceholder: '나라나 도시 이름 (예: 오사카)',
+    backToList: '← 국가 목록으로',
     estimated: '추정값',
-    noData: '데이터 없음',
-    selected: '선택됨',
-    reviewCount: (n: number) => `${n}건 평균`,
-
-    // CountryGrid
-    searchPlaceholder: '국가, 도시, 태그 검색...',
-    noSearchResults: '검색 결과가 없습니다',
-    avgCostFrom: (v: string) => `평균 ${v}원~`,
-
-    // CostSummaryCard
-    blogReviewBasis: '추정치',
-    seasonRateAdj: '시즌·환율 보정',
-    clickStyleChange: '클릭해서 스타일 전환',
-    blogAvgLabel: (_n: number, d: number) => `스타일별 예상 총경비 (${d}박) · 클릭해서 스타일 전환`,
-
-    // FlightCard
-    flightPriceTitle: '항공권 가격 예측',
-    flightBasis: '인천 출발 왕복 기준',
-    classLCC: 'LCC',
-    classEconomy: '일반석',
-    classPremium: '프리미엄',
-    monthlyPriceChange: '월별 항공권 가격 변동',
-    airlinePrices: '항공사별 예상 가격',
-    selectedMonth: '선택한 달',
-    peakSeason: '성수기',
-    normalSeason: '일반',
-    offSeasonBase: (v: string, m: string) => `비성수기 기준 ${v}원 · 출발일은 그 ${m}배`,
-    priceRiseUpTo: (name: string, x: number, pct: number) => `${name} (${x}x 가격 상승)`,
-    holidayNote: (pct: number) => `연휴 전후 항공권은 평소보다 최대 ${pct}% 비쌉니다.`,
-    monthLabels: ['1월','2월','3월','4월','5월','6월','7월','8월','9월','10월','11월','12월'],
-
+    flightPriceTitle: '항공권 예상 가격',
     // ItineraryManager
     itineraryTitle: '내 여행 일정',
     newTrip: '+ 새 여행',
@@ -170,6 +94,7 @@ const translations = {
     activityTitlePlaceholder: '활동명 입력',
     locationPlaceholder: '장소 이름',
     activityNotesPlaceholder: '메모',
+    reviewCount: (n: number) => `${n}건 평균`,
     dayLabel: (d: number) => `${d}일차`,
     loginRequired: '로그인이 필요합니다',
     loginDesc: '내 여행 일정을 저장하고 관리하려면 Google 계정으로 로그인하세요.',
@@ -177,6 +102,6 @@ const translations = {
   },
 } as const;
 
-export function getT(_lang?: Lang): T {
+export function getT(): T {
   return translations.ko as unknown as T;
 }

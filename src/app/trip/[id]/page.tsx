@@ -1,240 +1,189 @@
 import type { Metadata } from 'next';
-import { OG_IMAGES } from '@/lib/og';
 import Link from 'next/link';
-import { getPublicTrip } from '@/lib/public-trips';
-import { COUNTRIES } from '@/lib/travel-data';
-import { getCountryPhoto, fallbackGradient } from '@/lib/country-photos';
+import { notFound } from 'next/navigation';
+import { cache } from 'react';
 import ShareButton from '@/components/ShareButton';
-import type { Activity } from '@/components/ItineraryManager';
+import Countdown from '@/components/trip/Countdown';
+import TakeTripButton from '@/components/trip/TakeTripButton';
+import { getCountryPhoto } from '@/lib/country-photos';
+import { OG_IMAGES } from '@/lib/og';
+import { ShareFailure, getPublicTrip, type PublicTrip } from '@/lib/public-trips';
+import { getCountryByCode } from '@/lib/travel-data';
+import { dateLabel, dateOfDay, lengthLabel, rangeLabel, tripDayCount } from '@/lib/trips/dates';
+import { dayRouteUrls, hasPlace, placeUrl } from '@/lib/trips/maps';
+import { money, sumIn } from '@/lib/trips/money';
+import { activitiesOn, timeLabel } from '@/lib/trips/order';
+import { tripBackground } from '@/lib/trips/theme';
+import type { Trip } from '@/lib/trips/types';
+import { newTripHref } from '@/lib/trips/address';
 
 type PageProps = { params: Promise<{ id: string }> };
 
-function daysBetween(start: string, end: string): number {
-  if (!start || !end) return 1;
-  return Math.max(1, Math.ceil((new Date(end).getTime() - new Date(start).getTime()) / 86400000));
-}
+// Asked for twice per page view: for the head and for the page.
+const load = cache(async (id: string): Promise<PublicTrip | null | 'down'> => {
+  try {
+    return await getPublicTrip(id);
+  } catch (e) {
+    if (e instanceof ShareFailure) return 'down';
+    throw e;
+  }
+});
 
-function countdown(start: string, end: string): string | null {
-  if (!start) return null;
-  const today = new Date(); today.setHours(0, 0, 0, 0);
-  const s = new Date(start); s.setHours(0, 0, 0, 0);
-  const e = end ? new Date(end) : s; e.setHours(0, 0, 0, 0);
-  const oneDay = 86400000;
-  const diffStart = Math.round((s.getTime() - today.getTime()) / oneDay);
-  if (diffStart > 0) return `D-${diffStart}`;
-  if (today.getTime() > e.getTime()) return `완료 · ${Math.round((today.getTime() - e.getTime()) / oneDay)}일 전`;
-  const dayNum = Math.round((today.getTime() - s.getTime()) / oneDay) + 1;
-  const total = Math.round((e.getTime() - s.getTime()) / oneDay) + 1;
-  return `여행 중 · Day ${dayNum}/${total}`;
+const where = (trip: Trip) => [getCountryByCode(trip.countryCode)?.nameKR, trip.cities?.slice(0, 3).join('·')].filter(Boolean).join(' ');
+
+/** Costs added up per currency. Without exchange rates, so without a date. */
+function totals(trip: Trip): string {
+  const currencies = [...new Set(trip.activities.filter(a => a.cost > 0).map(a => a.currency))];
+  return currencies.slice(0, 3).map(cur => money(sumIn(trip.activities.filter(a => a.currency === cur), cur, undefined).total, cur)).join(' + ');
 }
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { id } = await params;
-  const pub = await getPublicTrip(id);
-  if (!pub) return { title: '공개되지 않은 여행 · TRIP-B' };
-  const country = COUNTRIES.find(c => c.code === pub.trip.countryCode);
-  const dur = pub.trip.startDate && pub.trip.endDate ? daysBetween(pub.trip.startDate, pub.trip.endDate) : 1;
-  const title = `${pub.trip.name} — ${country?.nameKR ?? pub.trip.countryCode} ${dur}박 · TRIP-B`;
-  const description = `${pub.authorName}님이 공유한 ${dur}박 여행 일정 — ${pub.trip.activities.length}개 활동`;
-  const photo = getCountryPhoto(pub.trip.countryCode);
+  const pub = await load(id);
+  // Personal pages: people with the link only, never search results.
+  const robots = { index: false, follow: false };
+  if (!pub || pub === 'down') return { title: { absolute: '공유된 여행 일정 | TRIP-B' }, robots };
+  const { trip } = pub;
+  const title = `${trip.name} · ${lengthLabel(tripDayCount(trip))}`;
+  const description = [where(trip), rangeLabel(trip), `활동 ${trip.activities.length}개`, `${pub.authorName}님의 일정`].filter(Boolean).join(' · ');
+  const photo = trip.theme?.kind === 'photo' ? trip.theme.url : getCountryPhoto(trip.countryCode)?.url;
+  const images = photo ? [{ url: photo, alt: '' }] : OG_IMAGES;
   return {
-    title,
+    title: { absolute: `${title} | TRIP-B` },
     description,
-    openGraph: {
-      title,
-      description,
-      type: 'article',
-      images: photo ? [{ url: photo.url, width: 1200, height: 800 }] : OG_IMAGES,
-    },
+    robots,
+    alternates: { canonical: `/trip/${pub.id}` },
+    openGraph: { title, description, type: 'article', locale: 'ko_KR', siteName: 'TRIP-B', url: `/trip/${pub.id}`, images },
+    twitter: { card: 'summary_large_image', title, description, images: images.map(i => i.url) },
   };
 }
 
-export default async function PublicTripPage({ params }: PageProps) {
+export default async function SharedTripPage({ params }: PageProps) {
   const { id } = await params;
-  const pub = await getPublicTrip(id);
+  const pub = await load(id);
+  if (!pub) notFound();
 
-  if (!pub) {
+  if (pub === 'down') {
     return (
       <div className="min-h-screen bg-slate-900 flex items-center justify-center px-4">
         <div className="max-w-md text-center">
-          <p className="text-5xl mb-3">🗺️</p>
-          <h1 className="text-2xl font-bold text-slate-100 mb-2">공개되지 않은 여행이에요</h1>
-          <p className="text-sm text-slate-400 mb-6">작성자가 아직 공유하지 않았거나 삭제했을 수 있어요.</p>
-          <Link href="/" className="inline-block px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm">TRIP-B 홈으로</Link>
+          <p className="text-5xl mb-3" aria-hidden>🛠️</p>
+          <h1 className="text-2xl font-bold text-slate-100 mb-2">지금은 일정을 불러올 수 없어요</h1>
+          <p className="text-sm text-slate-300 mb-6 leading-relaxed break-keep">일정이 지워진 것은 아니에요. 1~2분 뒤에 다시 열어 주세요.</p>
+          {/* A plain link: it has to ask the server again. */}
+          <a href="" className="inline-block px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold">다시 열기</a>
         </div>
       </div>
     );
   }
 
-  const trip = pub.trip;
-  const country = COUNTRIES.find(c => c.code === trip.countryCode);
-  const photo = getCountryPhoto(trip.countryCode);
-  const days = trip.startDate && trip.endDate ? daysBetween(trip.startDate, trip.endDate) : 1;
-  const cd = trip.startDate ? countdown(trip.startDate, trip.endDate) : null;
-  const byDay = new Map<number, Activity[]>();
-  for (const a of trip.activities) {
-    if (!byDay.has(a.day)) byDay.set(a.day, []);
-    byDay.get(a.day)!.push(a);
-  }
-  for (const list of byDay.values()) {
-    list.sort((x, y) => {
-      if (x.order !== undefined && y.order !== undefined) return x.order - y.order;
-      return (x.time || '').localeCompare(y.time || '');
-    });
-  }
-  const orderedDays = Array.from(byDay.keys()).sort((a, b) => a - b);
-  const totalActivities = trip.activities.length;
-
-  const heroStyle = photo
-    ? { backgroundImage: `linear-gradient(180deg, rgba(15,23,42,0.35), rgba(15,23,42,0.9)), url("${photo.url}")`, backgroundSize: 'cover', backgroundPosition: 'center' }
-    : { background: fallbackGradient(trip.countryCode) };
+  const { trip } = pub;
+  const country = getCountryByCode(trip.countryCode);
+  const dayCount = tripDayCount(trip);
+  const days = [...new Set(trip.activities.map(a => a.day))].sort((a, b) => a - b);
+  const total = totals(trip);
+  const city = trip.cities?.[0];
+  const updated = pub.updatedAt ? new Date(pub.updatedAt).toLocaleDateString('ko-KR', { timeZone: 'Asia/Seoul', year: 'numeric', month: 'long', day: 'numeric' }) : '';
 
   return (
     <div className="min-h-screen bg-slate-900 text-slate-100">
-      <header className="sticky top-0 z-40 bg-slate-900/80 backdrop-blur border-b border-slate-800">
-        <div className="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between">
-          <Link href="/" className="text-sm text-slate-300 hover:text-indigo-300">← TRIP-B</Link>
-          <ShareButton
-            title={`${trip.name} · TRIP-B`}
-            text={`${pub.authorName}님이 공유한 ${country?.nameKR ?? ''} ${days}박 여행 일정을 확인해보세요`}
-          />
+      <header className="sticky top-0 z-40 bg-slate-900/90 backdrop-blur border-b border-slate-800">
+        <div className="max-w-3xl mx-auto px-4 py-2.5 flex items-center justify-between gap-3">
+          <Link href="/" className="py-2 text-sm font-bold text-slate-200 hover:text-indigo-300">TRIP-B</Link>
+          <ShareButton title={`${trip.name} · TRIP-B`} text={`${trip.name} · ${lengthLabel(dayCount)} 일정을 확인해 보세요`} />
         </div>
       </header>
 
-      <section className="relative overflow-hidden" style={heroStyle}>
-        <div className="max-w-3xl mx-auto px-4 pt-12 pb-8">
-          {cd && (
-            <span className="inline-block text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-indigo-500/80 text-white mb-3">
-              {cd}
-            </span>
-          )}
-          <div className="flex items-center gap-3 mb-2">
-            <span className="text-4xl drop-shadow">{country?.flag ?? '🌍'}</span>
-            <div>
-              <h1 className="text-2xl sm:text-3xl font-black text-white" style={{ textShadow: '0 1px 4px rgba(0,0,0,0.7)' }}>
-                {trip.name}
-              </h1>
-              <p className="text-sm text-white/85 mt-0.5">
-                {country?.nameKR ?? trip.countryCode}
-                {trip.startDate && trip.endDate && ` · ${trip.startDate} ~ ${trip.endDate}`}
-                {` · ${days}박 ${days + 1}일`}
+      <section style={tripBackground(trip)}>
+        <div className="max-w-3xl mx-auto px-4 pt-10 pb-7">
+          <Countdown trip={trip} className="mb-3" />
+          <div className="flex items-start gap-3">
+            <span className="text-4xl drop-shadow" aria-hidden>{country?.flag ?? '🌍'}</span>
+            <div className="min-w-0">
+              <h1 className="text-2xl sm:text-3xl font-black text-white break-keep [overflow-wrap:anywhere]" style={{ textShadow: '0 1px 4px rgba(0,0,0,0.7)' }}>{trip.name}</h1>
+              <p className="text-sm text-white mt-1" style={{ textShadow: '0 1px 3px rgba(0,0,0,0.8)' }}>
+                {[where(trip), rangeLabel(trip), lengthLabel(dayCount)].filter(Boolean).join(' · ')}
               </p>
             </div>
           </div>
-          <div className="flex flex-wrap items-center gap-2 mt-3 text-xs text-white/85">
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/10 border border-white/20">
-              {pub.authorPicture ? (
+          <ul className="flex flex-wrap items-center gap-2 mt-4 text-xs text-white">
+            <li className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/45 border border-white/20">
+              {pub.authorPicture
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={pub.authorPicture} alt="" className="w-4 h-4 rounded-full" referrerPolicy="no-referrer" />
-              ) : (
-                <span>👤</span>
-              )}
+                ? <img src={pub.authorPicture} alt="" width={16} height={16} className="w-4 h-4 rounded-full" referrerPolicy="no-referrer" />
+                : <span aria-hidden>👤</span>}
               {pub.authorName}
-            </span>
-            <span className="inline-block px-2.5 py-1 rounded-full bg-white/10 border border-white/20">
-              📍 활동 {totalActivities}개
-            </span>
-          </div>
+            </li>
+            <li className="px-2.5 py-1 rounded-full bg-black/45 border border-white/20">활동 {trip.activities.length}개</li>
+            {total && <li className="px-2.5 py-1 rounded-full bg-black/45 border border-white/20">적어 둔 비용 {total}</li>}
+          </ul>
+          <TakeTripButton shareId={pub.id} shared={trip} className="mt-5" />
+          <p className="mt-2 text-xs text-white/90" style={{ textShadow: '0 1px 3px rgba(0,0,0,0.8)' }}>로그인 없이 담아서 내 여행에 맞게 고칠 수 있어요.</p>
         </div>
       </section>
 
-      <main className="max-w-3xl mx-auto px-4 py-8 space-y-6">
-        {orderedDays.length === 0 ? (
-          <p className="text-center text-slate-500 py-16">아직 활동이 없는 일정이에요.</p>
-        ) : (
-          orderedDays.map(d => {
-            const stops = byDay.get(d)!.filter(a => a.location);
-            const routeHref = stops.length >= 2
-              ? (() => {
-                  const enc = (a: Activity) => a.locationPlaceId ? `place_id:${a.locationPlaceId}` : encodeURIComponent(a.location);
-                  const origin = enc(stops[0]);
-                  const dest = enc(stops[stops.length - 1]);
-                  const waypoints = stops.slice(1, -1).map(enc).join('|');
-                  let url = `https://www.google.com/maps/dir/?api=1&origin=${origin}&destination=${dest}`;
-                  if (waypoints) url += `&waypoints=${waypoints}`;
-                  return url;
-                })()
-              : null;
-            return (
-              <section key={d} className="bg-slate-800/80 border border-slate-700/60 rounded-2xl p-5">
-                <div className="flex items-center justify-between mb-3">
-                  <h2 className="text-sm font-bold text-indigo-300">Day {d}</h2>
-                  {routeHref && (
-                    <a
-                      href={routeHref}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-[11px] px-2.5 py-1 rounded-full border border-indigo-700/50 text-indigo-300 hover:bg-indigo-900/30 transition-colors"
-                    >🗺 동선 보기</a>
-                  )}
-                </div>
-                <ol className="space-y-3">
-                  {byDay.get(d)!.map((a, i) => {
-                    const mapsHref = a.locationPlaceId
-                      ? `https://www.google.com/maps/place/?q=place_id:${a.locationPlaceId}`
-                      : a.location
-                        ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(a.location)}`
-                        : null;
-                    return (
-                      <li key={a.id} className="flex gap-3">
-                        <span className="shrink-0 w-6 h-6 rounded-full bg-indigo-600/30 border border-indigo-500/50 text-indigo-200 text-[11px] font-bold flex items-center justify-center mt-0.5">
-                          {i + 1}
-                        </span>
-                        <div className="flex-1 min-w-0">
-                          <div className="flex flex-wrap items-center gap-2">
-                            {a.time && <span className="text-[11px] text-slate-400 tabular-nums">{a.time}</span>}
-                            <p className="text-sm font-semibold text-slate-100">{a.title}</p>
-                            {a.cost > 0 && (
-                              <span className="text-[11px] text-slate-500">
-                                {a.currency === 'KRW' ? `${(a.cost / 10000).toLocaleString()}만원` : `${a.cost.toLocaleString()} ${a.currency}`}
-                              </span>
-                            )}
-                          </div>
-                          {a.location && (
-                            mapsHref ? (
-                              <a
-                                href={mapsHref}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="inline-flex items-center gap-1 text-[11px] text-slate-500 hover:text-indigo-300 mt-1"
-                              >
-                                📍 <span className="truncate">{a.location}</span>
-                                <span className="opacity-60">↗</span>
-                              </a>
-                            ) : (
-                              <p className="text-[11px] text-slate-500 mt-1">📍 {a.location}</p>
-                            )
-                          )}
-                          {a.notes && (
-                            <p className="text-[11px] text-slate-400 mt-1">{a.notes}</p>
-                          )}
-                        </div>
-                      </li>
-                    );
-                  })}
-                </ol>
-              </section>
-            );
-          })
+      <main className="max-w-3xl mx-auto px-4 py-6 space-y-4">
+        {days.length > 4 && (
+          <nav aria-label="날짜로 이동" className="flex gap-1.5 overflow-x-auto scrollbar-none -mx-4 px-4">
+            {days.map(d => (
+              <a key={d} href={`#day-${d}`} className="shrink-0 min-w-10 text-center text-sm px-3 py-2 rounded-lg border border-slate-700 text-slate-200 hover:bg-slate-800">{d}일</a>
+            ))}
+          </nav>
         )}
 
+        {days.length === 0 && <p className="text-center text-slate-400 py-16">아직 넣은 활동이 없는 일정이에요.</p>}
+
+        {days.map(d => {
+          const list = activitiesOn(trip.activities, d);
+          const routes = dayRouteUrls(list, city);
+          const date = dateLabel(dateOfDay(trip, d));
+          return (
+            <section key={d} id={`day-${d}`} className="scroll-mt-20 bg-slate-800/80 border border-slate-700/60 rounded-2xl p-4 sm:p-5">
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+                <h2 className="text-base font-bold text-indigo-200">Day {d}{date && <span className="ml-2 text-sm font-normal text-slate-300">{date}</span>}</h2>
+                {routes.map((href, i) => (
+                  <a key={href} href={href} target="_blank" rel="noopener noreferrer nofollow" className="text-xs px-3 py-1.5 rounded-full border border-indigo-500/50 text-indigo-200 hover:bg-indigo-900/30 transition-colors">
+                    🗺️ 구글 지도 동선{routes.length > 1 ? ` ${i + 1}` : ''} ↗
+                  </a>
+                ))}
+              </div>
+              <ol className="space-y-4">
+                {list.map((a, i) => (
+                  <li key={a.id} className="flex gap-3">
+                    <span className="shrink-0 w-6 h-6 rounded-full bg-indigo-600/40 border border-indigo-400/50 text-indigo-100 text-[11px] font-bold flex items-center justify-center mt-0.5" aria-hidden>{i + 1}</span>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                        {timeLabel(a) && <span className="text-xs text-slate-300 tabular-nums">{timeLabel(a)}</span>}
+                        <h3 className="text-sm font-semibold text-slate-50 min-w-0 break-keep [overflow-wrap:anywhere]">{a.title}</h3>
+                        {a.cost > 0 && <span className="text-xs text-emerald-200">{money(a.cost, a.currency)}</span>}
+                      </div>
+                      {hasPlace(a) && (
+                        <a href={placeUrl(a, city)} target="_blank" rel="noopener noreferrer nofollow" className="inline-block max-w-full text-xs text-slate-300 underline decoration-slate-600 underline-offset-2 hover:text-indigo-200 mt-1 break-keep [overflow-wrap:anywhere]">
+                          📍 {a.location && !a.title.includes(a.location) ? a.location : '지도에서 보기'} ↗
+                        </a>
+                      )}
+                      {a.transportMode && <p className="text-xs text-sky-300 mt-1">🚌 {a.transportMode}</p>}
+                      {a.menuItems && a.menuItems.length > 0 && <p className="text-xs text-amber-200 mt-1">🍽️ {a.menuItems.join(', ')}</p>}
+                      {a.notes && <p className="text-xs text-slate-300 mt-1 leading-relaxed whitespace-pre-wrap break-keep [overflow-wrap:anywhere]">{a.notes}</p>}
+                      {a.link && <a href={a.link} target="_blank" rel="noopener noreferrer nofollow" className="inline-block text-xs text-indigo-300 underline underline-offset-2 mt-1">관련 페이지 ↗</a>}
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            </section>
+          );
+        })}
+
         {trip.notes && (
-          <section className="bg-slate-800/60 border border-slate-700/60 rounded-2xl p-5">
-            <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">메모</h3>
-            <p className="text-sm text-slate-300 whitespace-pre-wrap">{trip.notes}</p>
+          <section className="bg-slate-800/60 border border-slate-700/60 rounded-2xl p-4 sm:p-5">
+            <h2 className="text-sm font-bold text-slate-200 mb-2">메모</h2>
+            <p className="text-sm text-slate-300 leading-relaxed whitespace-pre-wrap break-keep [overflow-wrap:anywhere]">{trip.notes}</p>
           </section>
         )}
 
-        <footer className="text-center pt-6 pb-12">
-          <p className="text-xs text-slate-500 mb-3">
-            {new Date(pub.updatedAt).toLocaleDateString('ko-KR', { year: 'numeric', month: 'short', day: 'numeric' })} 공유됨
-          </p>
-          <Link
-            href="/"
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold"
-          >
-            나도 TRIP-B로 일정 만들기 →
-          </Link>
+        <footer className="text-center pt-4 pb-12 space-y-3">
+          {updated && <p className="text-xs text-slate-400">{updated}에 공유된 일정이에요. 금액과 시간은 만든 사람이 적은 값이에요.</p>}
+          <Link href={newTripHref({ country: trip.countryCode, city, nights: dayCount - 1 })} className="inline-flex items-center px-4 py-2.5 rounded-xl border border-slate-600 hover:bg-slate-800 text-slate-100 text-sm font-semibold">나도 일정 만들기</Link>
         </footer>
       </main>
     </div>

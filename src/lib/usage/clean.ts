@@ -2,6 +2,7 @@
 // expected is dropped, so the store can only ever hold listed events with
 // short, known-shape values.
 
+import { whole } from '@/lib/api/http';
 import { COUNTRIES } from '@/lib/travel-data';
 import { isEventName, type Batch } from '@/lib/usage/events';
 import { APP_NAMES, SOURCE_NAMES, pathLabel } from '@/lib/usage/values';
@@ -14,10 +15,6 @@ const SAFE_VALUE = /^[A-Za-z0-9_+:~./-]{0,80}$/;
 const PATH_EVENTS = new Set(['pv', 'link', 'menu', 'footer', 'season_strip']);
 
 const flag = (x: unknown): 0 | 1 => (x === 1 ? 1 : 0);
-const whole = (x: unknown, min: number, max: number): number => {
-  const n = Math.round(Number(x));
-  return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : min;
-};
 
 export function cleanBatch(raw: unknown): Omit<Batch, 't' | 'c' | 'o'> | null {
   if (typeof raw !== 'object' || raw === null) return null;
@@ -34,17 +31,17 @@ export function cleanBatch(raw: unknown): Omit<Batch, 't' | 'c' | 'o'> | null {
     let kept = '';
     if (PATH_EVENTS.has(name)) kept = value.startsWith('/') ? pathLabel(value) : SAFE_VALUE.test(value) ? value : '';
     else if (SAFE_VALUE.test(value) || CITY_NAMES.has(value.replace(/^city:/, ''))) kept = value;
-    events.push([name, kept, whole(age, 0, 86_400)]);
+    events.push([name, kept, whole(age, 0, 86_400, 0)]);
   }
   if (events.length === 0) return null;
 
   return {
     s: b.s,
-    q: whole(b.q, 0, 9_999),
-    v: whole(b.v, 1, 999),
+    q: whole(b.q, 0, 9_999, 0),
+    v: whole(b.v, 1, 999, 1),
     d: b.d === 'm' || b.d === 't' ? b.d : 'd',
-    r: SOURCE_NAMES.includes(String(b.r)) ? String(b.r) : 'other',
-    a: APP_NAMES.includes(String(b.a)) ? String(b.a) : '',
+    r: SOURCE_NAMES.find(name => name === b.r) ?? 'other',
+    a: APP_NAMES.find(name => name === b.a) ?? '',
     l: flag(b.l),
     w: flag(b.w),
     h: flag(b.h),

@@ -2,6 +2,7 @@
 // answers 204: a visitor's page never depends on whether this worked.
 
 import { after } from 'next/server';
+import { readJson, tooMany } from '@/lib/api/http';
 import { cleanBatch } from '@/lib/usage/clean';
 import { isOwnerRequest, isOwnSite } from '@/lib/usage/owner';
 import { saveBatch } from '@/lib/usage/store';
@@ -9,6 +10,9 @@ import { saveBatch } from '@/lib/usage/store';
 export const dynamic = 'force-dynamic';
 
 const MAX_BODY = 8_000;
+// A busy visit writes about 1 KB. One address must not be able to use up what
+// may be stored per day (lib/usage/store.ts) with made-up visits.
+const BYTES_PER_HOUR = 60_000;
 const BOT = /(?<!cu)bot|crawl|spider|slurp|headless|lighthouse|pagespeed|preview|prerender|facebookexternalhit|python|curl|wget|axios|phantom|puppeteer|playwright/i;
 
 // Consent would be needed first in the EU, the EEA and the UK, so nothing from
@@ -26,16 +30,9 @@ function isWanted(req: Request): boolean {
 export async function POST(req: Request): Promise<Response> {
   const received = new Response(null, { status: 204, headers: { 'Cache-Control': 'no-store' } });
   if (!isWanted(req)) return received;
-  let sent: unknown;
-  try {
-    const body = await req.text();
-    if (body.length > MAX_BODY) return received;
-    sent = JSON.parse(body);
-  } catch {
-    return received;
-  }
-  const batch = cleanBatch(sent);
-  if (batch) {
+  const sent = await readJson(req, MAX_BODY);
+  const batch = sent.ok ? cleanBatch(sent.value) : null;
+  if (batch && !tooMany('usage', req, BYTES_PER_HOUR, 3_600, JSON.stringify(batch).length)) {
     const t = Math.round(Date.now() / 1000);
     const c = /^[A-Z]{2}$/.exec(req.headers.get('x-vercel-ip-country') ?? '')?.[0] ?? '';
     const o = isOwnerRequest(req) ? 1 : 0;

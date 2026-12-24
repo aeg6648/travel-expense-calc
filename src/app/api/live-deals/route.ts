@@ -2,63 +2,54 @@ import { NextResponse } from 'next/server';
 import { getCity } from '@/lib/destinations';
 import { getCountryByCode } from '@/lib/travel-data';
 import { estimateTrip } from '@/lib/estimate';
-import {
-  searchFlights, fareCalendar, searchStays, searchTours, getWeather, hasPartnerKey,
-} from '@/lib/live/mrt';
-import { mrtFlightSearchUrl, mrtStaySearchUrl, mrtTourSearchUrl, klookSearchUrl, agodaSearchUrl } from '@/lib/affiliate';
+import { CLIMATE_SOURCE, climateOf, monthWeather, weatherText } from '@/lib/climate';
+import { addDays, koreaToday } from '@/lib/days';
+import { hasPartnerKey, type LiveStay } from '@/lib/live/mrt';
+import { cacheHeaders, flightsFor, peekCalendar, settle, skipped, staysFor, toursFor } from '@/lib/live/deals';
+import { departure, isRobot, whole, won } from '@/lib/live/params';
+import { baseFor, defaultPlan, nightlyFor, planPath, stayTier } from '@/lib/plan';
+import { fareStats, isLowCost } from '@/lib/fare-calendar';
+import { agodaSearchUrl, klookSearchUrl, mrtFlightSearchUrl, mrtStaySearchUrl, mrtTourSearchUrl } from '@/lib/affiliate';
 import type { TravelStyle } from '@/types/travel';
-import type { LiveDealsResponse } from '@/lib/live/types';
-import { cached } from '@/lib/live/cache';
+import type { LiveDealsResponse, LiveErrorResponse } from '@/lib/live/types';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 30;
 
-const memo = new Map<string, { at: number; data: LiveDealsResponse }>();
-const TTL = 15 * 60 * 1000;
+const refuse = (error: LiveErrorResponse['error'], status: number) =>
+  NextResponse.json<LiveErrorResponse>({ ok: false, error }, { status, headers: { 'Cache-Control': 'no-store' } });
 
-function iso(d: Date) {
-  return d.toISOString().slice(0, 10);
+function weatherOf(slug: string, depart: string): LiveDealsResponse['weather'] {
+  const climate = climateOf(slug);
+  const month = monthWeather(slug, Number(depart.slice(5, 7)) - 1);
+  if (!climate || !month) return null;
+  const source = CLIMATE_SOURCE[climate.src];
+  return { month: month.month, text: weatherText(month), source: `${source.name}${climate.years && ` ${climate.years}`}`, sourceUrl: source.url };
 }
 
-function kstToday(): Date {
-  const now = new Date(Date.now() + 9 * 3600 * 1000);
-  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
-}
-
-const BOT = /bot|crawl|spider|slurp|lighthouse|headless|preview|facebookexternalhit|kakaotalk-scrap|yeti/i;
-const H = 3600 * 1000;
+/** The hotel a plan should start from: the cheapest that guests rate well. */
+const pickStay = (stays: LiveStay[]) => stays.find(s => s.rating === null || s.rating >= 4.2) ?? stays[0];
 
 export async function GET(req: Request) {
+  if (isRobot(req)) return refuse('robot', 403);
   const sp = new URL(req.url).searchParams;
-  if (BOT.test(req.headers.get('user-agent') ?? '')) {
-    return NextResponse.json({ ok: false, error: 'bots are not served live prices' }, { status: 403 });
-  }
   const city = getCity(sp.get('city'));
-  if (!city) return NextResponse.json({ ok: false, error: 'unknown city' }, { status: 400 });
-  const country = getCountryByCode(city.countryCode);
-  if (!country) return NextResponse.json({ ok: false, error: 'unknown country' }, { status: 400 });
+  const country = city && getCountryByCode(city.countryCode);
+  if (!city || !country) return refuse('unknown_city', 400);
+  const today = koreaToday();
+  const when = departure(sp.get('depart'), today);
+  if (!when) return refuse('bad_date', 400);
 
-  const nights = Math.min(14, Math.max(1, Number(sp.get('nights')) || country.defaultDuration));
-  const adults = Math.min(6, Math.max(1, Number(sp.get('adults')) || 1));
+  const nights = whole(sp.get('nights'), 1, 14, country.defaultDuration);
+  const adults = whole(sp.get('adults'), 1, 6, 1);
+  const rooms = Math.ceil(adults / 2);
   const styleRaw = sp.get('style');
   const style: TravelStyle = styleRaw === 'budget' || styleRaw === 'luxury' ? styleRaw : 'standard';
-  const budget = Number(sp.get('budget')) > 0 ? Math.round(Number(sp.get('budget'))) : null;
+  const budget = won(sp.get('budget'));
+  const depart = when.date;
+  const ret = addDays(depart, nights);
 
-  const today = kstToday();
-  const minDepart = new Date(today.getTime() + 2 * 86400000);
-  let depart = sp.get('depart') && /^\d{4}-\d{2}-\d{2}$/.test(sp.get('depart')!) ? new Date(sp.get('depart') + 'T00:00:00Z') : new Date(today.getTime() + 21 * 86400000);
-  if (depart < minDepart) depart = minDepart;
-  const ret = new Date(depart.getTime() + nights * 86400000);
-  const departS = iso(depart);
-  const retS = iso(ret);
-
-  const key = [city.slug, departS, nights, adults, style, budget ?? 0].join('|');
-  const hit = memo.get(key);
-  if (hit && Date.now() - hit.at < TTL) {
-    return NextResponse.json(hit.data, { headers: { 'Cache-Control': 'public, s-maxage=900, stale-while-revalidate=1800', 'X-Cache': 'memo' } });
-  }
-
-  const est = estimateTrip({ country, city, nights, adults, style, departDate: departS });
+  const est = estimateTrip({ country, city, nights, adults, style, departDate: depart });
   const local = {
     food: est.food,
     localTransport: est.localTransport,
@@ -66,54 +57,52 @@ export async function GET(req: Request) {
     shopping: est.shopping,
     total: est.food + est.localTransport + est.activities + est.shopping,
   };
-  const rooms = Math.ceil(adults / 2);
-  // Nightly cap that keeps the trip inside the budget (using the estimated
-  // flight until the live fare arrives). Only steers results, never hides all.
-  const nightlyCap = budget
-    ? Math.max(40000, Math.round((budget - est.flight - local.total) / nights / rooms))
-    : undefined;
+  // What is left for a room and night after the flight and daily costs. It only
+  // steers which hotels are looked up, nothing is hidden because of it.
+  const cap = budget ? Math.max(20_000, Math.round((budget - est.flight - local.total) / nights / rooms)) : undefined;
 
-  const fKey = ['f', city.iata, departS, retS, adults].join(':');
-  const sKey = ['s', city.keyword, departS, retS, Math.min(adults, 4), nightlyCap ?? 0].join(':');
-  const [flightsR, calR, staysR, toursR, weatherR] = await Promise.allSettled([
-    cached(fKey, 2 * H, 72 * 3600, () => searchFlights({ dest: city.iata, depart: departS, ret: retS, adults, max: 6 })),
-    cached(['c', city.iata, nights + 1, iso(today).slice(0, 7)].join(':'), 24 * H, 7 * 86400,
-      () => fareCalendar({ dest: city.iata, from: iso(new Date(today.getTime() + 7 * 86400000)), period: nights + 1, max: 5 })),
-    cached(sKey, 3 * H, 72 * 3600, async () => {
-      const first = await searchStays({ keyword: city.keyword, checkIn: departS, checkOut: retS, adults: Math.min(adults, 4), maxNightly: nightlyCap });
-      if (first.length >= 3 || !nightlyCap) return first;
-      return searchStays({ keyword: city.keyword, checkIn: departS, checkOut: retS, adults: Math.min(adults, 4) });
-    }),
-    cached(['t', city.keyword].join(':'), 24 * H, 7 * 86400, () => searchTours(city.keyword, 6)),
-    getWeather(city.lat, city.lon),
+  const trip = { depart, ret, adults };
+  const [f, s, t, calendar] = await Promise.all([
+    when.early ? { v: null, block: skipped('early') } : settle(flightsFor({ ...trip, dest: city.iata }), v => v.items.length === 0),
+    when.early ? { v: null, block: skipped('early') } : settle(staysFor({ ...trip, keyword: city.keyword, cap }), v => v.length === 0),
+    settle(toursFor(city.keyword), v => v.length === 0),
+    peekCalendar(city.iata, nights),
   ]);
 
-  const flights = flightsR.status === 'fulfilled' ? flightsR.value.v.items : [];
-  const stays = staysR.status === 'fulfilled' ? staysR.value.v.slice(0, 8) : [];
-  const ats = [flightsR, staysR].filter(x => x.status === 'fulfilled').map(x => (x as PromiseFulfilledResult<{ at: number }>).value.at);
-  const fetchedAt = new Date(ats.length ? Math.min(...ats) : Date.now()).toISOString();
+  const flights = f.v?.items ?? [];
+  const stays = s.v ?? [];
   const cheapestFlight = flights[0]?.total ?? null;
   const cheapestStay = stays[0] ? stays[0].nightlyWithTax * nights * rooms : null;
   const total = cheapestFlight !== null && cheapestStay !== null ? cheapestFlight + cheapestStay + local.total : null;
+  const times = [f.block.at, s.block.at].filter((x): x is string => x !== null).sort();
+  const full = f.v?.full ?? null;
 
+  const plan = defaultPlan(city.slug, { nights, adults, budget: budget ?? 0, depart, style });
+  const stay = pickStay(stays);
+  if (plan && flights[0]) {
+    plan.flightClass = 'lcc';
+    plan.flightBase = baseFor(flights[0].perPerson, 'lcc');
+  }
+  if (plan && stay) {
+    plan.hotelNightly = nightlyFor(stay.nightlyWithTax, adults);
+    plan.hotelTier = stayTier(stay.description) ?? plan.hotelTier;
+  }
+
+  const blocks = { flights: f.block, stays: s.block, tours: t.block };
   const data: LiveDealsResponse = {
     ok: true,
-    fetchedAt,
+    fetchedAt: times[0] ?? new Date().toISOString(),
     city: { slug: city.slug, nameKR: city.nameKR, iata: city.iata, countryCode: country.code, countryKR: country.nameKR },
-    depart: departS,
-    ret: retS,
-    nights,
-    adults,
-    style,
-    budget,
+    depart, ret, moved: when.moved, nights, adults, rooms, style, budget,
     flights,
-    flightCandidates: flightsR.status === 'fulfilled' ? flightsR.value.v.candidates : 0,
-    flightError: flightsR.status === 'rejected' ? String((flightsR.reason as Error)?.message ?? flightsR.reason) : undefined,
-    calendar: calR.status === 'fulfilled' ? calR.value.v : [],
-    stays,
-    stayError: staysR.status === 'rejected' ? String((staysR.reason as Error)?.message ?? staysR.reason) : undefined,
-    tours: toursR.status === 'fulfilled' ? toursR.value.v : [],
-    weather: weatherR.status === 'fulfilled' ? weatherR.value : null,
+    flightCandidates: f.v?.candidates ?? 0,
+    fullService: full && flights[0] && isLowCost(flights[0].airlineCode) ? full : null,
+    stays: stays.slice(0, 8),
+    stayTiers: [0, 1, 2, 3].map(tier => stays.find(x => stayTier(x.description) === tier)?.nightlyWithTax ?? null),
+    tours: t.v ?? [],
+    blocks,
+    cheapestDay: (calendar && fareStats(calendar.v)?.cheapest) ?? null,
+    weather: weatherOf(city.slug, depart),
     local,
     fit: {
       flight: cheapestFlight,
@@ -122,21 +111,16 @@ export async function GET(req: Request) {
       remaining: budget !== null && total !== null ? budget - total : null,
     },
     links: {
-      flights: mrtFlightSearchUrl({ dest: city.iata, depart: departS, ret: retS, adults }),
-      stays: mrtStaySearchUrl(city.keyword, departS, retS, Math.min(adults, 4)),
+      flights: mrtFlightSearchUrl({ dest: city.iata, depart, ret, adults }),
+      stays: mrtStaySearchUrl(city.keyword, depart, ret, Math.min(adults, 2)),
       tours: mrtTourSearchUrl(city.keyword),
       klook: klookSearchUrl(city.nameKR),
-      agoda: agodaSearchUrl(city.nameEn, departS, retS, adults),
+      agoda: agodaSearchUrl(city.nameEn, depart, ret, adults),
     },
+    simHref: plan && (flights[0] || stay) ? planPath(plan) : null,
     partner: hasPartnerKey(),
   };
-
-  if (flights.length || stays.length) {
-    memo.set(key, { at: Date.now(), data });
-    if (memo.size > 300) memo.delete(memo.keys().next().value as string);
-  }
-
-  return NextResponse.json(data, {
-    headers: { 'Cache-Control': flights.length || stays.length ? 'public, s-maxage=900, stale-while-revalidate=1800' : 'no-store' },
-  });
+  // Tabs opened before 24 December 2026 read `calendar` and show nothing but an
+  // error page without it. Can go in February 2027.
+  return NextResponse.json({ ...data, calendar: [] }, { headers: cacheHeaders([f.block, s.block, t.block]) });
 }

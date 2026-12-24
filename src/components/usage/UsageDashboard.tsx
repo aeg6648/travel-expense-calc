@@ -113,6 +113,8 @@ function Numbers({ report }: { report: Report }) {
         <p className="rounded-2xl border border-slate-700 p-6 text-slate-300">
           이 기간에는 기록이 없어요. 방문자가 들어오면 1분 안에 여기에 나타나요.
         </p>
+        <Outages services={report.services} />
+        <AiCalls tools={report.tools} />
         <Footnotes report={report} />
       </div>
     );
@@ -160,11 +162,27 @@ function Numbers({ report }: { report: Report }) {
         </div>
       </Section>
 
-      <Section title="막힌 곳">
+      <Section title="막힌 곳" note="방문자에게 일어난 일이에요. 숫자는 그 일을 겪은 방문 수예요.">
         {report.trouble.length === 0
           ? <p className="text-slate-400">이 기간에 기록된 문제가 없어요.</p>
-          : <Rows rows={report.trouble} />}
+          : (
+            <ul className="space-y-3 text-sm">
+              {report.trouble.map(t => (
+                <li key={t.label}>
+                  <div className="flex justify-between gap-4">
+                    <span className="text-slate-200">{t.label}</span>
+                    <span className="shrink-0 tabular-nums">{num(t.visits)}</span>
+                  </div>
+                  <p className="mt-0.5 text-slate-400">
+                    {t.kinds.length > 0 && `${list(t.kinds)} · `}{list(t.where)}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          )}
       </Section>
+
+      <Outages services={report.services} />
 
       {report.unused.length > 0 && (
         <Section title="아무도 쓰지 않은 기능">
@@ -172,7 +190,7 @@ function Numbers({ report }: { report: Report }) {
             {report.unused.map(u => (
               <div key={u.area}>
                 <dt className="font-medium text-slate-300">{u.area}</dt>
-                <dd className="text-slate-500">{u.features.join(', ')}</dd>
+                <dd className="text-slate-400">{u.features.join(', ')}</dd>
               </div>
             ))}
           </dl>
@@ -198,16 +216,12 @@ function Numbers({ report }: { report: Report }) {
         />
       </Section>
 
-      {report.tools.length > 0 && (
-        <Section title="AI가 트립비를 부른 횟수" note="ChatGPT나 Claude 같은 AI가 트립비 도구를 쓴 횟수예요. 방문 수에는 들어가지 않아요.">
-          <Table head={['도구', '연결 방식', '횟수']} rows={report.tools.map(x => [x.label, x.via, num(x.count)])} />
-        </Section>
-      )}
+      <AiCalls tools={report.tools} />
 
       <Section title="최근 방문" note={`가장 최근 ${report.recent.length}번이에요. 누르면 한 일이 순서대로 나와요.`}>
         <div className="divide-y divide-slate-800">
-          {report.recent.map(v => (
-            <details key={`${v.start}-${v.tags.join()}`} className="py-3">
+          {report.recent.map((v, i) => (
+            <details key={`${v.start}-${i}`} className="py-3">
               <summary className="cursor-pointer text-sm">
                 <span className="font-medium">{moment(v.start)}</span>
                 <span className="text-slate-400">
@@ -217,7 +231,7 @@ function Numbers({ report }: { report: Report }) {
               <ol className="mt-3 space-y-1 pl-5 text-sm">
                 {v.steps.map((s, i) => (
                   <li key={i} className="flex gap-3">
-                    <span className="w-14 shrink-0 text-right tabular-nums text-slate-500">{Math.floor(s.after / 60)}:{String(s.after % 60).padStart(2, '0')}</span>
+                    <span className="w-14 shrink-0 text-right tabular-nums text-slate-400">{Math.floor(s.after / 60)}:{String(s.after % 60).padStart(2, '0')}</span>
                     <span className={s.page ? 'font-semibold text-slate-100' : 'text-slate-300'}>{s.text}{s.times > 1 && ` (${s.times}번)`}</span>
                   </li>
                 ))}
@@ -229,7 +243,7 @@ function Numbers({ report }: { report: Report }) {
 
       <Footnotes report={report} />
       {hidden.untouched > totals.visits && (
-        <p className="text-sm text-slate-500">움직임이 없던 방문이 센 방문보다 많아요. 검색 로봇이 늘었을 수 있어요.</p>
+        <p className="text-sm text-slate-400">움직임이 없던 방문이 센 방문보다 많아요. 검색 로봇이 늘었을 수 있어요.</p>
       )}
     </>
   );
@@ -251,7 +265,7 @@ function Total({ label, value, note }: { label: string; value: string; note: str
       <dt className="text-sm text-slate-400">{label}</dt>
       <dd>
         <span className="block text-3xl font-bold tabular-nums">{value}</span>
-        <span className="block text-xs text-slate-500">{note}</span>
+        <span className="block text-xs text-slate-400">{note}</span>
       </dd>
     </div>
   );
@@ -263,7 +277,7 @@ function Bar({ label, visits, whole, strong }: { label: string; visits: number; 
       <div className="flex items-baseline justify-between gap-4 text-sm">
         <span className={strong ? 'text-base font-semibold' : 'text-slate-300'}>{label}</span>
         <span className="shrink-0 tabular-nums">
-          {num(visits)} <span className="inline-block w-10 text-right text-slate-500">{percent(visits, whole)}</span>
+          {num(visits)} <span className="inline-block w-10 text-right text-slate-400">{percent(visits, whole)}</span>
         </span>
       </div>
       <div className="mt-1.5 h-1.5 rounded-full bg-slate-800">
@@ -273,18 +287,48 @@ function Bar({ label, visits, whole, strong }: { label: string; visits: number; 
   );
 }
 
+const list = (rows: Row[]) => rows.map(r => `${r.label} ${num(r.visits)}`).join(', ');
+
+/** What the site asked others for and did not get, whether or not a visitor noticed. */
+function Outages({ services }: { services: Report['services'] }) {
+  if (services.length === 0) return null;
+  return (
+    <Section title="답을 주지 못한 외부 서비스" note="트립비가 물었는데 쓸 만한 답이 오지 않은 횟수예요. 화면에는 저장해 둔 값이나 안내가 대신 나가요.">
+      <ul className="space-y-3 text-sm">
+        {services.map(s => (
+          <li key={`${s.label}-${s.why}`}>
+            <div className="flex justify-between gap-4">
+              <span className="text-slate-200">{s.label}</span>
+              <span className="shrink-0 tabular-nums">{num(s.count)}번</span>
+            </div>
+            <p className="mt-0.5 text-slate-400">{s.why} · 마지막은 {shortDay(s.last)}</p>
+          </li>
+        ))}
+      </ul>
+    </Section>
+  );
+}
+
+function AiCalls({ tools }: { tools: Report['tools'] }) {
+  if (tools.length === 0) return null;
+  return (
+    <Section title="AI가 트립비를 부른 횟수" note="ChatGPT나 Claude 같은 AI가 트립비 도구를 쓴 횟수예요. 방문 수에는 들어가지 않아요.">
+      <Table head={['도구', '횟수', '연결 방식']} rows={tools.map(x => [x.label, num(x.count), x.via])} />
+    </Section>
+  );
+}
+
 function FeatureLine({ feature: f }: { feature: Feature }) {
-  const list = (rows: Row[]) => rows.map(r => `${r.label} ${num(r.visits)}`).join(', ');
   return (
     <li className="text-sm">
       <div className="flex items-baseline justify-between gap-4">
         <span className={f.result ? 'text-slate-400' : 'font-medium text-slate-200'}>{f.label}</span>
         <span className="shrink-0 tabular-nums">
-          {num(f.visits)} <span className="text-slate-500">(모두 {num(f.count)}번)</span>
+          {num(f.visits)} <span className="text-slate-400">(모두 {num(f.count)}번)</span>
         </span>
       </div>
       {f.values.length > 0 && <p className="mt-0.5 text-slate-400">{list(f.values)}</p>}
-      {f.where.length > 1 && <p className="mt-0.5 text-xs text-slate-500">화면별: {list(f.where)}</p>}
+      {f.where.length > 1 && <p className="mt-0.5 text-xs text-slate-400">화면별: {list(f.where)}</p>}
     </li>
   );
 }
@@ -302,10 +346,25 @@ function Rows({ rows }: { rows: Row[] }) {
   );
 }
 
+/** The first column names the row, the second is its main number. A phone shows these two, and the others in a line below. */
 function Table({ head, rows }: { head: string[]; rows: string[][] }) {
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full min-w-[34rem] text-sm">
+    <>
+      <div className="text-sm sm:hidden">
+        <p className="flex justify-between gap-4 border-b border-slate-700 pb-2 font-medium text-slate-400"><span>{head[0]}</span><span>{head[1]}</span></p>
+        <ul className="divide-y divide-slate-800">
+          {rows.map(row => (
+            <li key={row.join()} className="py-2">
+              <div className="flex justify-between gap-4">
+                <span className="text-slate-200">{row[0]}</span>
+                <span className="shrink-0 tabular-nums">{row[1]}</span>
+              </div>
+              <p className="mt-0.5 text-slate-400">{row.slice(2).map((c, i) => `${head[i + 2]} ${c}`).join(' · ')}</p>
+            </li>
+          ))}
+        </ul>
+      </div>
+      <table className="hidden w-full text-sm sm:table">
         <thead>
           <tr className="border-b border-slate-700 text-slate-400">
             {head.map((h, i) => <th key={h} scope="col" className={`py-2 font-medium ${i === 0 ? 'text-left' : 'pl-4 text-right'}`}>{h}</th>)}
@@ -319,7 +378,7 @@ function Table({ head, rows }: { head: string[]; rows: string[][] }) {
           ))}
         </tbody>
       </table>
-    </div>
+    </>
   );
 }
 
@@ -335,7 +394,7 @@ function Daily({ daily }: { daily: Report['daily'] }) {
           </div>
         ))}
       </div>
-      <div className="mt-1 flex justify-between text-xs tabular-nums text-slate-500" aria-hidden>
+      <div className="mt-1 flex justify-between text-xs tabular-nums text-slate-400" aria-hidden>
         <span>{shortDay(daily[0].day)}</span>
         <span>{shortDay(daily[daily.length - 1].day)}</span>
       </div>
@@ -353,7 +412,7 @@ function Footnotes({ report: { hidden, dropped, storage } }: { report: Report })
     hidden.abroad > 0 && `해외 방문 ${num(hidden.abroad)}`,
   ].filter(Boolean).join(', ');
   return (
-    <div className="space-y-1 text-sm text-slate-500">
+    <div className="space-y-1 text-sm text-slate-400">
       {left && <p>세지 않은 것: {left}.</p>}
       {dropped > 0 && <p className="text-amber-200">하루 저장 한도를 넘어서 버린 기록이 {num(dropped)}묶음 있어요. 실제 방문은 이보다 많아요.</p>}
       <p>
@@ -393,7 +452,7 @@ function OtherDevice() {
         <p className="text-slate-300">
           다른 기기에서 <span className="font-medium text-white">www.tripbudget.my/usage</span>를 열고 이 코드를 넣으세요.
           <strong className="mt-2 block font-mono text-2xl tracking-widest text-white">{code.slice(0, 4)}-{code.slice(4)}</strong>
-          <span className="mt-1 block text-slate-500">10분 동안 한 번만 쓸 수 있어요. 로그인한 기기의 방문은 &lsquo;내 방문&rsquo;으로 따로 세요.</span>
+          <span className="mt-1 block text-slate-400">10분 동안 한 번만 쓸 수 있어요. 로그인한 기기의 방문은 &lsquo;내 방문&rsquo;으로 따로 세요.</span>
         </p>
       )}
       {failed && <p role="alert" className="text-rose-300">코드를 만들지 못했어요. 잠시 뒤 다시 해 보세요.</p>}

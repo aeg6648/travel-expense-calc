@@ -1,316 +1,329 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useId, useState, type ReactNode } from 'react';
+import { MoneySlider, NumberField, Range, Stepper, man, won } from '@/components/plan/fields';
+import { isDay, timeLabel } from '@/lib/days';
+import { CITIES } from '@/lib/destinations';
+import { FARES_CHECKED_AT } from '@/lib/fares';
+import { koDate, monthsText } from '@/lib/ko';
+import { STAYS_CHECKED_AT } from '@/lib/model';
 import {
-  FLIGHT_CLASSES, HOTEL_TIERS, computePlan, encodePlan, resizeDays, hotelTierPrices,
-  type PlanState, type FlightClass,
+  FLIGHT_CLASSES, HOTEL_TIERS, MAX_ADULTS, MAX_BUDGET, MAX_NIGHTS, STYLES, computePlan, fareOf, flightHint, resizeDays, roomRate, roomSeason, styleOf, tiersOf,
+  withAdults, withShopping, type PlanState,
 } from '@/lib/plan';
-import { getCity, CITIES } from '@/lib/destinations';
+import { freeFare, inHotelClass, inStyle, moveTo, priced, typedFare, typedRoom, type Draft, type FareSource, type Found } from '@/lib/plan-editor';
 import { getCountryByCode } from '@/lib/travel-data';
-import PlanShare from '@/components/PlanShare';
-import type { LiveDealsResponse } from '@/lib/live/types';
 
-const won = (n: number) => `${Math.round(n).toLocaleString('ko-KR')}원`;
-const man = (n: number) => {
-  const a = Math.abs(n);
-  const s = a >= 10000 ? `${(Math.round(a / 1000) / 10).toLocaleString('ko-KR')}만원` : `${a.toLocaleString('ko-KR')}원`;
-  return n < 0 ? `-${s}` : s;
-};
-
-const CAT = [
-  { key: 'flight', label: '항공', color: '#6366f1' },
-  { key: 'hotel', label: '숙소', color: '#8b5cf6' },
-  { key: 'food', label: '식비', color: '#f59e0b' },
-  { key: 'transport', label: '교통', color: '#10b981' },
-  { key: 'activities', label: '액티비티', color: '#ef4444' },
-  { key: 'shopping', label: '쇼핑', color: '#ec4899' },
-] as const;
-
-function starTier(desc: string): number {
-  const m = desc.match(/(\d(?:\.\d)?)성급/);
-  const s = m ? Number(m[1]) : 3;
-  return s >= 4.5 ? 3 : s >= 4 ? 2 : s >= 3 ? 1 : 0;
+interface Props {
+  draft: Draft;
+  /** the draft with the flight price it has right now */
+  plan: PlanState;
+  source: FareSource;
+  fares: ReturnType<typeof priced>['fares'];
+  found: Found;
+  today: string;
+  /** `tag`: what is being changed, see edit() */
+  change: (tag: string, to: (d: Draft) => Draft) => void;
+  /** the fare calendar, placed after the basics */
+  children: ReactNode;
 }
 
-function Slider({ label, value, min, max, step, onChange, suffix, hint, record }: {
-  /** What the usage record calls this slider, see lib/usage/events.ts. */
-  record: string;
-  label: string; value: number; min: number; max: number; step: number;
-  onChange: (v: number) => void; suffix?: string; hint?: string;
-}) {
+const CARD = 'rounded-2xl border border-slate-700/60 bg-slate-800 p-4 sm:p-5';
+const PICK = 'flex flex-col justify-start rounded-xl border text-left transition-colors';
+const ON = 'border-indigo-400 bg-indigo-600/30 text-white';
+const OFF = 'border-slate-600 bg-slate-700/40 text-slate-200 hover:border-slate-400';
+const LABEL = 'block text-xs font-medium text-slate-300';
+const FIELD = 'mt-1 block h-[42px] w-full min-w-0 rounded-lg border border-slate-600 bg-slate-900/50 px-3 text-sm text-slate-100 focus:border-indigo-400 focus:outline-none';
+
+const STYLE_TEXT = {
+  budget: ['알뜰', '최저가 항공, 저렴한 숙소'],
+  standard: ['표준', '중간 가격 항공, 3~4성급'],
+  luxury: ['프리미엄', '대형 항공사, 5성급'],
+} as const;
+
+const ROOMS_FROM = `등급별 금액은 ${koDate(STAYS_CHECKED_AT)}에 조회한 요금으로 잡았어요.`;
+
+/** Cities under their country, so that the list can be scanned. */
+const GROUPS = [...new Set(CITIES.map(c => c.countryCode))].map(code => ({
+  name: getCountryByCode(code)?.nameKR ?? code,
+  cities: CITIES.filter(c => c.countryCode === code),
+}));
+
+/** All inputs of the simulator. The state lives in PlanWorkspace. */
+export default function BudgetSimulator({ draft, plan: p, source, fares, found, today, change, children }: Props) {
+  const t = computePlan(p);
+  const tiers = tiersOf(p.city, p);
+  const style = styleOf(p);
+  const edit = (tag: string, to: (plan: PlanState) => PlanState) => change(tag, d => ({ ...d, plan: to(d.plan) }));
+  const rate = roomRate(p);
+  const liveRate = found.tiers?.[p.hotelTier] ?? null;
+  const fare = fareOf(p);
+  // Business class is only offered where somebody has looked its price up.
+  const classes = FLIGHT_CLASSES.filter(c => fares[c.id] !== null);
+  const searched = p.flightClass === 'lcc' ? found.lowest : p.flightClass === 'fsc' ? found.full : null;
+  const shopping = t.shopping;
+
   return (
-    <label className="block">
-      <div className="flex items-baseline justify-between mb-1">
-        <span className="text-xs font-medium text-slate-300">{label}</span>
-        <span className="text-sm font-semibold text-white tabular-nums">{value.toLocaleString('ko-KR')}{suffix ?? '원'}</span>
+    <div className="space-y-4 break-keep">
+      <h2 className="sr-only">여행 조건과 항목별 비용</h2>
+      <div className={`${CARD} grid grid-cols-2 gap-3 sm:grid-cols-6 sm:gap-4`}>
+        <label className="col-span-2 block sm:col-span-2">
+          <span className={LABEL}>여행지</span>
+          <select data-u="plan_set" data-v="city:{value}" value={p.city} onChange={e => { const to = e.target.value; change('city', d => moveTo(d, to)); }} className={FIELD}>
+            {GROUPS.map(g => (
+              <optgroup key={g.name} label={g.name}>
+                {g.cities.map(c => <option key={c.slug} value={c.slug}>{c.nameKR}</option>)}
+              </optgroup>
+            ))}
+          </select>
+        </label>
+        <div className="sm:col-span-2">
+          <Stepper
+            label="기간" text={`${p.nights}박 ${p.nights + 1}일`} value={p.nights} min={1} max={MAX_NIGHTS} record="nights" less="하루 줄이기" more="하루 늘리기"
+            onChange={v => change('nights', d => ({ ...freeFare(d), plan: resizeDays(d.plan, v) }))}
+          />
+        </div>
+        <div className="sm:col-span-2">
+          <Stepper
+            label="인원" text={`${p.adults}명`} value={p.adults} min={1} max={MAX_ADULTS} record="adults" less="한 명 줄이기" more="한 명 늘리기"
+            onChange={v => edit('adults', x => withAdults(x, v))}
+          />
+        </div>
+        <DepartField value={p.depart} today={today} onChange={v => change('depart', d => ({ ...freeFare(d), plan: { ...d.plan, depart: v } }))} />
+        <label className="block sm:col-span-3">
+          <span className={LABEL}>총예산 <span className="text-slate-400">(선택)</span></span>
+          <NumberField
+            value={Math.round(p.budget / 10_000)} max={MAX_BUDGET / 10_000} unit="만원" record="money:{man}" empty="예: 150"
+            // Nobody has 1,200,000만원: the visitor typed the amount in won.
+            read={n => (n * 10_000 > MAX_BUDGET ? Math.round(n / 10_000) : n)}
+            onChange={v => edit('budget', x => ({ ...x, budget: v * 10_000 }))} className="mt-1 h-[42px]"
+          />
+        </label>
       </div>
-      <input
-        type="range" min={min} max={max} step={step} value={Math.min(max, Math.max(min, value))}
-        data-u="plan_set" data-v={record}
-        onChange={e => onChange(Number(e.target.value))}
-        className="w-full accent-indigo-500"
-      />
-      {hint && <p className="text-[10px] text-slate-500 mt-0.5">{hint}</p>}
-    </label>
+
+      <div className={`${CARD} space-y-3`}>
+        <div>
+          <h3 className="text-sm font-semibold text-slate-100">🎒 여행 스타일로 한 번에 맞추기</h3>
+          <p className="mt-0.5 text-[11px] text-slate-400">고른 뒤 아래에서 하나씩 바꿀 수 있어요.</p>
+        </div>
+        <div className="grid grid-cols-3 gap-2">
+          {STYLES.map(s => {
+            const total = computePlan(priced(inStyle(draft, s), found).plan).total;
+            return (
+              <button
+                key={s} type="button" aria-pressed={style === s} data-u="plan_set" data-v={`style:${s}`}
+                onClick={() => change('style', d => inStyle(d, s))}
+                className={`${PICK} p-2.5 ${style === s ? ON : OFF}`}
+              >
+                <span className="block text-xs font-semibold">{STYLE_TEXT[s][0]}</span>
+                <span className="block text-sm font-bold tabular-nums">{man(total)}</span>
+                <span className="block text-[11px] leading-snug text-slate-300">{p.budget > 0 && total > p.budget ? '예산 초과' : STYLE_TEXT[s][1]}</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {children}
+
+      <div className={`${CARD} space-y-3`}>
+        <Head icon="✈️" title="항공권" amount={`${man(t.flight)}${p.adults > 1 ? ` · ${p.adults}명` : ''}`} />
+        <div className={`grid gap-2 ${classes.length > 3 ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-3'}`}>
+          {classes.map(c => (
+            <button
+              key={c.id} type="button" aria-pressed={p.flightClass === c.id} data-u="plan_set" data-v={`flight:${c.id}`}
+              onClick={() => change('class', d => (d.plan.flightClass === c.id ? d : { ...freeFare(d), plan: { ...d.plan, flightClass: c.id } }))}
+              className={`${PICK} p-2.5 ${p.flightClass === c.id ? ON : OFF}`}
+            >
+              <span className="block text-xs font-semibold">{c.short}</span>
+              <span className="block text-sm font-bold tabular-nums">{man(fares[c.id] ?? 0)}</span>
+              <span className="block text-[11px] leading-snug text-slate-300">{c.id === 'lcc' && found.day ? '이 날짜 예상 최저가' : flightHint(p.city, c.id)}</span>
+            </button>
+          ))}
+        </div>
+        <FareNote draft={draft} source={source} found={found} plan={p} level={fares.lcc === fares.fsc} />
+        {draft.fareDropped && source.kind !== 'kept' && <p className="text-[11px] text-amber-200">여행 조건이 바뀌어 항공권을 새로 계산했어요. 앞 금액은 되돌리기로 돌아가요.</p>}
+        {draft.fare === 'kept' && found.day && p.flightClass === 'lcc' && Math.abs(found.day.price - fare) >= 5000 && (
+          <Offer
+            text={`요금 달력의 이 날짜 예상 최저가는 1인 ${man(found.day.price)}이에요.`} button="달력 가격으로"
+            onClick={() => change('fare', freeFareQuietly)}
+          />
+        )}
+        {draft.fare === 'auto' && searched !== null && Math.abs(searched - fare) >= 5000 && (
+          <Offer
+            text={`방금 조회한 이 날짜 ${p.flightClass === 'fsc' ? '대형 항공사 ' : ''}최저가는 1인 ${man(searched)}이에요.`} button="이 가격으로"
+            onClick={() => change('fare', d => ({ ...typedFare(d, searched), fareNote: `${p.flightClass === 'fsc' ? '대형 항공사 ' : ''}실시간 최저가, ${timeLabel(found.searchAt ?? '')} 조회` }))}
+          />
+        )}
+        <div className="flex items-center justify-between gap-3">
+          <span className="text-xs text-slate-200">1인 왕복 직접 입력</span>
+          <NumberField
+            label="1인 왕복 항공 요금 직접 입력" value={fare} max={20_000_000} unit="원" record="fare" className="w-36 shrink-0"
+            onChange={v => change('fare', d => typedFare(d, v))}
+          />
+        </div>
+      </div>
+
+      <div className={`${CARD} space-y-3`}>
+        <Head icon="🏨" title="숙소" amount={`${man(t.hotel)} · ${t.rooms}실 × ${p.nights}박`} />
+        <div className="grid grid-cols-4 gap-2">
+          {HOTEL_TIERS.map((h, i) => (
+            <button
+              key={h.label} type="button" aria-pressed={p.hotelTier === i} aria-label={`${h.label} 1박 ${man(roomRate({ hotelNightly: tiers[i], adults: p.adults }))}`}
+              data-u="plan_set" data-v={`hotel:${i}`}
+              onClick={() => change('hotel', d => inHotelClass(d, i))}
+              className={`${PICK} p-2 text-center ${p.hotelTier === i ? ON : OFF}`}
+            >
+              <span className="block text-xs font-semibold">{h.short}</span>
+              <span className="block whitespace-nowrap text-[11px] tabular-nums text-slate-300">{man(roomRate({ hotelNightly: tiers[i], adults: p.adults }))}</span>
+            </button>
+          ))}
+        </div>
+        <MoneySlider
+          label="1실 1박" record="hotel_price" value={rate} max={Math.max(600_000, Math.ceil((tiers[3] * 1.5) / 100_000) * 100_000)} step={5000}
+          onChange={v => change('hotel_price', d => typedRoom(d, v))} note={draft.hotelNote ?? roomNote(p, draft.hotel === 'kept', tiers)}
+        />
+        <RoomSeason plan={p} />
+        {liveRate !== null && Math.abs(liveRate - rate) >= 5000 && (
+          <Offer
+            text={`방금 조회한 ${HOTEL_TIERS[p.hotelTier].label} 최저가는 1박 ${man(liveRate)}이에요.`} button="이 가격으로"
+            onClick={() => change('hotel', d => typedRoom(d, liveRate, `${HOTEL_TIERS[d.plan.hotelTier].label} 실시간 최저가, ${timeLabel(found.searchAt ?? '')} 조회`))}
+          />
+        )}
+      </div>
+
+      <div className={`${CARD} space-y-4`}>
+        <Head icon="🍜" title="식비·교통·투어" amount={man(t.food + t.transport + t.activities)} />
+        <MoneySlider record="food" label="식비 (1인 하루)" value={p.foodPerDay} max={250_000} step={5000} onChange={v => edit('food', x => ({ ...x, foodPerDay: Math.min(1_000_000, v) }))} note={`${t.days}일 × ${p.adults}명 = ${man(t.food)}`} />
+        <MoneySlider record="transport" label="현지교통 (1인 하루)" value={p.transportPerDay} max={150_000} step={1000} onChange={v => edit('transport', x => ({ ...x, transportPerDay: Math.min(1_000_000, v) }))} note={`${t.days}일 × ${p.adults}명 = ${man(t.transport)}`} />
+        <MoneySlider record="activities" label="투어·입장권 (1인)" value={p.activities} max={1_000_000} step={10_000} onChange={v => edit('activities', x => ({ ...x, activities: v }))} note={`${p.adults}명 = ${man(t.activities)}`} />
+      </div>
+
+      <Days plan={p} total={shopping} edit={edit} />
+    </div>
   );
 }
 
-export default function BudgetSimulator({ initial, live, autoLive = false }: { initial: PlanState; live?: LiveDealsResponse | null; autoLive?: boolean }) {
-  const [p, setP] = useState<PlanState>(initial);
-  const [liveNote, setLiveNote] = useState<string | null>(null);
+const freeFareQuietly = (d: Draft): Draft => ({ ...freeFare(d), fareDropped: undefined });
 
-  // When the plan came without explicit prices, calibrate flight & hotel
-  // with today's live lowest fares (MyRealTrip) as soon as they arrive.
-  useEffect(() => {
-    if (!autoLive || !live || liveNote) return;
-    const f = live.flights[0];
-    const stay = live.stays.find(s => s.rating === null || s.rating >= 4.2) ?? live.stays[0];
-    if (!f && !stay) return;
-    setP(prev => ({
-      ...prev,
-      flightClass: 'lcc',
-      flightBase: f ? Math.round(f.perPerson / 0.8 / 1000) * 1000 : prev.flightBase,
-      hotelNightly: stay ? Math.round((live.adults >= 2 ? stay.nightlyWithTax / 1.15 : stay.nightlyWithTax) / 1000) * 1000 : prev.hotelNightly,
-      hotelTier: stay ? starTier(stay.description) : prev.hotelTier,
-    }));
-    const t = new Date(live.fetchedAt).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Seoul' });
-    const fTxt = f ? `${f.airline} ${Math.round(f.perPerson / 10000)}만원` : '-';
-    const sTxt = stay ? `${stay.name} ${Math.round(stay.nightlyWithTax / 1000) / 10}만원/박` : '-';
-    setLiveNote(`오늘 ${t} 기준 실시간 최저가 반영: 항공 ${fTxt} · 숙소 ${sTxt}`);
-  }, [autoLive, live, liveNote]);
-  const city = getCity(p.city);
-  const country = city ? getCountryByCode(city.countryCode) : undefined;
-  const t = useMemo(() => computePlan(p), [p]);
-  const tiers = useMemo(() => (country ? hotelTierPrices(country, city) : [30000, 70000, 130000, 300000]), [country, city]);
-
-  // Keep the URL in sync so the current state can be shared as-is.
-  useEffect(() => {
-    const q = encodePlan(p);
-    const id = setTimeout(() => window.history.replaceState(null, '', `/plan?${q}`), 250);
-    return () => clearTimeout(id);
-  }, [p]);
-
-  const set = <K extends keyof PlanState>(k: K, v: PlanState[K]) => setP(prev => ({ ...prev, [k]: v }));
-
-  // ── Trade-off insights ──
-  const insights = useMemo(() => {
-    const out: string[] = [];
-    const days = t.days;
-    const idx = FLIGHT_CLASSES.findIndex(c => c.id === p.flightClass);
-    if (idx > 0) {
-      const cur = FLIGHT_CLASSES[idx];
-      const lower = FLIGHT_CLASSES[idx - 1];
-      const save = Math.round(p.flightBase * (cur.factor - lower.factor)) * p.adults;
-      const perDay = Math.round(save / days / p.adults / 1000) * 1000;
-      out.push(`항공을 ${cur.label} → ${lower.label}로 낮추면 ${man(save)} 절약. 그 돈이면 1인 하루 식비를 ${man(p.foodPerDay)} → ${man(p.foodPerDay + perDay)}로 올릴 수 있어요.`);
-    } else {
-      const up = FLIGHT_CLASSES[1];
-      const extra = Math.round(p.flightBase * (up.factor - FLIGHT_CLASSES[0].factor)) * p.adults;
-      out.push(`${up.label}로 올리면 ${man(extra)} 추가돼요. 1인 하루 식비로 치면 ${man(Math.round(extra / days / p.adults / 1000) * 1000)}어치예요.`);
-    }
-    if (p.hotelTier > 0) {
-      const diff = (tiers[p.hotelTier] - tiers[p.hotelTier - 1]) * t.rooms * p.nights * (p.adults >= 2 ? 1.15 : 1);
-      out.push(`숙소를 ${HOTEL_TIERS[p.hotelTier].label} → ${HOTEL_TIERS[p.hotelTier - 1].label}로 낮추면 약 ${man(Math.round(diff))} 줄어요.`);
-    }
-    const maxShopDay = p.shopping.reduce((m, v, i) => (v > p.shopping[m] ? i : m), 0);
-    if (p.shopping[maxShopDay] > 0) {
-      const cut = Math.round(p.shopping[maxShopDay] / 2 / 1000) * 1000;
-      out.push(`Day ${maxShopDay + 1} 쇼핑 예산을 절반(−${man(cut)})으로 줄이면 총경비는 ${man(t.total - cut)}이 돼요.`);
-    }
-    if (t.remaining < 0) {
-      out.unshift(`예산보다 ${man(-t.remaining)} 많아요. 1인 하루 식비 기준 ${Math.ceil(-t.remaining / Math.max(1, p.foodPerDay * p.adults))}일치예요.`);
-    } else {
-      out.unshift(`예산 안이에요. ${man(t.remaining)} 남아요(1인 ${man(Math.round(t.remaining / p.adults))}).`);
-    }
-    return out;
-  }, [p, t, tiers]);
-
-  const pct = (v: number) => (t.total > 0 ? (v / t.total) * 100 : 0);
-  const usedPct = p.budget > 0 ? Math.min(100, (t.total / p.budget) * 100) : 0;
-
+function Head({ icon, title, amount }: { icon: string; title: string; amount: string }) {
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_360px] gap-5">
-      {/* Controls */}
-      <div className="space-y-4">
-        {/* Mobile: total stays visible while adjusting (summary panel sits below all inputs on small screens) */}
-        <div className="lg:hidden sticky top-[45px] z-30 -mx-4 px-4 py-2 bg-slate-900/95 backdrop-blur-md border-b border-slate-700/50 flex items-center justify-between gap-3">
-          <div className="min-w-0">
-            <p className="text-[10px] text-slate-400 truncate">{p.adults}명 총경비 · 1인 {man(t.perPerson)}</p>
-            <p className="text-lg font-black text-white tabular-nums leading-tight">
-              {won(t.total)}
-              {p.budget > 0 && (
-                <span className={`ml-2 text-[11px] font-semibold ${t.remaining >= 0 ? 'text-emerald-300' : 'text-rose-300'}`}>
-                  {t.remaining >= 0 ? `${man(t.remaining)} 남음` : `${man(-t.remaining)} 초과`}
-                </span>
-              )}
-            </p>
-          </div>
-          <a href="#plan-summary" className="shrink-0 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white">내역·공유</a>
-        </div>
-        {liveNote && (
-          <div className="rounded-xl border border-emerald-700/50 bg-emerald-900/20 px-4 py-2.5 text-xs text-emerald-200">⚡ {liveNote}</div>
-        )}
-        <div className="bg-slate-800 rounded-2xl p-5 border border-slate-700/60 grid grid-cols-2 sm:grid-cols-4 gap-4">
-          <label className="block col-span-2 sm:col-span-1">
-            <span className="text-xs font-medium text-slate-300">여행지</span>
-            <select
-              data-u="plan_set" data-v="city:{value}"
-              value={p.city}
-              onChange={e => {
-                const next = e.target.value;
-                window.location.href = `/plan?c=${next}&n=${p.nights}&a=${p.adults}&b=${p.budget}${p.depart ? `&d=${p.depart}` : ''}`;
-              }}
-              className="mt-1 w-full bg-slate-700/60 border border-slate-600 rounded-xl px-3 py-2 text-sm text-slate-100"
-            >
-              {CITIES.map(c => <option key={c.slug} value={c.slug}>{c.nameKR}</option>)}
-            </select>
-          </label>
-          <label className="block">
-            <span className="text-xs font-medium text-slate-300">총예산(만원)</span>
-            <input
-              type="number" inputMode="numeric" min={0} step={10}
-              data-u="plan_set" data-v="money:{man}"
-              value={Math.round(p.budget / 10000)}
-              onChange={e => set('budget', Math.max(0, Number(e.target.value) || 0) * 10000)}
-              className="mt-1 w-full bg-slate-700/60 border border-slate-600 rounded-xl px-3 py-2 text-sm text-slate-100"
-            />
-          </label>
-          <label className="block">
-            <span className="text-xs font-medium text-slate-300">인원</span>
-            <select data-u="plan_set" data-v="adults:{value}" value={p.adults} onChange={e => {
-              const a = Number(e.target.value);
-              setP(prev => ({ ...prev, adults: a, shopping: prev.shopping.map(v => Math.round((v / prev.adults) * a / 1000) * 1000) }));
-            }} className="mt-1 w-full bg-slate-700/60 border border-slate-600 rounded-xl px-3 py-2 text-sm text-slate-100">
-              {[1, 2, 3, 4, 5, 6].map(n => <option key={n} value={n}>{n}명</option>)}
-            </select>
-          </label>
-          <label className="block">
-            <span className="text-xs font-medium text-slate-300">출발일</span>
-            <input type="date" data-u="plan_set" data-v="depart:{when}" value={p.depart ?? ''} onChange={e => set('depart', e.target.value || undefined)}
-              className="mt-1 w-full bg-slate-700/60 border border-slate-600 rounded-xl px-3 py-2 text-sm text-slate-100" />
-          </label>
-          <div className="col-span-2 sm:col-span-4">
-            <Slider record="nights:{value}" label="기간" value={p.nights} min={1} max={14} step={1} suffix={`박 ${p.nights + 1}일`}
-              onChange={v => setP(prev => resizeDays(prev, v))} />
-          </div>
-        </div>
+    <div className="flex items-center justify-between gap-3">
+      <h3 className="text-sm font-semibold text-slate-100"><span aria-hidden>{icon} </span>{title}</h3>
+      <span className="text-xs tabular-nums text-slate-300">{amount}</span>
+    </div>
+  );
+}
 
-        {/* Flight */}
-        <div className="bg-slate-800 rounded-2xl p-5 border border-slate-700/60 space-y-3">
-          <div className="flex items-center justify-between">
-            <h3 className="text-sm font-semibold text-slate-100">✈️ 항공권 등급</h3>
-            <span className="text-xs text-slate-400">{man(t.flight)}</span>
-          </div>
-          <div className="grid grid-cols-3 gap-2">
-            {FLIGHT_CLASSES.map(c => (
-              <button key={c.id} type="button" data-u="plan_set" data-v={`flight:${c.id}`} onClick={() => set('flightClass', c.id as FlightClass)}
-                className={`p-2.5 rounded-xl border text-left transition-colors ${p.flightClass === c.id ? 'bg-indigo-600/30 border-indigo-500 text-white' : 'bg-slate-700/40 border-slate-600 text-slate-300 hover:border-slate-500'}`}>
-                <p className="text-xs font-semibold">{c.label}</p>
-                <p className="text-[10px] text-slate-400">1인 {man(Math.round(p.flightBase * c.factor))} · {c.hint}</p>
-              </button>
-            ))}
-          </div>
-        </div>
+function Offer({ text, button, onClick }: { text: string; button: string; onClick: () => void }) {
+  return (
+    <div className="flex items-center justify-between gap-3 rounded-xl border border-emerald-700/50 bg-emerald-900/20 px-3 py-2">
+      <p className="text-xs leading-relaxed text-emerald-100">{text}</p>
+      <button type="button" data-u="plan_use" data-v="offer" onClick={onClick} className="shrink-0 rounded-lg border border-emerald-500/60 px-2.5 py-1.5 text-xs font-semibold text-emerald-100 hover:bg-emerald-600/30">{button}</button>
+    </div>
+  );
+}
 
-        {/* Hotel */}
-        <div className="bg-slate-800 rounded-2xl p-5 border border-slate-700/60 space-y-3">
-          <div className="flex items-center justify-between">
-            <h3 className="text-sm font-semibold text-slate-100">🏨 숙소</h3>
-            <span className="text-xs text-slate-400">{man(t.hotel)} · {t.rooms}실 × {p.nights}박</span>
-          </div>
-          <div className="grid grid-cols-4 gap-2">
-            {HOTEL_TIERS.map((h, i) => (
-              <button key={h.label} type="button" data-u="plan_set" data-v={`hotel:${i}`} onClick={() => setP(prev => ({ ...prev, hotelTier: i, hotelNightly: tiers[i] }))}
-                className={`p-2 rounded-xl border text-center transition-colors ${p.hotelTier === i ? 'bg-violet-600/30 border-violet-500 text-white' : 'bg-slate-700/40 border-slate-600 text-slate-300 hover:border-slate-500'}`}>
-                <p className="text-xs font-semibold">{h.short}</p>
-                <p className="text-[10px] text-slate-400">{man(tiers[i])}/박</p>
-              </button>
-            ))}
-          </div>
-          <Slider record="hotel_price" label="1실 1박 요금" value={p.hotelNightly} min={10000} max={Math.max(600000, tiers[3] * 1.5)} step={5000}
-            onChange={v => set('hotelNightly', v)} hint="실시간 최저가에서 넘어왔다면 그 숙소 요금이 들어 있어요." />
-        </div>
+/** Where the flight price comes from. A price without its source would be a claim. */
+function FareNote({ draft, source, found, plan, level }: {
+  draft: Draft; source: FareSource; found: Found; plan: PlanState;
+  /** the big airlines cost as much as the cheapest flight */
+  level: boolean;
+}) {
+  const text = {
+    kept: draft.fare === 'auto' ? '이 노선의 비즈니스석은 조회된 요금이 없어, 저장된 금액 그대로 계산해요.' : draft.fareNote ?? '이 계획에 저장된 금액이에요.',
+    calendar: `이 날짜의 예상 최저가예요(요금 달력, ${timeLabel(source.at ?? '')} 조회${found.day?.card ? ', 카드 할인가' : ''}).${found.dayNights === plan.nights ? '' : ` ${found.dayNights}박 기준이라 ${plan.nights}박 요금을 찾는 중이에요.`}`,
+    estimate: `이 노선을 ${koDate(FARES_CHECKED_AT)}에 조회한 요금으로 계산했어요.${level ? ' 그날은 대형 항공사도 최저가와 같았어요.' : ''}${
+      plan.flightClass === 'biz' || plan.flightClass === 'mid' ? ''
+        : !plan.depart ? ' 요금 달력에서 출발일을 고르면 그날 최저가로 바뀌어요.'
+          : plan.flightClass === 'fsc' ? ' 맨 아래 최저가 목록에서 이 날짜 요금을 볼 수 있어요.'
+            : found.calendar ? ' 요금 달력에 이 날짜 요금이 없어요.' : ''}`,
+  }[source.kind];
+  return <p className="text-[11px] leading-relaxed text-slate-300">{text}</p>;
+}
 
-        {/* Daily */}
-        <div className="bg-slate-800 rounded-2xl p-5 border border-slate-700/60 space-y-4">
-          <h3 className="text-sm font-semibold text-slate-100">🍜 하루 지출 (1인 기준)</h3>
-          <Slider record="food" label="식비 / 1일" value={p.foodPerDay} min={0} max={250000} step={5000} onChange={v => set('foodPerDay', v)} hint={`${t.days}일 × ${p.adults}명 = ${man(t.food)}`} />
-          <Slider record="transport" label="현지교통 / 1일" value={p.transportPerDay} min={0} max={150000} step={5000} onChange={v => set('transportPerDay', v)} hint={`${t.days}일 × ${p.adults}명 = ${man(t.transport)}`} />
-          <Slider record="activities" label="액티비티·입장권 (여행 전체)" value={p.activities} min={0} max={2000000} step={10000} onChange={v => set('activities', v)} hint={`× ${p.adults}명 = ${man(t.activities)}`} />
-        </div>
+/** What the room rate stands for, and whether it follows the dates. `tiers`: the usual rates on these dates. */
+function roomNote(p: PlanState, kept: boolean, tiers: number[]): string {
+  const who = p.adults > 1 ? '한 방에 두 명까지 묵는 요금이에요.' : '한 명이 묵는 요금이에요.';
+  if (kept) return `${who} 정해 둔 금액이라 날짜를 바꿔도 그대로예요. 등급을 누르면 날짜에 맞춘 요금으로 바뀌어요.`;
+  const moved = tiers[p.hotelTier] !== tiersOf(p.city, { nights: p.nights })[p.hotelTier];
+  return `${who} ${moved ? '고른 날짜에 맞춘 1박 평균이에요. ' : ''}${ROOMS_FROM}`;
+}
 
-        {/* Per-day shopping + course memo */}
-        <div className="bg-slate-800 rounded-2xl p-5 border border-slate-700/60 space-y-3">
-          <div className="flex items-center justify-between">
-            <h3 className="text-sm font-semibold text-slate-100">🛍️ 일자별 코스·쇼핑 예산 (일행 전체)</h3>
-            <span className="text-xs text-slate-400">{man(t.shopping)}</span>
-          </div>
-          <div className="space-y-3">
-            {p.shopping.slice(0, t.days).map((v, i) => (
-              <div key={i} className="grid grid-cols-[52px_minmax(0,1fr)] gap-3 items-start">
-                <span className="text-xs font-semibold text-slate-300 pt-1.5">Day {i + 1}</span>
-                <div className="space-y-1.5">
-                  <input
-                    data-u="plan_set" data-v="memo"
-                    value={p.memos[i] ?? ''}
-                    maxLength={60}
-                    placeholder={i === 0 ? '예: 도착 → 체크인 → 야시장' : '코스 메모'}
-                    onChange={e => setP(prev => { const m = [...prev.memos]; m[i] = e.target.value; return { ...prev, memos: m }; })}
-                    className="w-full bg-slate-700/50 border border-slate-600 rounded-lg px-2.5 py-1.5 text-xs text-slate-100 placeholder-slate-500"
+function RoomSeason({ plan }: { plan: PlanState }) {
+  const season = roomSeason(plan.city, plan);
+  const off = season ? Math.round((season.level - 1) * 100) : 0;
+  if (!season || Math.abs(off) < 10) return null;
+  return (
+    <p className={`text-[11px] leading-relaxed ${off > 0 ? 'text-amber-200' : 'text-emerald-300'}`}>
+      {monthsText(season.months)}은 숙소가 1년 중간보다 {Math.abs(off)}% {off > 0 ? '비싼' : '싼'} 때예요.
+    </p>
+  );
+}
+
+function DepartField({ value, today, onChange }: { value: string | undefined; today: string; onChange: (v: string | undefined) => void }) {
+  // While a date is typed on a keyboard it goes through years like 0002.
+  const [typed, setTyped] = useState<string | null>(null);
+  const past = typed !== null && isDay(typed) && typed > '2000' && typed < today;
+  const note = useId();
+  return (
+    <div className="sm:col-span-3">
+      <label className="block">
+        <span className={LABEL}>출발일 <span className="text-slate-400">(선택)</span></span>
+        <input
+          type="date" data-u="plan_set" data-v="depart:{when}" min={today} value={typed ?? value ?? ''} aria-invalid={past} aria-describedby={past ? note : undefined}
+          onChange={e => {
+            const v = e.target.value;
+            if (v === '' || (isDay(v) && v >= today && v < `${Number(today.slice(0, 4)) + 3}`)) { setTyped(null); onChange(v || undefined); } else setTyped(v);
+          }}
+          onBlur={() => setTyped(null)}
+          className={`${FIELD} appearance-none`}
+        />
+      </label>
+      {past && <p id={note} className="mt-1 text-[11px] text-rose-300">지난 날짜예요.</p>}
+    </div>
+  );
+}
+
+function Days({ plan: p, total, edit }: { plan: PlanState; total: number; edit: (tag: string, to: (plan: PlanState) => PlanState) => void }) {
+  const [open, setOpen] = useState(() => p.memos.some(Boolean));
+  const days = p.nights + 1;
+  return (
+    <div className={`${CARD} space-y-3`}>
+      <Head icon="🛍️" title="쇼핑·코스" amount={man(total)} />
+      <MoneySlider record="shopping" label={p.adults > 1 ? '쇼핑 (일행 전체)' : '쇼핑 (여행 전체)'} value={total} max={2_000_000} step={10_000} colour="#f472b6" onChange={v => edit('shopping', x => withShopping(x, v))} />
+      <button
+        type="button" aria-expanded={open} data-u="plan_set" data-v="days" onClick={() => setOpen(o => !o)}
+        className="w-full rounded-xl border border-slate-600 px-3 py-2.5 text-xs font-semibold text-slate-100 hover:border-indigo-400"
+      >
+        {open ? '일자별 메모·쇼핑 접기' : '일자별로 코스 메모하고 쇼핑 나누기'}
+      </button>
+      {open && (
+        <ol className="space-y-3">
+          {Array.from({ length: days }, (_, i) => (
+            <li key={i} className="grid grid-cols-[44px_minmax(0,1fr)] items-start gap-3">
+              <span className="pt-2.5 text-xs font-semibold text-slate-200">Day {i + 1}</span>
+              <div className="space-y-1">
+                <input
+                  data-u="plan_set" data-v="memo" aria-label={`Day ${i + 1} 코스 메모`} value={p.memos[i] ?? ''} maxLength={60}
+                  placeholder={i === 0 ? '예: 도착, 체크인, 야시장' : '코스 메모'}
+                  onChange={e => { const v = e.target.value; edit(`memo${i}`, x => ({ ...x, memos: x.memos.map((m, n) => (n === i ? v : m)) })); }}
+                  className="w-full rounded-lg border border-slate-600 bg-slate-900/50 px-2.5 py-2 text-sm text-slate-100 placeholder:text-slate-400 focus:border-indigo-400 focus:outline-none"
+                />
+                <div className="flex items-center gap-2">
+                  <Range
+                    max={Math.max(500_000, p.shopping[i] ?? 0)} step={10_000} value={p.shopping[i] ?? 0} colour="#f472b6"
+                    aria-label={`Day ${i + 1} 쇼핑`} aria-valuetext={won(p.shopping[i] ?? 0)} data-u="plan_set" data-v="shopping"
+                    onChange={e => { const v = Number(e.target.value); edit(`shop${i}`, x => ({ ...x, shopping: x.shopping.map((s, n) => (n === i ? v : s)) })); }}
+                    className="min-w-0 flex-1"
                   />
-                  <div className="flex items-center gap-2">
-                    <input type="range" min={0} max={1000000} step={10000} value={v} data-u="plan_set" data-v="shopping" className="flex-1 accent-pink-500"
-                      onChange={e => setP(prev => { const s = [...prev.shopping]; s[i] = Number(e.target.value); return { ...prev, shopping: s }; })} />
-                    <span className="w-20 text-right text-xs text-slate-200 tabular-nums">{man(v)}</span>
-                  </div>
+                  <span className="w-16 text-right text-xs tabular-nums text-slate-200">{man(p.shopping[i] ?? 0)}</span>
                 </div>
               </div>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      {/* Summary (sticky) */}
-      <aside id="plan-summary" className="lg:sticky lg:top-20 self-start space-y-4 scroll-mt-28">
-        <div className="bg-slate-800 rounded-2xl p-5 border border-slate-700/60 space-y-4">
-          <div>
-            <p className="text-xs text-slate-400">{city?.nameKR} {p.nights}박 {p.nights + 1}일 · {p.adults}명 총경비</p>
-            <p className="text-3xl font-black text-white tabular-nums">{won(t.total)}</p>
-            <p className="text-xs text-slate-400">1인 {won(t.perPerson)}</p>
-          </div>
-          {p.budget > 0 && (
-            <div>
-              <div className="flex justify-between text-[11px] text-slate-400 mb-1">
-                <span>예산 {man(p.budget)}</span>
-                <span className={t.remaining >= 0 ? 'text-emerald-300' : 'text-rose-300'}>{t.remaining >= 0 ? `${man(t.remaining)} 남음` : `${man(-t.remaining)} 초과`}</span>
-              </div>
-              <div className="h-2.5 rounded-full bg-slate-700 overflow-hidden">
-                <div className={`h-full ${t.remaining >= 0 ? 'bg-emerald-500' : 'bg-rose-500'}`} style={{ width: `${usedPct}%` }} />
-              </div>
-            </div>
-          )}
-          <div className="h-3 rounded-full overflow-hidden flex">
-            {CAT.map(c => <div key={c.key} style={{ width: `${pct(t[c.key])}%`, backgroundColor: c.color }} />)}
-          </div>
-          <ul className="space-y-1.5 text-xs">
-            {CAT.map(c => (
-              <li key={c.key} className="flex items-center justify-between">
-                <span className="flex items-center gap-2 text-slate-300"><span className="w-2 h-2 rounded-full" style={{ backgroundColor: c.color }} />{c.label}</span>
-                <span className="text-slate-100 tabular-nums">{won(t[c.key])} <span className="text-slate-500">{Math.round(pct(t[c.key]))}%</span></span>
-              </li>
-            ))}
-          </ul>
-        </div>
-
-        <div className="bg-indigo-950/40 rounded-2xl p-4 border border-indigo-700/40 space-y-2">
-          <p className="text-xs font-semibold text-indigo-200">💡 이렇게 조정하면</p>
-          <ul className="space-y-1.5">
-            {insights.map((s, i) => <li key={i} className="text-xs text-slate-200 leading-relaxed">• {s}</li>)}
-          </ul>
-        </div>
-
-        <PlanShare plan={p} />
-      </aside>
+            </li>
+          ))}
+        </ol>
+      )}
     </div>
   );
 }

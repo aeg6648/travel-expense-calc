@@ -3,7 +3,7 @@
 // what it received.
 
 const PAGE_ROOTS = [
-  'app', 'budget', 'cost', 'country', 'course', 'en', 'guides', 'ja', 'mcp',
+  'app', 'budget', 'compare', 'cost', 'country', 'course', 'en', 'guides', 'holiday', 'ja', 'mcp',
   'plan', 'privacy', 'season', 'trending', 'zh',
 ];
 

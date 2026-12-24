@@ -1,11 +1,21 @@
+import localFont from 'next/font/local';
+
+// Declared here and not in the root layout, so that only pages with the logo
+// preload it. The file and its licence are in src/app/fonts.
+const playfair = localFont({
+  src: [{ path: '../app/fonts/PlayfairDisplay-BlackItalic.latin.woff2', weight: '900', style: 'italic' }],
+  variable: '--font-playfair',
+  display: 'swap',
+  adjustFontFallback: 'Times New Roman',
+});
+
 interface Props {
   size?: number; // pixel height
   className?: string;
 }
 
 // Modern horizontal wordmark: "Trip" in thin italic + a flowing arrow +
-// a big gradient "B". Uses Playfair Display (loaded via next/font) for
-// the italic letterforms and Inter for the small supporting text.
+// a big gradient "B". Uses Playfair Display for the italic letterforms.
 export default function TripBLogo({ size = 32, className = '' }: Props) {
   return (
     <svg
@@ -13,7 +23,7 @@ export default function TripBLogo({ size = 32, className = '' }: Props) {
       height={size}
       aria-label="TRIP-B"
       role="img"
-      className={`select-none ${className}`}
+      className={`${playfair.variable} select-none ${className}`}
     >
       <defs>
         <linearGradient id="tripb-b" x1="0%" y1="0%" x2="100%" y2="100%">

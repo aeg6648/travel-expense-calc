@@ -9,6 +9,8 @@ export interface CourseItem {
   durationMin?: number;
   cost?: number;         // 1인, 현지통화
   currency?: string;
+  /** The day the fee was read on the operator's page. Without it the cost is the model's estimate. */
+  costChecked?: string;
   tip?: string;
   searchQuery?: string;  // 지도 검색어
 }
@@ -26,6 +28,8 @@ export interface CourseOption {
   concept: string;
   tags: string[];
   days: CourseDay[];
+  /** Days that were asked for and are not in `days`. */
+  missingDays?: number[];
 }
 
 export interface CourseResponse {
@@ -35,6 +39,12 @@ export interface CourseResponse {
   options: CourseOption[];
   error?: string;
   detail?: string;
+  /** PARTIAL: some days are missing. QUOTA, TIMEOUT, UNAVAILABLE: no AI, `options` is the basic course. LIMIT: this visitor asks too often. */
+  code?: 'PARTIAL' | 'QUOTA' | 'TIMEOUT' | 'UNAVAILABLE' | 'LIMIT' | 'BAD_REQUEST' | 'TOO_LARGE' | 'FORBIDDEN';
+  /** Days that at least one option does not have. */
+  missingDays?: number[];
+  /** Seconds. */
+  retryAfter?: number;
 }
 
 export interface CourseRequest {

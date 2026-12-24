@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { track, trackOnce } from '@/lib/usage/client';
+import { inAppBrowser } from '@/lib/usage/values';
 
 // Install-as-app (PWA) support.
 //
@@ -39,8 +40,19 @@ function isStandalone(): boolean {
 function isIosSafari(): boolean {
   const ua = navigator.userAgent;
   const isIosDevice = /iPhone|iPad|iPod/.test(ua) || (ua.includes('Macintosh') && navigator.maxTouchPoints > 1);
-  const isOtherIosBrowser = /CriOS|FxiOS|EdgiOS|OPiOS|NAVER|KAKAOTALK|Instagram|FBAN|FBAV/.test(ua);
-  return isIosDevice && !isOtherIosBrowser;
+  // Browsers inside other apps have no "Add to Home Screen". Most of them leave
+  // out "Version/… Safari/…"; the rest are known by name.
+  const isSafari = /Version\/[\d.]+.*Safari\//.test(ua);
+  const isOther = /CriOS|FxiOS|EdgiOS|OPiOS|OPT\/|GSA\/|DuckDuckGo|Whale|Snapchat|Twitter|Barcelona|Pinterest|TikTok|trill/i.test(ua);
+  return isIosDevice && isSafari && !isOther && inAppBrowser(ua) === '';
+}
+
+function rememberDismissal() {
+  try {
+    localStorage.setItem(DISMISSED_AT_KEY, String(Date.now()));
+  } catch {
+    // Private mode: the chip comes back on the next visit.
+  }
 }
 
 function trackInstall(action: string) {
@@ -83,6 +95,8 @@ export function useInstall() {
     await promptEvent.prompt();
     const { outcome } = await promptEvent.userChoice;
     trackInstall(outcome);
+    // Said no in the browser's own window: do not ask again on the next page.
+    if (outcome === 'dismissed') rememberDismissal();
     // The browser allows each prompt event to be used once.
     window.__tripbInstall = null;
     setCanPrompt(false);
@@ -148,16 +162,12 @@ export default function InstallApp() {
   const text = CHIP_TEXT[chipLang(pathname)];
   const dismiss = () => {
     setVisible(false);
-    try {
-      localStorage.setItem(DISMISSED_AT_KEY, String(Date.now()));
-    } catch {
-      // Private mode: the chip comes back on the next visit.
-    }
+    rememberDismissal();
   };
 
   return (
     <div
-      role="dialog"
+      role="region"
       data-install-offer
       aria-label={text.title}
       className="fixed z-40 inset-x-3 sm:left-auto sm:right-4 sm:w-[340px] flex items-center gap-3 rounded-2xl border border-slate-700 bg-slate-900/95 backdrop-blur px-3 py-2.5 shadow-2xl shadow-black/50"

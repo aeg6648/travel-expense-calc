@@ -13,6 +13,13 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+/* Korean lines break between words, not inside them. Set where a language starts
+   and inherited from there, so the break-* classes still work below it. */
+@layer base {
+  [lang]:lang(ko) { word-break: keep-all; overflow-wrap: break-word; }
+  [lang]:not(:lang(ko)) { word-break: normal; }
+}
+
 /* Country flags on Windows: its emoji font has no flag glyphs, so "🇯🇵" shows
    as the letters "JP". layout.tsx adds .win-flags on Windows only, and this
    font covers nothing but the flag code points (see unicode-range). */
@@ -29,6 +36,17 @@ html.win-flags body {
 /* The offer to install the app sits at the bottom of the screen. While the page
    has its own bar there (AI course: "내 일정에 담기"), the offer steps aside. */
 :root:has([data-bottom-bar]) [data-install-offer] { display: none; }
+
+/* Home page. Its HTML shows the default search; a visit that starts somewhere
+   else (a shared link, trips saved on this device) keeps the content hidden
+   until React has put the right screen there. See HOME_BOOT. */
+html[data-home-wait] #home-pane { visibility: hidden; }
+
+/* Hero photo: fades in once it has arrived, then settles slowly. */
+.hero-photo { opacity: 0; }
+.hero-photo-in { animation: hero-fade-in 1.2s ease-out forwards, hero-drift 30s ease-out forwards; }
+@keyframes hero-fade-in { to { opacity: 1; } }
+@keyframes hero-drift { from { transform: scale(1.06); } to { transform: scale(1); } }
 
 /* Side-scrolling chip rows: scroll without a visible bar. */
 .scrollbar-none { scrollbar-width: none; }
@@ -61,9 +79,8 @@ input[type="date"] {
   color-scheme: dark;
 }
 input[type="date"]::-webkit-calendar-picker-indicator {
-  opacity: 0.5;
+  opacity: 0.7;
   cursor: pointer;
-  filter: invert(1);
 }
 
 .line-clamp-2 {
@@ -85,4 +102,13 @@ input[type="date"]::-webkit-calendar-picker-indicator {
 .plane-logo-clicked {
   animation: plane-fly-out-in 0.7s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
   display: inline-block;
+}
+
+/* For visitors who turned motion off: everything jumps to its end state. */
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

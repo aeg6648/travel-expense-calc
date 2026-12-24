@@ -1,46 +1,27 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { reply, retryLater } from '@/lib/api/http';
+import { cityNamed, countryNamed, naverReady, searchBlogs } from '@/lib/api/naver';
+import { renewed } from '@/lib/api/store';
 
-export async function GET(req: NextRequest) {
-  const { searchParams } = new URL(req.url);
-  const country = searchParams.get('country') || '';
-  const query = `${country} 여행 경비 실제`;
+export const dynamic = 'force-dynamic';
 
-  const clientId = process.env.NAVER_CLIENT_ID;
-  const clientSecret = process.env.NAVER_CLIENT_SECRET;
+const FRESH_SEC = 6 * 3600;
+const KEEP_SEC = 3 * 86400;
 
-  if (!clientId || !clientSecret) {
-    return NextResponse.json({ items: [], error: 'NAVER_API_KEY_MISSING' });
-  }
-
+// Blog posts about what a trip really cost.
+//   GET ?country=일본&city=오사카   200 { items, about }   503 { items: [], about, error: 'FETCH_FAILED' }
+// `about` is what was searched for: the city, or the country when the city is
+// missing or not one of its cities (visitor text never goes to Naver).
+export async function GET(req: Request) {
+  if (!naverReady()) return reply({ items: [], error: 'NAVER_API_KEY_MISSING' });
+  const sp = new URL(req.url).searchParams;
+  const country = countryNamed(sp.get('country'));
+  if (!country) return reply({ items: [] }, { cache: 'public, max-age=3600' });
+  const city = cityNamed(country, sp.get('city'));
+  const about = city || country.nameKR;
   try {
-    const res = await fetch(
-      `https://openapi.naver.com/v1/search/blog?query=${encodeURIComponent(query)}&display=16&sort=sim`,
-      {
-        headers: {
-          'X-Naver-Client-Id': clientId,
-          'X-Naver-Client-Secret': clientSecret,
-        },
-        next: { revalidate: 3600 },
-      }
-    );
-
-    if (!res.ok) throw new Error('Naver API error');
-    const data = await res.json();
-
-    // Naver returns titles with <b> tags and HTML entities (&quot; &amp; ...).
-    const clean = (s?: string) => (s ?? '')
-      .replace(/<[^>]+>/g, '')
-      .replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&');
-    const items = (data.items || []).map((item: Record<string, string>) => ({
-      title: clean(item.title),
-      link: item.link,
-      description: clean(item.description),
-      bloggerName: item.bloggername,
-      postDate: item.postdate,
-    }));
-
-    return NextResponse.json({ items });
+    const { v: items, stale } = await renewed(`blogs:${country.code}:${city}`, FRESH_SEC, KEEP_SEC, () => searchBlogs(`${about} 여행 경비 실제`, 16));
+    return reply({ items, about }, { cache: stale ? 'public, max-age=60' : 'public, max-age=600, s-maxage=3600, stale-while-revalidate=86400' });
   } catch {
-    return NextResponse.json({ items: [], error: 'FETCH_FAILED' });
+    return retryLater({ items: [], about, error: 'FETCH_FAILED' }, 503, 30);
   }
 }

@@ -1,129 +1,88 @@
 'use client';
 
-import { Country } from '@/types/travel';
-import { getFlightMultiplier, getHolidayInfo } from '@/lib/holidays';
-import { formatKRWShort } from '@/lib/utils';
 import { useLang } from '@/context/LangContext';
+import { mainCities, type City } from '@/lib/destinations';
+import { FARES_CHECKED_AT, fareKind } from '@/lib/fares';
+import { getHolidayInfo } from '@/lib/holidays';
+import { inMan, man } from '@/lib/home/cost';
+import { koDate } from '@/lib/ko';
+import { fareMonths, fareSentence } from '@/lib/month-facts';
+import type { Country, TravelStyle } from '@/types/travel';
 
 interface Props {
   country: Country;
-  departureDate: string;
-  style: 'budget' | 'standard' | 'luxury';
+  city?: City;
+  /** Name shown for the destination, also of places without prices of their own. */
+  cityName?: string;
+  style: TravelStyle;
+  depart: string;
+  /** Round trip for one person, as counted in the summary. */
+  fare: number;
+  /** Fare of the departure day compared with the middle of the year, 1 = the same. */
+  level: number;
 }
 
-export default function FlightCard({ country, departureDate, style }: Props) {
+const HIGH = 1.25;
+const LOW = 0.92;
+
+export default function FlightCard({ country, city, cityName, style, depart, fare, level }: Props) {
   const { t } = useLang();
-  const flightBase = country.costs[style].breakdown.flight;
-  const flightData = country.flight;
-  const multiplier = getFlightMultiplier(departureDate, flightData.monthlyMultipliers, flightData.holidayMultiplier);
-  const adjustedPrice = Math.round(flightBase * multiplier);
-  const holidayInfo = getHolidayInfo(departureDate);
-  const isPeak = multiplier >= 1.4;
-  const isCheap = multiplier <= 0.9;
-  const monthMax = Math.max(...flightData.monthlyMultipliers);
-  const monthMin = Math.min(...flightData.monthlyMultipliers);
+  const year = fareMonths(country, city, style);
+  const { fares, cheapest, priciest } = year;
+  const known = fares.filter((f): f is number => f !== null);
+  const [min, max] = [Math.min(...known), Math.max(...known)];
+  const chosen = depart ? Number(depart.slice(5, 7)) - 1 : null;
+  const unknown = chosen !== null && fares[chosen] === null;
+  const holiday = depart ? getHolidayInfo(depart) : null;
+  const tone = level >= HIGH ? 'text-rose-300' : level <= LOW ? 'text-emerald-300' : 'text-slate-100';
+  const difference = Math.round((level - 1) * 100);
+  const iata = (city ?? mainCities(country.code)[0]).iata;
 
   return (
     <div className="bg-slate-800 rounded-2xl p-4 border border-slate-700/60 space-y-4">
-      <div className="flex items-start justify-between">
-        <div>
-          <h3 className="text-sm font-semibold text-slate-100">{t.flightPriceTitle}</h3>
-          <p className="text-xs text-slate-400">{t.flightBasis} · {style === 'budget' ? t.classLCC : style === 'standard' ? t.classEconomy : t.classPremium}</p>
-        </div>
-        <span className="text-2xl">{country.flag}</span>
+      <div>
+        <h3 className="text-sm font-semibold text-slate-100">{t.flightPriceTitle}</h3>
+        <p className="text-xs text-slate-400">인천 ↔ {cityName ?? country.nameKR} 왕복 1인 · {fareKind(iata, style)}</p>
       </div>
 
-      {holidayInfo && (
-        <div className={`flex items-start gap-2 p-3 rounded-xl text-xs ${
-          holidayInfo.priceMultiplier >= 1.8
-            ? 'bg-red-900/30 border border-red-800/50 text-red-400'
-            : 'bg-amber-900/30 border border-amber-800/50 text-amber-400'
-        }`}>
-          <span className="text-base flex-shrink-0">
-            {holidayInfo.priceMultiplier >= 1.8 ? '🔴' : '🟡'}
-          </span>
-          <div>
-            <p className="font-semibold">{t.priceRiseUpTo(holidayInfo.name, holidayInfo.priceMultiplier, Math.round((holidayInfo.priceMultiplier - 1) * 100))}</p>
-            <p className="opacity-75 mt-0.5">
-              {t.holidayNote(Math.round((holidayInfo.priceMultiplier - 1) * 100))}
-            </p>
-          </div>
-        </div>
-      )}
-
-      <div className={`p-4 rounded-xl border ${
-        isPeak ? 'bg-red-900/20 border-red-800/40' :
-        isCheap ? 'bg-emerald-900/20 border-emerald-800/40' :
-        'bg-slate-700/30 border-slate-600/40'
-      }`}>
-        <div className="flex items-end gap-2">
-          <span className={`text-3xl font-bold ${isPeak ? 'text-red-400' : isCheap ? 'text-emerald-400' : 'text-slate-100'}`}>
-            {formatKRWShort(adjustedPrice)}원
-          </span>
-          {multiplier !== 1.0 && (
-            <span className={`text-sm mb-1 ${isPeak ? 'text-red-400' : multiplier > 1 ? 'text-amber-400' : 'text-emerald-400'}`}>
-              (비성수기 대비 {multiplier > 1 ? '+' : ''}{Math.round((multiplier - 1) * 100)}%)
-            </span>
-          )}
-        </div>
-        <p className="text-xs text-slate-500 mt-1">
-          {t.offSeasonBase(formatKRWShort(flightBase), multiplier.toFixed(2))}
+      <div>
+        <p className={`text-3xl font-bold ${tone}`}>{man(fare)}</p>
+        <p className="text-xs text-slate-300 mt-1">
+          {!depart
+            ? '출발일을 정하지 않아 1년의 중간 가격으로 보여드려요.'
+            : unknown
+              ? '이 달은 아직 파는 항공편이 적어서 1년의 중간 가격으로 봤어요.'
+              : Math.abs(difference) < 5
+                ? '평소와 비슷한 때예요.'
+                : difference >= 100
+                  ? `평소의 ${level.toFixed(1)}배인 때예요.`
+                  : `평소보다 ${Math.abs(difference)}% ${difference > 0 ? '비싼' : '싼'} 때예요.`}
+          {holiday && !unknown && ` ${holiday.name} 영향이 있어요.`}
         </p>
       </div>
 
       <div>
-        <p className="text-xs text-slate-400 mb-3">{t.monthlyPriceChange}</p>
-        <div className="relative h-32">
-          <div className="absolute inset-0 flex flex-col justify-between pointer-events-none">
-            {[0, 1, 2, 3].map(i => (
-              <div key={i} className="w-full border-t border-slate-700/40" />
-            ))}
-          </div>
-          <div className="absolute inset-0 flex gap-1 items-end pb-0">
-            {flightData.monthlyMultipliers.map((m, i) => {
-              const heightPct = ((m - monthMin) / (monthMax - monthMin || 1)) * 70 + 20;
-              const isCurrentMonth = new Date(departureDate).getMonth() === i;
-              const isExpensive = m >= 1.4;
-              return (
-                <div key={i} className="flex-1 flex flex-col items-center justify-end h-full">
-                  {isCurrentMonth && (
-                    <span className="text-[9px] font-bold text-indigo-400 mb-0.5 leading-none">
-                      {Math.round(m * 100)}%
-                    </span>
-                  )}
-                  <div
-                    className={`w-full rounded-t-sm transition-all ${
-                      isCurrentMonth ? 'bg-indigo-500 shadow-lg shadow-indigo-900/50' :
-                      isExpensive ? 'bg-red-500/60' : 'bg-slate-600/60'
-                    }`}
-                    style={{ height: `${heightPct}%` }}
-                  />
-                </div>
-              );
-            })}
-          </div>
-        </div>
-        <div className="flex mt-1.5">
-          {t.monthLabels.map((label, i) => (
-            <div key={i} className="flex-1 text-center">
-              <span className={`text-[9px] leading-none ${
-                new Date(departureDate).getMonth() === i ? 'text-indigo-400 font-bold' : 'text-slate-600'
-              }`}>
-                {i % 3 === 0 ? label : i === new Date(departureDate).getMonth() ? label : ''}
+        <p className="text-xs text-slate-300 mb-3">
+          달마다 얼마일까 <span className="text-slate-400">(연휴를 뺀 보통 날, 만원)</span>
+        </p>
+        <ol className="flex gap-1 items-end h-28">
+          {fares.map((f, i) => (
+            <li key={t.monthLabels[i]} className="flex-1 h-full flex flex-col items-center justify-end min-w-0">
+              <span className={`text-[10px] leading-none mb-1 tabular-nums ${chosen === i ? 'text-indigo-200 font-bold' : 'text-slate-300'}`}>
+                {f === null ? <><span aria-hidden>–</span><span className="sr-only">아직 파는 표가 적음</span></> : inMan(f)}
               </span>
-            </div>
+              <span
+                aria-hidden
+                className={`w-full rounded-t-sm ${f === null ? 'bg-slate-700/50' : chosen === i ? 'bg-indigo-400' : priciest.includes(i) ? 'bg-rose-400/70' : cheapest.includes(i) ? 'bg-emerald-400/70' : 'bg-slate-500/70'}`}
+                style={{ height: f === null ? '4%' : `${((f - min) / (max - min || 1)) * 62 + 16}%` }}
+              />
+              <span className={`text-[10px] mt-1.5 leading-none ${chosen === i ? 'text-indigo-200 font-bold' : 'text-slate-400'}`}>{i + 1}<span className="sr-only">월</span></span>
+            </li>
           ))}
-        </div>
-        <div className="flex items-center gap-4 mt-2 text-[10px] text-slate-500">
-          <div className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-sm bg-indigo-500 inline-block" />{t.selectedMonth}</div>
-          <div className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-sm bg-red-500/60 inline-block" />{t.peakSeason}</div>
-          <div className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-sm bg-slate-600/60 inline-block" />{t.normalSeason}</div>
-        </div>
+        </ol>
+        <p className="mt-3 text-xs text-slate-300 break-keep">{fareSentence(year) ?? '아직 파는 항공편이 적어서 싼 달을 가리기 어려워요.'} 연휴에는 달과 상관없이 올라요.</p>
+        <p className="mt-1 text-xs text-slate-400">마이리얼트립에서 {koDate(FARES_CHECKED_AT)}에 조회한 요금이에요.</p>
       </div>
-
-      {/* Per-airline prices were removed (2026-12-09): they were this estimate
-          times a fixed factor per airline, with no source. The country pages
-          dropped the same table on 2026-12-08. Real fares are in 실시간 최저가. */}
     </div>
   );
 }

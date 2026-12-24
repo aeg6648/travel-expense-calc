@@ -1,4 +1,11 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { reply, retryLater, UpstreamError } from '@/lib/api/http';
+import { cityNamed, countryNamed, naverReady, searchBlogs } from '@/lib/api/naver';
+import { renewed } from '@/lib/api/store';
+
+export const dynamic = 'force-dynamic';
+
+// Place names that come up again and again in blog posts about a destination.
+//   GET ?country=일본&city=오사카   200 { places: [{ name, count }] }
 
 // Common Korean place-name suffixes that blog posts use.
 // Matches 2-12-char prefix followed by one of these suffixes.
@@ -38,6 +45,8 @@ const ABSTRACT_SEONG_RE = /(능|율|요|정|의|근|양|리|제|용|문|중|확|
 const STOP_TOKENS = new Set([
   '호텔', '리조트', '맛집거리', '먹거리', '쇼핑거리', '관광거리',
   '번화가', '명동거리', '관광', '여행', '숙박', '호텔이',
+  // "Paid with my own money": says who paid, not where. It ends in 산 (mountain).
+  '내돈내산',
 ]);
 
 interface MentionedPlace {
@@ -45,64 +54,24 @@ interface MentionedPlace {
   count: number;
 }
 
-const cache = new Map<string, { data: MentionedPlace[]; ts: number }>();
-const CACHE_TTL_MS = 12 * 60 * 60 * 1000;
+const FRESH_SEC = 12 * 3600;
+const KEEP_SEC = 3 * 86400;
 
-export async function GET(req: NextRequest) {
-  const { searchParams } = new URL(req.url);
-  const country = searchParams.get('country') || '';
-  const city = searchParams.get('city') || '';
-  if (!country) return NextResponse.json({ places: [] });
+/**
+ * "공중정원" and "우메다공중정원" are one place, under the fuller name. Only when
+ * a single fuller name fits: "중앙시장" of two towns belongs to neither.
+ */
+function fullerName(names: string[]): (name: string) => string {
+  return name => {
+    const fuller = name.length < 4 ? [] : names.filter(x => x !== name && x.endsWith(name));
+    return fuller.length === 1 ? fuller[0] : name;
+  };
+}
 
-  const cacheKey = `${country}::${city}`;
-  const hit = cache.get(cacheKey);
-  if (hit && Date.now() - hit.ts < CACHE_TTL_MS) {
-    return NextResponse.json({ places: hit.data });
-  }
-
-  const clientId = process.env.NAVER_CLIENT_ID;
-  const clientSecret = process.env.NAVER_CLIENT_SECRET;
-  if (!clientId || !clientSecret) {
-    return NextResponse.json({ places: [], error: 'NAVER_API_KEY_MISSING' });
-  }
-
-  const base = city ? `${city}` : `${country}`;
-  const queries = [
-    `${base} 여행 명소 추천`,
-    `${base} 가볼만한곳`,
-    `${base} 여행 코스`,
-  ];
-
-  const allTexts: string[] = [];
-  await Promise.all(
-    queries.map(async (q) => {
-      try {
-        const res = await fetch(
-          `https://openapi.naver.com/v1/search/blog?query=${encodeURIComponent(q)}&display=30&sort=sim`,
-          {
-            headers: {
-              'X-Naver-Client-Id': clientId,
-              'X-Naver-Client-Secret': clientSecret,
-            },
-            next: { revalidate: 3600 },
-          },
-        );
-        if (!res.ok) return;
-        const data = await res.json();
-        for (const item of data.items || []) {
-          const stripped = `${item.title ?? ''} ${item.description ?? ''}`
-            .replace(/<[^>]+>/g, '')
-            .replace(/&(quot|amp|lt|gt|apos|#39|nbsp);/g, ' ');
-          allTexts.push(stripped);
-        }
-      } catch {
-        /* ignore */
-      }
-    }),
-  );
-
-  const counts = new Map<string, number>();
-  for (const text of allTexts) {
+/** Names in at least two of the texts, most frequent first. */
+function mostMentioned(texts: string[], country: string, city: string): MentionedPlace[] {
+  const posts: Set<string>[] = [];
+  for (const text of texts) {
     // One count per post, so a single post repeating a name does not decide it.
     const seen = new Set<string>();
     for (const word of text.split(/[^가-힣A-Za-z0-9]+/)) {
@@ -125,15 +94,40 @@ export async function GET(req: NextRequest) {
           (city && raw.startsWith(city) && raw.length <= city.length + 1 && !/(타워|역|성|돔|항)$/.test(raw))) continue;
       seen.add(raw);
     }
-    for (const raw of seen) counts.set(raw, (counts.get(raw) ?? 0) + 1);
+    posts.push(seen);
   }
 
-  const places: MentionedPlace[] = [...counts.entries()]
+  const count = (nameOf: (name: string) => string) => {
+    const counts = new Map<string, number>();
+    for (const seen of posts) for (const name of new Set([...seen].map(nameOf))) counts.set(name, (counts.get(name) ?? 0) + 1);
+    return counts;
+  };
+  const often = [...count(name => name)].filter(([, c]) => c >= 2).map(([name]) => name);
+
+  return [...count(fullerName(often))]
     .filter(([, c]) => c >= 2)
-    .map(([name, count]) => ({ name, count }))
+    .map(([name, c]) => ({ name, count: c }))
     .sort((a, b) => b.count - a.count)
     .slice(0, 12);
+}
 
-  cache.set(cacheKey, { data: places, ts: Date.now() });
-  return NextResponse.json({ places });
+export async function GET(req: Request) {
+  if (!naverReady()) return reply({ places: [], error: 'NAVER_API_KEY_MISSING' });
+  const sp = new URL(req.url).searchParams;
+  const country = countryNamed(sp.get('country'));
+  if (!country) return reply({ places: [] }, { cache: 'public, max-age=3600' });
+  const city = cityNamed(country, sp.get('city'));
+  const about = city || country.nameKR;
+  try {
+    const { v: places, stale } = await renewed(`mentioned2:${country.code}:${city}`, FRESH_SEC, KEEP_SEC, async () => {
+      const answers = await Promise.allSettled(['여행 명소 추천', '가볼만한곳', '여행 코스'].map(what => searchBlogs(`${about} ${what}`, 30)));
+      const posts = answers.flatMap(a => (a.status === 'fulfilled' ? a.value : []));
+      // Kept only when the search worked; a failure is not "nobody mentions anything".
+      if (answers.every(a => a.status === 'rejected')) throw new UpstreamError('down');
+      return mostMentioned(posts.map(p => `${p.title} ${p.description}`), country.nameKR, city);
+    });
+    return reply({ places }, { cache: stale ? 'public, max-age=60' : 'public, max-age=600, s-maxage=21600, stale-while-revalidate=86400' });
+  } catch {
+    return retryLater({ places: [], error: 'FETCH_FAILED' }, 503, 30);
+  }
 }

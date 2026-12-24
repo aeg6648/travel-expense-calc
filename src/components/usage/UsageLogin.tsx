@@ -4,6 +4,8 @@ import { useState } from 'react';
 
 const PROBLEMS: Record<number, string> = {
   401: '맞지 않는 열쇠나 코드예요. 코드는 만든 지 10분이 지나거나 한 번 쓰면 못 써요.',
+  429: '여러 번 틀려서 잠시 막아 뒀어요. 10분 뒤에 다시 해 보세요.',
+  503: '코드를 확인하지 못했어요. 운영자 열쇠를 넣거나 잠시 뒤 다시 해 보세요.',
 };
 
 export default function UsageLogin() {
